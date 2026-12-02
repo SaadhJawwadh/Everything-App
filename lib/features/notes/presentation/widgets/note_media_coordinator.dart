@@ -27,7 +27,10 @@ class NoteMediaCoordinator {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppLayout.radiusM),
             ),
-            onTap: () => onPickImage(ImageSource.gallery),
+            onTap: () {
+              Navigator.pop(context);
+              onPickImage(ImageSource.gallery);
+            },
           ),
           ListTile(
             leading: const Icon(Icons.camera_alt_outlined),
@@ -35,7 +38,10 @@ class NoteMediaCoordinator {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppLayout.radiusM),
             ),
-            onTap: () => onPickImage(ImageSource.camera),
+            onTap: () {
+              Navigator.pop(context);
+              onPickImage(ImageSource.camera);
+            },
           ),
           if (onScanText != null) ...[
             const Divider(height: AppLayout.spaceL),

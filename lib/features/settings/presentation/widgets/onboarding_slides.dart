@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -6,11 +7,17 @@ import 'package:note_taking_app/features/notes/providers/note_provider.dart';
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_card.dart';
+import '../../../../core/ui/app_dialog.dart';
 import '../../../../core/ui/edge_fade_mask.dart';
+import '../../../../core/ui/expressive_shape_morph_indicator.dart';
 import '../../../../utils/app_constants.dart';
 import '../../../../widgets/bouncing_widget.dart';
 import '../../../../widgets/home/keyboard_shortcuts_dialog.dart';
 import '../../../finances/presentation/screens/sms_rules_screen.dart';
+import '../../../finances/providers/financial_manager_provider.dart';
+import '../../../finances/providers/savings_goal_provider.dart';
+import '../../../finances/providers/split_bill_provider.dart';
+import '../../../health/providers/period_tracker_provider.dart';
 import '../../../notes/presentation/widgets/note_migration_sheet.dart';
 import '../../../sync/presentation/screens/p2p_sync_screen.dart';
 import '../../../sync/presentation/widgets/qr_scanner_dialog.dart';
@@ -114,29 +121,82 @@ class OnboardingWelcomeSlide extends StatelessWidget {
             onTap: () async {
               final scanned = await AppRouter.push<String>(context, const QrScannerScreen());
               if (scanned != null && scanned.isNotEmpty && context.mounted) {
+                BuildContext? progressCtx;
                 try {
                   final map = json.decode(scanned) as Map<String, dynamic>;
                   final pairCode = map['code']?.toString() ?? scanned;
                   final ip = map['ip']?.toString();
-                  if (ip != null) {
-                    final syncProvider = Provider.of<P2pSyncProvider>(context, listen: false);
-                    final noteProvider = Provider.of<NoteProvider>(context, listen: false);
-                    await syncProvider.pairNewDevice(
-                      deviceName: map['name']?.toString() ?? 'Primary Phone',
-                      pairCode: pairCode,
-                      targetIp: ip,
-                      targetPort: map['port'] is int ? map['port'] as int : int.tryParse('${map['port']}') ?? 8765,
-                      remoteDeviceId: map['deviceId']?.toString(),
-                      role: 'SECONDARY',
-                    );
-                    await syncProvider.syncBiDirectional(
-                      onCompleted: () {
-                        noteProvider.refreshNotes();
+                  if (ip == null || ip.isEmpty) {
+                    throw const FormatException('Missing device IP address in QR code');
+                  }
+                  final syncProvider = Provider.of<P2pSyncProvider>(context, listen: false);
+                  final noteProvider = Provider.of<NoteProvider>(context, listen: false);
+                  final finProvider = Provider.of<FinancialManagerProvider>(context, listen: false);
+                  final splitProvider = Provider.of<SplitBillProvider>(context, listen: false);
+                  final goalsProvider = Provider.of<SavingsGoalProvider>(context, listen: false);
+                  final periodProvider = Provider.of<PeriodTrackerProvider>(context, listen: false);
+
+                  unawaited(
+                    showDialog<void>(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (dCtx) {
+                        progressCtx = dCtx;
+                        return const AlertDialog(
+                          content: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ExpressiveShapeMorphIndicator(size: 40),
+                              SizedBox(height: AppLayout.spaceM),
+                              Text('Pairing & syncing with primary device...'),
+                            ],
+                          ),
+                        );
                       },
-                    );
+                    ),
+                  );
+
+                  await syncProvider.pairNewDevice(
+                    deviceName: map['name']?.toString() ?? 'Primary Phone',
+                    pairCode: pairCode,
+                    targetIp: ip,
+                    targetPort: map['port'] is int ? map['port'] as int : int.tryParse('${map['port']}') ?? 8765,
+                    remoteDeviceId: map['deviceId']?.toString(),
+                    role: 'SECONDARY',
+                  );
+                  await syncProvider.syncBiDirectional(
+                    onCompleted: () {
+                      noteProvider.refreshNotes();
+                      finProvider.refresh();
+                      splitProvider.loadSplitBills();
+                      goalsProvider.loadGoals();
+                      periodProvider.loadData();
+                    },
+                  );
+                  if (progressCtx != null && progressCtx!.mounted) {
+                    Navigator.of(progressCtx!).pop();
+                  }
+                  if (context.mounted) {
                     onFinishOnboarding();
                   }
-                } catch (_) {}
+                } catch (e) {
+                  if (progressCtx != null && progressCtx!.mounted) {
+                    Navigator.of(progressCtx!).pop();
+                  }
+                  if (context.mounted) {
+                    unawaited(
+                      AppDialog.show(
+                        context: context,
+                        builder: (dCtx) => AppDialog(
+                          title: 'Pairing Failed',
+                          content: Text('Could not pair with the primary device: $e'),
+                          confirmLabel: 'OK',
+                          onConfirm: () => Navigator.of(dCtx).pop(),
+                        ),
+                      ),
+                    );
+                  }
+                }
               }
             },
             child: AppCard(
@@ -208,7 +268,7 @@ class OnboardingWelcomeSlide extends StatelessWidget {
             theme,
             icon: Icons.edit_note_rounded,
             title: 'Rich WYSIWYG Notes & Story Studio',
-            desc: 'Format text with bold, italic, code blocks, checklists, voice notes, and export high-res social Story Cards.',
+            desc: 'Format text with bold, italic, code blocks, checklists, and export high-res social Story Cards.',
           ),
           const SizedBox(height: AppLayout.spaceM),
           _buildOnboardingFeatureCard(
@@ -365,10 +425,10 @@ class OnboardingPersonalizationSlide extends StatelessWidget {
                       ),
                       value: settings.enableHaptics,
                       onChanged: (val) {
+                        settings.setEnableHaptics(val);
                         if (val) {
                           AppHaptics.mediumImpact();
                         }
-                        settings.setEnableHaptics(val);
                       },
                     ),
                   ],
@@ -1133,8 +1193,8 @@ class OnboardingTipsSlide extends StatelessWidget {
             theme,
             icon: Icons.keyboard_command_key_rounded,
             title: 'Laptop & Tablet Keyboard Shortcuts',
-            desc: 'Full hardware keyboard navigation (Ctrl/Cmd + K Search, Ctrl/Cmd + N Note, Ctrl/Cmd + E Expense, and Ctrl/Cmd + / Shortcut Cheat-Sheet).',
-            actionLabel: 'View Keyboard Shortcuts ➔',
+            desc: 'Full hardware keyboard navigation (Ctrl/Cmd + F / K Search, Ctrl/Cmd + N Note, Ctrl/Cmd + T / E Expense, and Ctrl/Cmd + / Shortcut Cheat-Sheet).',
+            actionLabel: 'View Keyboard Shortcuts →',
             onAction: () {
               KeyboardShortcutsDialog.show(context);
             },
@@ -1215,7 +1275,7 @@ class OnboardingTipsSlide extends StatelessWidget {
             icon: Icons.sync_lock_rounded,
             title: 'P2P Device Sync & Backups',
             desc: 'Bi-directional P2P sync across Wi-Fi and E2EE Relay, plus encrypted background auto-backups and recovery key support.',
-            actionLabel: 'Configure P2P Sync ➔',
+            actionLabel: 'Configure P2P Sync →',
             onAction: () {
               AppRouter.push(context, const P2pSyncScreen());
             },
@@ -1226,7 +1286,7 @@ class OnboardingTipsSlide extends StatelessWidget {
             icon: Icons.import_contacts_rounded,
             title: 'Google Keep & Markdown Import',
             desc: 'Direct 1-tap Google Takeout link with Keep pre-selected, smart clean headings, duplicate prevention, and undo rollback.',
-            actionLabel: 'Import Notes Now ➔',
+            actionLabel: 'Import Notes Now →',
             onAction: () {
               NoteMigrationSheet.show(context);
             },

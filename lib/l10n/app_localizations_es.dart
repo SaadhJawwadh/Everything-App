@@ -1030,4 +1030,35 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get financesDisabledShortcutHint =>
       'Activa el Gestor Financiero en Ajustes para usar este acceso directo';
+
+  @override
+  String get pinToHomeScreen => 'Fijar en la pantalla de inicio';
+
+  @override
+  String get pinToHomeScreenSubtitle =>
+      'Añade widgets adaptativos directamente a tu pantalla de inicio con un toque.';
+
+  @override
+  String get pinWidgetTasksTitle => 'Tareas y notas';
+
+  @override
+  String get pinWidgetTasksDesc =>
+      'Lista interactiva con un toque para completar, selector de listas y captura rápida.';
+
+  @override
+  String get pinWidgetFinancesTitle => 'Finanzas';
+
+  @override
+  String get pinWidgetFinancesDesc =>
+      'Flujo diario y mensual, saldos de cuentas y tendencia de gastos.';
+
+  @override
+  String get pinAction => 'Fijar';
+
+  @override
+  String get pinWidgetSent => 'Solicitud enviada a tu launcher';
+
+  @override
+  String get pinWidgetUnsupported =>
+      'No se pudo fijar automáticamente. Añádelo desde el menú de widgets.';
 }

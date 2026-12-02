@@ -267,7 +267,7 @@ void main() {
       await tester.tap(find.text('Next'), warnIfMissed: false);
       await tester.pumpAndSettle();
 
-      final p2pButton = find.text('Configure P2P Sync ➔');
+      final p2pButton = find.text('Configure P2P Sync →');
       expect(p2pButton, findsOneWidget);
 
       await tester.ensureVisible(p2pButton);

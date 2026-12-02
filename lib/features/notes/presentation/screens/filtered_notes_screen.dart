@@ -378,11 +378,15 @@ class _FilteredNotesScreenState extends State<FilteredNotesScreen> {
                             final cardWidget = Padding(
                               padding: const EdgeInsets.only(bottom: 12.0),
                               child: OpenContainer<bool>(
+                                key: ValueKey('filtered_open_${note.id}'),
                                 transitionType: ContainerTransitionType.fadeThrough,
                                 transitionDuration: reduceMotion ? Duration.zero : AppLayout.animModal,
                                 openElevation: 0,
                                 openColor: cardBg,
-                                openBuilder: (context, _) => NoteEditorScreen(note: note),
+                                openBuilder: (context, _) => NoteEditorScreen(
+                                  note: note,
+                                  refreshOnPop: false,
+                                ),
                                 closedElevation: 0,
                                 closedColor: cardBg,
                                 closedShape: RoundedRectangleBorder(

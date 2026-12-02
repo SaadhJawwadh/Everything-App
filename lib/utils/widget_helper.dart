@@ -252,7 +252,21 @@ class WidgetHelper {
         } catch (_) {}
       }
 
+      final snapshotDate =
+          '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      final snapshotMonth =
+          '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}';
+      String monthLabel;
+      try {
+        monthLabel = DateFormat.MMM(Intl.defaultLocale).format(now);
+      } catch (_) {
+        monthLabel = DateFormat.MMM().format(now);
+      }
+
       final snapshotMap = <String, dynamic>{
+        'snapshotDate': snapshotDate,
+        'snapshotMonth': snapshotMonth,
+        'monthLabel': monthLabel,
         'spentToday': spentTodayStr,
         'spentMonth': spentMonthStr,
         'incomeMonth': incomeMonthStr,
@@ -482,30 +496,50 @@ class WidgetHelper {
                 .compareTo((b['timestamp'] as num?)?.toInt() ?? 0));
 
         final repo = NoteRepository.instance;
-        final Map<String, List<String>> groupedByNote = {};
+        final Map<String, List<Map<String, dynamic>>> groupedByNote = {};
         for (final entry in entries) {
-          final requestedId = (entry['noteId'] as String?)?.trim() ?? '';
+          final requestedId = (entry['targetNoteId'] as String?)?.trim() ??
+              (entry['noteId'] as String?)?.trim() ??
+              '';
+          final requestedTitle =
+              (entry['targetNoteTitle'] as String?)?.trim() ?? '';
           final text = (entry['text'] as String?)?.trim() ?? '';
           if (text.isEmpty) continue;
-          groupedByNote.putIfAbsent(requestedId, () => []).add(text);
+          final groupKey = requestedId.isNotEmpty
+              ? requestedId
+              : (requestedTitle.isNotEmpty
+                  ? '__title__:${requestedTitle.toLowerCase()}'
+                  : '');
+          groupedByNote.putIfAbsent(groupKey, () => []).add({
+            'requestedId': requestedId,
+            'requestedTitle': requestedTitle,
+            'text': text,
+          });
         }
 
         String? resolvedSyntheticNoteId;
         String? resolvedSyntheticNoteTitle;
 
         for (final group in groupedByNote.entries) {
-          final requestedId = group.key;
+          final firstItem = group.value.first;
+          final requestedId = firstItem['requestedId'] as String? ?? '';
+          final requestedTitle = firstItem['requestedTitle'] as String? ?? '';
           final effectiveId =
               (requestedId.isEmpty || requestedId == '__pending_new_tasks__')
                   ? null
                   : requestedId;
-          final targetNote = await _resolveQuickAddTargetNote(repo, effectiveId);
+          final targetNote = await _resolveQuickAddTargetNote(
+            repo,
+            effectiveId,
+            targetNoteTitle: requestedTitle.isNotEmpty ? requestedTitle : null,
+          );
           final Note savedNote;
           if (targetNote != null) {
             final delta = RichTextUtils.contentToDelta(targetNote.content);
             final doc = Document.fromDelta(delta);
-            for (final taskText in group.value) {
-              QuillChecklistHelper.appendChecklistItem(doc, taskText);
+            for (final item in group.value) {
+              QuillChecklistHelper.appendChecklistItem(
+                  doc, item['text'] as String);
             }
             targetNote.content = RichTextUtils.deltaToJson(doc.toDelta());
             targetNote.dateModified = DateTime.now();
@@ -514,12 +548,15 @@ class WidgetHelper {
           } else {
             final now = DateTime.now();
             final doc = Document();
-            for (final taskText in group.value) {
-              QuillChecklistHelper.appendChecklistItem(doc, taskText);
+            for (final item in group.value) {
+              QuillChecklistHelper.appendChecklistItem(
+                  doc, item['text'] as String);
             }
+            final newTitle =
+                requestedTitle.isNotEmpty ? requestedTitle : 'My Tasks';
             final newNote = Note(
               id: const Uuid().v4(),
-              title: 'My Tasks',
+              title: newTitle,
               content: RichTextUtils.deltaToJson(doc.toDelta()),
               dateCreated: now,
               dateModified: now,
@@ -529,14 +566,24 @@ class WidgetHelper {
             savedNote = newNote;
           }
 
-          if (requestedId == '__pending_new_tasks__') {
-            resolvedSyntheticNoteId = savedNote.id;
-            resolvedSyntheticNoteTitle =
-                savedNote.title.trim().isEmpty ? 'My Tasks' : savedNote.title.trim();
+          if (requestedId == '__pending_new_tasks__' ||
+              resolvedSyntheticNoteId == null && requestedId.isEmpty) {
+            if (requestedId == '__pending_new_tasks__') {
+              resolvedSyntheticNoteId = savedNote.id;
+              resolvedSyntheticNoteTitle = savedNote.title.trim().isEmpty
+                  ? 'My Tasks'
+                  : savedNote.title.trim();
+            }
           }
         }
 
         if (resolvedSyntheticNoteId != null) {
+          final prefs = await SharedPreferences.getInstance();
+          await _rewriteSyntheticPendingToggleNoteId(
+            prefs,
+            '__pending_new_tasks__',
+            resolvedSyntheticNoteId,
+          );
           try {
             final activeIds = await _channel
                 .invokeMapMethod<String, String>('getWidgetActiveNoteIds');
@@ -551,7 +598,8 @@ class WidgetHelper {
                 }
               }
               if (updates.isNotEmpty) {
-                await _channel.invokeMethod('updateWidgetActiveNoteTitles', updates);
+                await _channel.invokeMethod(
+                    'updateWidgetActiveNoteTitles', updates);
               }
             }
           } catch (_) {}
@@ -593,16 +641,88 @@ class WidgetHelper {
     }
   }
 
+  static Future<void> _rewriteSyntheticPendingToggleNoteId(
+    SharedPreferences prefs,
+    String syntheticId,
+    String realNoteId,
+  ) async {
+    try {
+      bool usedChannel = false;
+      String? pendingStr;
+      try {
+        pendingStr =
+            await _channel.invokeMethod<String>('getPendingTodoToggles');
+        if (pendingStr != null) usedChannel = true;
+      } catch (_) {}
+
+      if (pendingStr == null) {
+        try {
+          await prefs.reload();
+        } catch (_) {}
+        pendingStr = prefs.getString('widget_pending_toggles');
+      }
+      if (pendingStr == null || pendingStr.isEmpty || pendingStr == '[]') {
+        return;
+      }
+
+      final decoded = json.decode(pendingStr);
+      if (decoded is! List || decoded.isEmpty) return;
+
+      bool modified = false;
+      final updatedList = <dynamic>[];
+      for (final item in decoded) {
+        if (item is Map) {
+          final copy = Map<String, dynamic>.from(item);
+          if (copy['noteId'] == syntheticId) {
+            copy['noteId'] = realNoteId;
+            modified = true;
+          }
+          updatedList.add(copy);
+        } else {
+          updatedList.add(item);
+        }
+      }
+
+      if (!modified) return;
+      final encoded = json.encode(updatedList);
+      if (usedChannel) {
+        try {
+          await _channel.invokeMethod('setPendingTodoToggles', encoded);
+          return;
+        } catch (_) {}
+      }
+      await prefs.setString('widget_pending_toggles', encoded);
+    } catch (_) {}
+  }
+
   static Future<Note?> _resolveQuickAddTargetNote(
     NoteRepository repo,
-    String? noteId,
-  ) async {
+    String? noteId, {
+    String? targetNoteTitle,
+  }) async {
     if (noteId != null &&
         noteId.isNotEmpty &&
         noteId != 'ALL_NOTES' &&
         noteId != '__pending_new_tasks__') {
       final exact = await repo.readNote(noteId);
-      if (exact != null) return exact;
+      if (exact != null && !exact.isLocked && exact.deletedAt == null) {
+        return exact;
+      }
+    }
+
+    final requestedTitle = targetNoteTitle?.trim() ?? '';
+    if (requestedTitle.isNotEmpty) {
+      final activeNotes =
+          await repo.readAllNotes(isArchived: false, isTrashed: false);
+      final targetLower = requestedTitle.toLowerCase();
+      for (final n in activeNotes) {
+        if (n.isLocked) continue;
+        if (n.title.trim().toLowerCase() == targetLower) {
+          return n;
+        }
+      }
+      // Explicit non-matching title should create a checklist with that title.
+      return null;
     }
 
     final candidateIds = <String>[];
@@ -861,10 +981,23 @@ class WidgetHelper {
     }
   }
 
+  /// Resolves the target note for quick-adding a task without mutating it.
+  static Future<Note?> resolveQuickAddTargetNote({
+    String? noteId,
+    String? targetNoteTitle,
+  }) async {
+    return _resolveQuickAddTargetNote(
+      NoteRepository.instance,
+      noteId,
+      targetNoteTitle: targetNoteTitle,
+    );
+  }
+
   /// Appends a new checklist item to the specified note (or default/new checklist note)
   /// and updates widget data. Returns the updated or newly created [Note].
   static Future<Note?> quickAddTask({
     String? noteId,
+    String? targetNoteTitle,
     required String taskText,
   }) async {
     final cleaned = taskText.trim();
@@ -874,7 +1007,11 @@ class WidgetHelper {
       await syncPendingTodoToggles();
 
       final repo = NoteRepository.instance;
-      final Note? targetNote = await _resolveQuickAddTargetNote(repo, noteId);
+      final Note? targetNote = await _resolveQuickAddTargetNote(
+        repo,
+        noteId,
+        targetNoteTitle: targetNoteTitle,
+      );
 
       Note savedNote;
       if (targetNote != null) {
@@ -886,13 +1023,14 @@ class WidgetHelper {
         await repo.updateNote(targetNote);
         savedNote = targetNote;
       } else {
-        // Create new "My Tasks" note with authentic UUIDv4 identifier
+        // Create new note with authentic UUIDv4 identifier
         final now = DateTime.now();
         final doc = Document();
         QuillChecklistHelper.appendChecklistItem(doc, cleaned);
+        final cleanedTitle = targetNoteTitle?.trim() ?? '';
         final newNote = Note(
           id: const Uuid().v4(),
-          title: 'My Tasks',
+          title: cleanedTitle.isNotEmpty ? cleanedTitle : 'My Tasks',
           content: RichTextUtils.deltaToJson(doc.toDelta()),
           dateCreated: now,
           dateModified: now,

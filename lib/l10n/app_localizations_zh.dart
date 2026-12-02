@@ -959,4 +959,31 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get financesDisabledShortcutHint => '请在设置中启用财务管理以使用此快捷方式';
+
+  @override
+  String get pinToHomeScreen => '固定到主屏幕';
+
+  @override
+  String get pinToHomeScreenSubtitle => '一键将自适应桌面小组件直接添加到您的启动器。';
+
+  @override
+  String get pinWidgetTasksTitle => '任务与笔记';
+
+  @override
+  String get pinWidgetTasksDesc => '支持一键勾选、清单切换和快速添加任务的交互式清单。';
+
+  @override
+  String get pinWidgetFinancesTitle => '财务';
+
+  @override
+  String get pinWidgetFinancesDesc => '每日与月度收支、双账户余额及消费趋势折线图。';
+
+  @override
+  String get pinAction => '固定';
+
+  @override
+  String get pinWidgetSent => '已向启动器发送固定请求';
+
+  @override
+  String get pinWidgetUnsupported => '当前启动器不支持直接固定，请从主屏幕小组件菜单中添加。';
 }

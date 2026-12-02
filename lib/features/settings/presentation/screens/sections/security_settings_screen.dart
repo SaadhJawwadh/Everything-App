@@ -106,30 +106,26 @@ class SecuritySettingsScreen extends StatelessWidget {
                               : AppLayout.animShort,
                           curve: AppLayout.curveStrongEaseOut,
                           child: settings.appLockEnabled
-                              ? Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    SettingsSwitchTile(
-                                      icon: Icons.fingerprint_outlined,
-                                      iconColor: colorScheme.secondary,
-                                      title: 'Use Biometrics',
-                                      subtitle: 'Require biometric scan specifically',
-                                      value: settings.useBiometrics,
-                                      onChanged: settings.setUseBiometrics,
-                                    ),
-                                    SettingsTile(
-                                      icon: Icons.timer_outlined,
-                                      iconColor: colorScheme.tertiary,
-                                      title: 'Auto-Lock Timeout',
-                                      subtitle: 'Inactivity delay before locking',
-                                      valueBadge: SettingsDialogs.getTimeoutLabel(context, settings.appLockTimeout),
-                                      showArrow: true,
-                                      onTap: () => SettingsDialogs.showTimeoutPicker(context, settings),
-                                    ),
-                                  ],
+                              ? SettingsSwitchTile(
+                                  icon: Icons.fingerprint_outlined,
+                                  iconColor: colorScheme.secondary,
+                                  title: 'Use Biometrics',
+                                  subtitle: 'Require biometric scan specifically',
+                                  value: settings.useBiometrics,
+                                  onChanged: settings.setUseBiometrics,
                                 )
                               : const SizedBox.shrink(),
                         ),
+                        if (settings.appLockEnabled || settings.hasAnyModuleLockEnabled)
+                          SettingsTile(
+                            icon: Icons.timer_outlined,
+                            iconColor: colorScheme.tertiary,
+                            title: 'Auto-Lock Timeout',
+                            subtitle: 'Inactivity delay before locking',
+                            valueBadge: SettingsDialogs.getTimeoutLabel(context, settings.appLockTimeout),
+                            showArrow: true,
+                            onTap: () => SettingsDialogs.showTimeoutPicker(context, settings),
+                          ),
                       ],
                     ),
                     const SizedBox(height: AppLayout.spaceL),
@@ -179,6 +175,15 @@ class SecuritySettingsScreen extends StatelessWidget {
                               await settings.setLockHealth(enabled);
                             },
                           ),
+                        if (!settings.appLockEnabled && settings.hasAnyModuleLockEnabled)
+                          SettingsSwitchTile(
+                            icon: Icons.fingerprint_outlined,
+                            iconColor: colorScheme.secondary,
+                            title: 'Use Biometrics',
+                            subtitle: 'Allow biometric unlock for locked modules',
+                            value: settings.useBiometrics,
+                            onChanged: settings.setUseBiometrics,
+                          ),
                         if (!kIsWeb && Platform.isAndroid)
                           SettingsSwitchTile(
                             icon: Icons.no_photography_outlined,
@@ -187,6 +192,21 @@ class SecuritySettingsScreen extends StatelessWidget {
                             subtitle: l10n?.screenshotShieldSubtitle ?? 'Block screenshots and screen recording on Android',
                             value: settings.screenshotShieldEnabled,
                             onChanged: settings.setScreenshotShieldEnabled,
+                          ),
+                        if (!kIsWeb &&
+                            (Platform.isAndroid ||
+                                defaultTargetPlatform ==
+                                    TargetPlatform.android) &&
+                            (settings.appLockEnabled || settings.lockFinances))
+                          SettingsSwitchTile(
+                            icon: Icons.widgets_outlined,
+                            iconColor: colorScheme.primary,
+                            title: l10n?.hideWidgetDataWhenLocked ??
+                                'Hide Widget Content When Locked',
+                            subtitle: l10n?.hideWidgetDataWhenLockedSubtitle ??
+                                'Mask financial balances with •••• and hide tasks on home screen widgets when locked',
+                            value: settings.hideWidgetDataWhenLocked,
+                            onChanged: settings.setHideWidgetDataWhenLocked,
                           ),
                         if (settings.appLockEnabled || settings.hasAnyModuleLockEnabled)
                           SettingsTile(

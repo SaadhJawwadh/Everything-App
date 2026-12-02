@@ -83,8 +83,8 @@ class CycleInsightsCard extends StatelessWidget {
               Expanded(
                 child: _MetricTile(
                   label: 'Avg Cycle',
-                  value: '${stats.avgCycleLength}',
-                  unit: 'days',
+                  value: stats.cycleCount > 0 ? '${stats.avgCycleLength}' : '—',
+                  unit: stats.cycleCount > 0 ? 'days' : '',
                   icon: Icons.repeat_rounded,
                   color: colorScheme.primary,
                 ),
@@ -97,8 +97,10 @@ class CycleInsightsCard extends StatelessWidget {
               Expanded(
                 child: _MetricTile(
                   label: 'Avg Period',
-                  value: '${stats.avgPeriodDuration}',
-                  unit: 'days',
+                  value: stats.cycleCount > 0 ? '${stats.avgPeriodDuration}' : '—',
+                  unit: stats.cycleCount > 0
+                      ? (stats.avgPeriodDuration == 1 ? 'day' : 'days')
+                      : '',
                   icon: Icons.water_drop_outlined,
                   color: semantic?.phaseMenstrual ?? colorScheme.primary,
                 ),
@@ -111,8 +113,10 @@ class CycleInsightsCard extends StatelessWidget {
               Expanded(
                 child: _MetricTile(
                   label: 'Variation',
-                  value: '±${stats.variationDays}',
-                  unit: 'days',
+                  value: stats.cycleCount > 0 ? '±${stats.variationDays}' : '—',
+                  unit: stats.cycleCount > 0
+                      ? (stats.variationDays == 1 ? 'day' : 'days')
+                      : '',
                   icon: Icons.swap_horiz_rounded,
                   color: colorScheme.tertiary,
                 ),
@@ -190,12 +194,13 @@ class _MetricTile extends StatelessWidget {
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
-                TextSpan(
-                  text: ' $unit',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                if (unit.isNotEmpty)
+                  TextSpan(
+                    text: ' $unit',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
               ],
             ),
           ),

@@ -1026,4 +1026,35 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get financesDisabledShortcutHint =>
       'Ative o Gerenciador Financeiro nas Configurações para usar este atalho';
+
+  @override
+  String get pinToHomeScreen => 'Fixar na tela inicial';
+
+  @override
+  String get pinToHomeScreenSubtitle =>
+      'Adicione widgets adaptativos diretamente à tela inicial com 1 toque.';
+
+  @override
+  String get pinWidgetTasksTitle => 'Tarefas e notas';
+
+  @override
+  String get pinWidgetTasksDesc =>
+      'Checklist interativo com conclusão em 1 toque, seletor de listas e captura rápida.';
+
+  @override
+  String get pinWidgetFinancesTitle => 'Finanças';
+
+  @override
+  String get pinWidgetFinancesDesc =>
+      'Fluxo diário e mensal, saldos de contas e gráfico de ritmo de gastos.';
+
+  @override
+  String get pinAction => 'Fixar';
+
+  @override
+  String get pinWidgetSent => 'Solicitação enviada ao launcher';
+
+  @override
+  String get pinWidgetUnsupported =>
+      'Fixação direta indisponível. Adicione pelo menu de widgets da tela inicial.';
 }

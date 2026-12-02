@@ -88,6 +88,7 @@ class SavingsGoalModel {
   final DateTime createdAt;
   final DateTime? completedAt;
   final DateTime? deletedAt;
+  final DateTime? updatedAt;
 
   const SavingsGoalModel({
     required this.id,
@@ -105,6 +106,7 @@ class SavingsGoalModel {
     required this.createdAt,
     this.completedAt,
     this.deletedAt,
+    this.updatedAt,
   });
 
   double get progressRatio {
@@ -184,6 +186,7 @@ class SavingsGoalModel {
     DateTime? completedAt,
     bool clearCompletedAt = false,
     DateTime? deletedAt,
+    DateTime? updatedAt,
   }) {
     return SavingsGoalModel(
       id: id ?? this.id,
@@ -201,6 +204,7 @@ class SavingsGoalModel {
       createdAt: createdAt ?? this.createdAt,
       completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
       deletedAt: deletedAt ?? this.deletedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -221,6 +225,7 @@ class SavingsGoalModel {
       SavingsGoalFields.createdAt: createdAt.toIso8601String(),
       SavingsGoalFields.completedAt: completedAt?.toIso8601String(),
       SavingsGoalFields.deletedAt: deletedAt?.toIso8601String(),
+      if (updatedAt != null) SavingsGoalFields.updatedAt: updatedAt!.toIso8601String(),
     };
   }
 
@@ -248,6 +253,9 @@ class SavingsGoalModel {
           : null,
       deletedAt: map[SavingsGoalFields.deletedAt] != null
           ? DateTime.tryParse(map[SavingsGoalFields.deletedAt] as String)
+          : null,
+      updatedAt: map[SavingsGoalFields.updatedAt] != null
+          ? DateTime.tryParse(map[SavingsGoalFields.updatedAt] as String)
           : null,
     );
   }

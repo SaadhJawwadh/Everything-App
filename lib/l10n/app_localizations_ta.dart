@@ -1032,4 +1032,35 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get financesDisabledShortcutHint =>
       'இந்த குறுக்குவழியைப் பயன்படுத்த அமைப்புகளில் நிதி மேலாளரை இயக்கவும்';
+
+  @override
+  String get pinToHomeScreen => 'முகப்புத் திரையில் பொருத்து';
+
+  @override
+  String get pinToHomeScreenSubtitle =>
+      'ஒரே தட்டலில் தகவமைப்பு விட்ஜெட்களை முகப்புத் திரையில் சேர்க்கவும்.';
+
+  @override
+  String get pinWidgetTasksTitle => 'பணிகள் & குறிப்புகள்';
+
+  @override
+  String get pinWidgetTasksDesc =>
+      '1-தட்டல் பணி நிறைவு, பட்டியல் தேர்வு மற்றும் விரைவுப் பணி சேர்ப்பு.';
+
+  @override
+  String get pinWidgetFinancesTitle => 'நிதி';
+
+  @override
+  String get pinWidgetFinancesDesc =>
+      'தினசரி மற்றும் மாதாந்திர பணப் புழக்கம், கணக்கு இருப்புகள் மற்றும் செலவு போக்கு.';
+
+  @override
+  String get pinAction => 'பொருத்து';
+
+  @override
+  String get pinWidgetSent => 'பொருத்தும் கோரிக்கை அனுப்பப்பட்டது';
+
+  @override
+  String get pinWidgetUnsupported =>
+      'நேரடிப் பொருத்தல் ஆதரிக்கப்படவில்லை. முகப்புத் திரை விட்ஜெட் மெனுவிலிருந்து சேர்க்கவும்.';
 }

@@ -135,6 +135,8 @@ class MainActivity: FlutterFragmentActivity() {
             "com.saadhjawwadh.notebook.ADD_TRANSACTION" -> pendingWidgetAction = "add_transaction"
             "com.saadhjawwadh.notebook.VIEW_LEDGER" -> pendingWidgetAction = "view_ledger"
             "com.saadhjawwadh.notebook.VIEW_BUDGETS" -> pendingWidgetAction = "view_budgets"
+            "com.saadhjawwadh.notebook.VIEW_SPLIT_BILLS" -> pendingWidgetAction = "view_split_bills"
+            "com.saadhjawwadh.notebook.OPEN_FINANCE_SETTINGS" -> pendingWidgetAction = "open_finance_settings"
             "com.saadhjawwadh.notebook.VIEW_TRENDS" -> pendingWidgetAction = "view_trends"
             "com.saadhjawwadh.notebook.NEW_NOTE" -> pendingWidgetAction = "new_note"
             "com.saadhjawwadh.notebook.NEW_CHECKLIST_NOTE" -> pendingWidgetAction = "new_checklist_note"
@@ -214,8 +216,7 @@ class MainActivity: FlutterFragmentActivity() {
         }
 
         val extras = Bundle()
-        // Android 15 (API 35) setWidgetPreview support via EXTRA_APPWIDGET_PREVIEW
-        if (Build.VERSION.SDK_INT >= 35) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             try {
                 val layoutRes = when (normalizedType) {
                     "finance" -> R.layout.preview_finance_widget
@@ -382,13 +383,15 @@ class MainActivity: FlutterFragmentActivity() {
                         } catch (_: Exception) {}
                     }
 
+                    val localizedCtx = createLocalizedWidgetContext(context, languageCode)
                     WidgetVisibilityManager.syncComponentStates(context)
-                    ShortcutHelper.syncDynamicShortcuts(context)
-                    FinanceWidgetProvider.updateAllWidgets(context)
-                    TodoWidgetProvider.updateAllWidgets(context)
-                    UnifiedWidgetProvider.updateAllWidgets(context)
+                    ShortcutHelper.syncDynamicShortcuts(localizedCtx)
+                    FinanceWidgetProvider.updateAllWidgets(localizedCtx)
+                    TodoWidgetProvider.updateAllWidgets(localizedCtx)
+                    UnifiedWidgetProvider.updateAllWidgets(localizedCtx)
+                    NotesWidgetProvider.updateAllWidgets(localizedCtx)
                     hasPublishedWidgetPreviews = false
-                    publishGeneratedWidgetPreviews(context)
+                    publishGeneratedWidgetPreviews(localizedCtx)
                     result.success(true)
                 }
                 "getPendingTodoToggles" -> {
@@ -526,6 +529,20 @@ class MainActivity: FlutterFragmentActivity() {
                     result.notImplemented()
                 }
             }
+        }
+    }
+
+    private fun createLocalizedWidgetContext(base: Context, languageCode: String?): Context {
+        if (languageCode.isNullOrBlank() || languageCode == "system") {
+            return base
+        }
+        return try {
+            val locale = java.util.Locale.forLanguageTag(languageCode)
+            val config = android.content.res.Configuration(base.resources.configuration)
+            config.setLocale(locale)
+            base.createConfigurationContext(config)
+        } catch (_: Exception) {
+            base
         }
     }
 

@@ -40,6 +40,7 @@ class _FakeStoryCardMediaService extends StoryCardMediaService {
   Future<bool> shareMultipleImageFiles(
     List<File> files, {
     required String title,
+    BuildContext? context,
   }) async {
     sharedFiles = List<File>.from(files);
     lastSharedTitle = title;

@@ -42,6 +42,101 @@ class ModuleLockGate extends StatefulWidget {
     return !AppLockScreen.unlockedModules.contains(moduleKey);
   }
 
+  /// Prompts biometric/device authentication once for [moduleKey] when locked.
+  /// Returns `true` if the module is already unlocked or freshly authenticated.
+  static Future<bool> ensureUnlocked(
+    BuildContext context,
+    SettingsProvider settings, {
+    required String moduleKey,
+    required String moduleTitle,
+  }) async {
+    if (!isModuleCurrentlyLocked(settings, moduleKey)) return true;
+    return _authenticateModule(
+      context,
+      settings,
+      moduleKey: moduleKey,
+      moduleTitle: moduleTitle,
+    );
+  }
+
+  static Future<bool> _authenticateModule(
+    BuildContext context,
+    SettingsProvider settings, {
+    required String moduleKey,
+    required String moduleTitle,
+    LocalAuthentication? authClient,
+  }) async {
+    final auth = authClient ?? LocalAuthentication();
+    final reason = AppLocalizations.of(context)?.appLockAuthReason ??
+        'Authenticate to unlock $moduleTitle';
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final noCredentialsMsg = AppLocalizations.of(context)?.appLockNoCredentials ??
+        'No screen lock or biometric credentials enrolled on this device.';
+    try {
+      final didAuth = await AppLockScreen.withLockIgnored<bool>(() async {
+        bool useBiometricOnly = settings.useBiometrics;
+        if (useBiometricOnly) {
+          final canCheck = await auth.canCheckBiometrics;
+          final available =
+              canCheck ? await auth.getAvailableBiometrics() : <BiometricType>[];
+          if (available.isEmpty) {
+            useBiometricOnly = false;
+          }
+        }
+
+        try {
+          return await auth.authenticate(
+            localizedReason: reason,
+            options: AuthenticationOptions(
+              stickyAuth: true,
+              biometricOnly: useBiometricOnly,
+            ),
+          );
+        } on PlatformException catch (e) {
+          if (useBiometricOnly &&
+              (e.code == 'NotEnrolled' ||
+                  e.code == 'LockedOut' ||
+                  e.code == 'PermanentlyLockedOut' ||
+                  e.code == 'NotAvailable')) {
+            return await auth.authenticate(
+              localizedReason: reason,
+              options: const AuthenticationOptions(
+                stickyAuth: true,
+                biometricOnly: false,
+              ),
+            );
+          }
+          rethrow;
+        }
+      });
+
+      if (didAuth) {
+        await AppLockScreen.resetNativeLockFlag();
+        AppHaptics.mediumImpact();
+        AppLockScreen.unlockedModules.add(moduleKey);
+        AppLockScreen.moduleSessionEpoch.value++;
+        return true;
+      }
+      return false;
+    } on PlatformException catch (e) {
+      debugPrint('[ModuleLockGate] Auth error for $moduleKey: $e');
+      if (e.code == 'NotAvailable' ||
+          e.code == 'PasscodeNotSet' ||
+          e.code == 'NotEnrolled') {
+        messenger?.showSnackBar(
+          SnackBar(
+            content: Text(noCredentialsMsg),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return false;
+    } catch (e) {
+      debugPrint('[ModuleLockGate] Auth error for $moduleKey: $e');
+      return false;
+    }
+  }
+
   @override
   State<ModuleLockGate> createState() => _ModuleLockGateState();
 }
@@ -61,7 +156,9 @@ class _ModuleLockGateState extends State<ModuleLockGate> {
   @override
   void didUpdateWidget(covariant ModuleLockGate oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.isActive && !oldWidget.isActive) {
+    if (!widget.isActive && oldWidget.isActive) {
+      _promptedForEpoch = false;
+    } else if (widget.isActive && !oldWidget.isActive) {
       _maybeAutoPrompt();
     }
   }
@@ -105,75 +202,18 @@ class _ModuleLockGateState extends State<ModuleLockGate> {
 
   Future<void> _authenticate(SettingsProvider settings) async {
     if (_isAuthenticating) return;
-    final reason = AppLocalizations.of(context)?.appLockAuthReason ??
-        'Authenticate to unlock ${widget.moduleTitle}';
     setState(() => _isAuthenticating = true);
     try {
-      final didAuth = await AppLockScreen.withLockIgnored<bool>(() async {
-        bool useBiometricOnly = settings.useBiometrics;
-        if (useBiometricOnly) {
-          final canCheck = await _auth.canCheckBiometrics;
-          final available =
-              canCheck ? await _auth.getAvailableBiometrics() : <BiometricType>[];
-          if (available.isEmpty) {
-            useBiometricOnly = false;
-          }
-        }
-
-        try {
-          return await _auth.authenticate(
-            localizedReason: reason,
-            options: AuthenticationOptions(
-              stickyAuth: true,
-              biometricOnly: useBiometricOnly,
-            ),
-          );
-        } on PlatformException catch (e) {
-          if (useBiometricOnly &&
-              (e.code == 'NotEnrolled' ||
-                  e.code == 'LockedOut' ||
-                  e.code == 'PermanentlyLockedOut' ||
-                  e.code == 'NotAvailable')) {
-            return await _auth.authenticate(
-              localizedReason: reason,
-              options: const AuthenticationOptions(
-                stickyAuth: true,
-                biometricOnly: false,
-              ),
-            );
-          }
-          rethrow;
-        }
-      });
-
-      if (didAuth) {
-        await AppLockScreen.resetNativeLockFlag();
-      }
-
-      if (didAuth && mounted) {
-        AppHaptics.mediumImpact();
-        AppLockScreen.unlockedModules.add(widget.moduleKey);
-        AppLockScreen.moduleSessionEpoch.value++;
+      await ModuleLockGate._authenticateModule(
+        context,
+        settings,
+        moduleKey: widget.moduleKey,
+        moduleTitle: widget.moduleTitle,
+        authClient: _auth,
+      );
+      if (mounted) {
         setState(() {});
       }
-    } on PlatformException catch (e) {
-      debugPrint('[ModuleLockGate] Auth error for ${widget.moduleKey}: $e');
-      if (mounted &&
-          (e.code == 'NotAvailable' ||
-              e.code == 'PasscodeNotSet' ||
-              e.code == 'NotEnrolled')) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)?.appLockNoCredentials ??
-                  'No screen lock or biometric credentials enrolled on this device.',
-            ),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    } catch (e) {
-      debugPrint('[ModuleLockGate] Auth error for ${widget.moduleKey}: $e');
     } finally {
       if (mounted) setState(() => _isAuthenticating = false);
     }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
@@ -194,20 +195,52 @@ class NoteViewBuilder extends StatelessWidget {
       // foldables get 3-4 columns instead of two stretched ones.
       final width = MediaQuery.sizeOf(context).width;
       final columnCount = (width / 220).floor().clamp(2, 4);
+      final notes = noteProvider.filteredNotes;
+      final layoutOrderKey = Object.hash(
+        columnCount,
+        notes.length,
+        Object.hashAll(notes.map((n) => n.id)),
+      );
+      // Track note IDs already committed to a rendered layout so appending paginated notes
+      // or reordering preserves SliverMasonryGrid's layoutOrderKey without re-fading existing cards.
+      final bucket = PageStorage.maybeOf(context);
+      const settledKey = ValueKey<String>('note_grid_settled_ids');
+      const prevOrderKey = ValueKey<String>('note_grid_prev_order_key');
+      const activeKey = ValueKey<String>('note_grid_active_ids');
+      final settledIds =
+          bucket?.readState(context, identifier: settledKey) as Set<String>? ?? <String>{};
+      final activeIds =
+          bucket?.readState(context, identifier: activeKey) as Set<String>? ?? <String>{};
+      final lastOrder = bucket?.readState(context, identifier: prevOrderKey) as int?;
+      if (bucket != null && lastOrder != layoutOrderKey) {
+        final currentIdSet = notes.map((n) => n.id).toSet();
+        if (lastOrder != null) {
+          settledIds
+            ..addAll(activeIds)
+            ..retainAll(currentIdSet);
+        }
+        activeIds
+          ..clear()
+          ..addAll(currentIdSet);
+        bucket.writeState(context, settledIds, identifier: settledKey);
+        bucket.writeState(context, activeIds, identifier: activeKey);
+        bucket.writeState(context, layoutOrderKey, identifier: prevOrderKey);
+      }
       return SliverMasonryGrid.count(
+        key: ValueKey<int>(layoutOrderKey),
         crossAxisCount: columnCount,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
-        childCount: noteProvider.filteredNotes.length,
+        childCount: notes.length,
         itemBuilder: (context, index) {
-          final note = noteProvider.filteredNotes[index];
+          final note = notes[index];
           final card = _buildOpenContainer(context, note, onRefresh, noteProvider);
-          if (reduceMotion) {
+          if (reduceMotion || settledIds.contains(note.id)) {
             return KeyedSubtree(key: ValueKey(note.id), child: card);
           }
           return AnimationConfiguration.staggeredGrid(
             key: ValueKey(note.id),
-            position: index.clamp(0, 8),
+            position: (index - settledIds.length).clamp(0, 8),
             duration: AppLayout.animShort,
             columnCount: columnCount,
             child: ScaleAnimation(
@@ -307,12 +340,14 @@ class NoteViewBuilder extends StatelessWidget {
     final cardBg = NoteCard.resolveCardBackground(note, theme);
 
     return OpenContainer<bool>(
+      key: ValueKey('open_${note.id}'),
       transitionType: ContainerTransitionType.fadeThrough,
       transitionDuration: AppLayout.shouldReduceMotion(context) ? Duration.zero : AppLayout.animModal,
       openBuilder: (context, _) => NoteEditorScreen(
         note: note,
         targetLineIndex: targetLineIndex,
         targetChecklistText: targetChecklistText,
+        refreshOnPop: false,
       ),
       closedElevation: 0,
       openElevation: 0,
@@ -320,7 +355,7 @@ class NoteViewBuilder extends StatelessWidget {
       openColor: cardBg,
       closedShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppLayout.radiusL)),
       onClosed: (returned) {
-        // NoteEditorScreen.PopScope already refreshes NoteProvider; avoid a second full DB reload.
+        unawaited(refresh(scrollOnModified: returned == true));
       },
       closedBuilder: (context, openContainer) {
         return NoteCard(

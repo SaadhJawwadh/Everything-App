@@ -108,7 +108,15 @@ class SyncCryptoService {
   }
 
   /// Decrypts payload and returns both raw text and whether legacy key derivation was used.
-  (String?, bool) decryptPayloadDetailed(String encryptedBase64Payload, String secretKey) {
+  ///
+  /// Only `v: 3` Encrypt-then-MAC payloads are accepted by default to prevent
+  /// ciphertext downgrade attacks; pass [allowLegacyUnauthenticated] only when
+  /// explicitly migrating/interoperating with legacy v1/v2 peers.
+  (String?, bool) decryptPayloadDetailed(
+    String encryptedBase64Payload,
+    String secretKey, {
+    bool allowLegacyUnauthenticated = false,
+  }) {
     try {
       final decodedJson = utf8.decode(base64.decode(encryptedBase64Payload));
       final map = json.decode(decodedJson) as Map<String, dynamic>;
@@ -139,6 +147,10 @@ class SyncCryptoService {
             return (decrypted, false);
           }
         } catch (_) {}
+        return (null, false);
+      }
+
+      if (!allowLegacyUnauthenticated) {
         return (null, false);
       }
 
@@ -184,24 +196,52 @@ class SyncCryptoService {
   }
 
   /// Asynchronously decrypts detailed payload offloading payloads >= 2KB to a background isolate.
-  Future<(String?, bool)> decryptPayloadDetailedAsync(String encryptedBase64Payload, String secretKey) async {
+  Future<(String?, bool)> decryptPayloadDetailedAsync(
+    String encryptedBase64Payload,
+    String secretKey, {
+    bool allowLegacyUnauthenticated = false,
+  }) async {
     if (encryptedBase64Payload.length < 2048) {
-      return decryptPayloadDetailed(encryptedBase64Payload, secretKey);
+      return decryptPayloadDetailed(
+        encryptedBase64Payload,
+        secretKey,
+        allowLegacyUnauthenticated: allowLegacyUnauthenticated,
+      );
     }
     return Isolate.run(() {
-      return SyncCryptoService.instance.decryptPayloadDetailed(encryptedBase64Payload, secretKey);
+      return SyncCryptoService.instance.decryptPayloadDetailed(
+        encryptedBase64Payload,
+        secretKey,
+        allowLegacyUnauthenticated: allowLegacyUnauthenticated,
+      );
     });
   }
 
   /// Decrypts a base64 ciphertext string back to raw text payload.
-  /// Seamlessly tries PBKDF2 key first, falling back to legacy key if payload was from older versions.
-  String? decryptPayload(String encryptedBase64Payload, String secretKey) {
-    return decryptPayloadDetailed(encryptedBase64Payload, secretKey).$1;
+  /// Seamlessly tries PBKDF2 key first, falling back to legacy key if [allowLegacyUnauthenticated] is true.
+  String? decryptPayload(
+    String encryptedBase64Payload,
+    String secretKey, {
+    bool allowLegacyUnauthenticated = false,
+  }) {
+    return decryptPayloadDetailed(
+      encryptedBase64Payload,
+      secretKey,
+      allowLegacyUnauthenticated: allowLegacyUnauthenticated,
+    ).$1;
   }
 
   /// Asynchronously decrypts payload string back to raw text.
-  Future<String?> decryptPayloadAsync(String encryptedBase64Payload, String secretKey) async {
-    final (decrypted, _) = await decryptPayloadDetailedAsync(encryptedBase64Payload, secretKey);
+  Future<String?> decryptPayloadAsync(
+    String encryptedBase64Payload,
+    String secretKey, {
+    bool allowLegacyUnauthenticated = false,
+  }) async {
+    final (decrypted, _) = await decryptPayloadDetailedAsync(
+      encryptedBase64Payload,
+      secretKey,
+      allowLegacyUnauthenticated: allowLegacyUnauthenticated,
+    );
     return decrypted;
   }
 }

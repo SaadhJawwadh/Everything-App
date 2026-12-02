@@ -254,9 +254,18 @@ class _TableWidgetState extends State<TableWidget> {
   void _parseData() {
     try {
       final List<dynamic> outer = jsonDecode(widget.rawData);
-      _cells = outer
-          .map((r) => (r as List).map((c) => _cleanText(c.toString())).toList())
+      final parsed = outer
+          .whereType<List>()
+          .map((r) => r.map((c) => _cleanText(c.toString())).toList())
           .toList();
+      if (parsed.isEmpty || parsed.first.isEmpty) {
+        _cells = [
+          ['Header 1', 'Header 2'],
+          ['Cell 1', 'Cell 2']
+        ];
+      } else {
+        _cells = parsed;
+      }
     } catch (e) {
       _cells = [
         ['Header 1', 'Header 2'],
@@ -287,7 +296,6 @@ class _TableWidgetState extends State<TableWidget> {
               final node = FocusNode();
               node.addListener(() {
                 if (!mounted) return;
-                debugPrint("TABLE_CELL: node.hasFocus = ${node.hasFocus}");
                 if (node.hasFocus) {
                   const TableCellFocusNotification(true).dispatch(context);
                 } else {
@@ -295,7 +303,6 @@ class _TableWidgetState extends State<TableWidget> {
                     if (!mounted) return;
                     final anyFocused =
                         _focusNodes.any((r) => r.any((n) => n.hasFocus));
-                    debugPrint("TABLE_CELL: anyFocused = $anyFocused");
                     if (!anyFocused) {
                       const TableCellFocusNotification(false)
                           .dispatch(context);
@@ -315,9 +322,12 @@ class _TableWidgetState extends State<TableWidget> {
       try {
         final List<dynamic> outer = jsonDecode(widget.rawData);
         final newCells = outer
-            .map((r) => (r as List).map((c) => _cleanText(c.toString())).toList())
+            .whereType<List>()
+            .map((r) => r.map((c) => _cleanText(c.toString())).toList())
             .toList();
-        if (!_areCellsEqual(_cells, newCells)) {
+        if (newCells.isNotEmpty &&
+            newCells.first.isNotEmpty &&
+            !_areCellsEqual(_cells, newCells)) {
           _cells = newCells;
           _initControllers();
         }
@@ -338,7 +348,12 @@ class _TableWidgetState extends State<TableWidget> {
 
   @override
   void dispose() {
-    _debounce?.cancel();
+    if (_debounce?.isActive ?? false) {
+      _debounce?.cancel();
+      _commitCellsToController();
+    } else {
+      _debounce?.cancel();
+    }
     for (final row in _controllers) {
       for (final controller in row) {
         controller.dispose();
@@ -368,25 +383,32 @@ class _TableWidgetState extends State<TableWidget> {
     _triggerSave();
   }
 
+  void _commitCellsToController() {
+    if (_cells.isEmpty || _cells.first.isEmpty) return;
+    final cleanCells = _cells
+        .map((r) => r.map((c) => _cleanText(c)).toList())
+        .toList();
+    final jsonStr = jsonEncode(cleanCells);
+    final offset = widget.node.documentOffset;
+    if (offset < 0 || offset >= widget.controller.document.length) return;
+    widget.controller.replaceText(
+      offset,
+      1,
+      TableBlockEmbed(jsonStr),
+      null,
+    );
+  }
+
   void _triggerSave() {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 500), () {
       if (!mounted) return;
-      final cleanCells = _cells
-          .map((r) => r.map((c) => _cleanText(c)).toList())
-          .toList();
-      final jsonStr = jsonEncode(cleanCells);
-      final offset = widget.node.offset;
-      widget.controller.replaceText(
-        offset,
-        1,
-        TableBlockEmbed(jsonStr),
-        null,
-      );
+      _commitCellsToController();
     });
   }
 
   void _addRow() {
+    if (_cells.isEmpty || _cells.first.isEmpty) return;
     setState(() {
       final colCount = _cells[0].length;
       _cells.add(List.generate(colCount, (_) => 'Cell'));
@@ -405,6 +427,7 @@ class _TableWidgetState extends State<TableWidget> {
   }
 
   void _addColumn() {
+    if (_cells.isEmpty) return;
     setState(() {
       for (int i = 0; i < _cells.length; i++) {
         _cells[i].add(i == 0 ? 'Header ${_cells[i].length + 1}' : 'Cell');
@@ -415,7 +438,7 @@ class _TableWidgetState extends State<TableWidget> {
   }
 
   void _removeColumn() {
-    if (_cells[0].length <= 1) return;
+    if (_cells.isEmpty || _cells[0].length <= 1) return;
     setState(() {
       for (int i = 0; i < _cells.length; i++) {
         _cells[i].removeLast();
@@ -449,11 +472,9 @@ class _TableWidgetState extends State<TableWidget> {
 
     return TapRegion(
       onTapOutside: (event) {
-        debugPrint("TABLE_CELL: onTapOutside triggered");
         for (final row in _focusNodes) {
           for (final node in row) {
             if (node.hasFocus) {
-              debugPrint("TABLE_CELL: unfocusing node");
               node.unfocus();
             }
           }
@@ -554,7 +575,7 @@ class _TableWidgetState extends State<TableWidget> {
                               actionIcon: Icons.add_rounded,
                             ),
                             tooltip: 'Add Column',
-                            onPressed: _cells[0].length < 10 ? _addColumn : null,
+                            onPressed: _cells.isNotEmpty && _cells[0].length < 10 ? _addColumn : null,
                           ),
                           IconButton(
                             icon: _buildTableStructureActionIcon(
@@ -562,7 +583,7 @@ class _TableWidgetState extends State<TableWidget> {
                               actionIcon: Icons.remove_rounded,
                             ),
                             tooltip: 'Remove Column',
-                            onPressed: _cells[0].length > 1 ? _removeColumn : null,
+                            onPressed: _cells.isNotEmpty && _cells[0].length > 1 ? _removeColumn : null,
                           ),
                         ],
                       ),

@@ -350,11 +350,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// off the (silent) Play in-app-update and rating-milestone checks.
   Future<void> _maybeShowWhatsNew(SettingsProvider settings) async {
     unawaited(UpdateRatingService.checkForUpdates());
-    unawaited(UpdateRatingService.incrementMilestoneAndCheckRating());
 
     final info = await PackageInfo.fromPlatform();
     final currentVersion = info.version;
-    if (settings.lastSeenVersion == currentVersion) return;
+    if (settings.lastSeenVersion == currentVersion) {
+      unawaited(UpdateRatingService.incrementMilestoneAndCheckRating());
+      return;
+    }
 
     if (_onboardingChecked) {
       // Fresh install: onboarding is showing this session — everything is
@@ -370,6 +372,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
+        showDragHandle: false,
         backgroundColor: Colors.transparent,
         sheetAnimationStyle: reduceMotion
             ? AnimationStyle.noAnimation
@@ -380,7 +383,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 reverseCurve: AppLayout.curveEmphasizedAccelerate,
               ),
         builder: (context) => WhatsNewSheet(currentVersion: currentVersion),
-      ),
+      ).whenComplete(() {
+        unawaited(settings.setLastSeenVersion(currentVersion));
+      }),
     );
   }
 
@@ -482,7 +487,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       if (nProvider.isSelectionMode) nProvider.clearSelection();
                       final fProvider = context.read<FinancialManagerProvider>();
                       if (fProvider.isSelectionMode) fProvider.clearSelection();
-                      setState(() => _currentIndex = index);
+                      setState(() {
+                        _currentIndex = index;
+                        _isFabExpanded.value = true;
+                      });
                     },
                     labelType: NavigationRailLabelType.all,
                     destinations: _buildNavRailDestinations(settings),
@@ -570,7 +578,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           if (nProvider.isSelectionMode) nProvider.clearSelection();
                           final fProvider = context.read<FinancialManagerProvider>();
                           if (fProvider.isSelectionMode) fProvider.clearSelection();
-                          setState(() => _currentIndex = index);
+                          setState(() {
+                            _currentIndex = index;
+                            _isFabExpanded.value = true;
+                          });
                         },
                         destinations: _buildNavDestinations(settings),
                       ),
@@ -632,8 +643,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         const SingleActivator(LogicalKeyboardKey.keyN, meta: true): openNewNote,
         const SingleActivator(LogicalKeyboardKey.keyT, control: true): openNewTransaction,
         const SingleActivator(LogicalKeyboardKey.keyT, meta: true): openNewTransaction,
+        const SingleActivator(LogicalKeyboardKey.keyE, control: true): openNewTransaction,
+        const SingleActivator(LogicalKeyboardKey.keyE, meta: true): openNewTransaction,
         const SingleActivator(LogicalKeyboardKey.keyF, control: true): focusSearch,
         const SingleActivator(LogicalKeyboardKey.keyF, meta: true): focusSearch,
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): focusSearch,
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): focusSearch,
         const SingleActivator(LogicalKeyboardKey.digit1, control: true): () => switchTab(0),
         const SingleActivator(LogicalKeyboardKey.digit1, meta: true): () => switchTab(0),
         const SingleActivator(LogicalKeyboardKey.digit2, control: true): () => switchTab(1),
@@ -849,7 +864,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               isExpanded: isExpanded,
               icon: isSplitTab ? Icons.pie_chart_outline_rounded : Icons.add,
               label: isSplitTab
-                  ? (l10n?.splitBillsTitle ?? 'New Split Bill')
+                  ? 'New Split Bill'
                   : (l10n?.newTransaction ?? 'New Transaction'),
               onPressed: () async {
                 if (isSplitTab) {
@@ -883,17 +898,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _buildTrackerFAB(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context);
+    final isDiscreet =
+        context.select<SettingsProvider, bool>((s) => s.isDiscreetHealthMode);
     return ValueListenableBuilder<bool>(
       valueListenable: _isFabExpanded,
       builder: (context, isExpanded, _) {
         return AppMorphingFab(
           isExpanded: isExpanded,
           icon: Icons.add,
-          label: l10n?.periodLog ?? 'Log Period',
+          label: isDiscreet ? 'Log Wellness' : (l10n?.periodLog ?? 'Log Period'),
           backgroundColor: colorScheme.tertiaryContainer,
           foregroundColor: colorScheme.onTertiaryContainer,
           onPressed: () {
-            PeriodTrackerScreen.openLogEditorNotifier.value = DateTime.now();
+            final now = DateTime.now();
+            PeriodTrackerScreen.openLogEditorNotifier.value =
+                DateTime.utc(now.year, now.month, now.day);
           },
           secondaryAction: IconButton(
             tooltip: 'Jump to Today',

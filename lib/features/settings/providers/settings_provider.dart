@@ -403,6 +403,7 @@ class SettingsProvider extends ChangeNotifier {
     if (_dailySyncEnabled) {
       await SmsService.syncDailySyncSchedule();
     }
+    await syncFinanceAlertsSchedule();
     if (_isPeriodTrackerEnabled && !kIsWeb) {
       await NotificationService.schedulePeriodNotifications();
     }
@@ -460,9 +461,13 @@ class SettingsProvider extends ChangeNotifier {
     }
     notifyListeners();
     if (!kIsWeb) {
-      unawaited(WidgetHelper.syncWidgetConfig(languageCode: selectedLanguageCode));
-      unawaited(WidgetHelper.updateWidgetData());
-      unawaited(WidgetHelper.updateTodoWidgetData());
+      unawaited(
+        WidgetHelper.syncWidgetConfig(languageCode: selectedLanguageCode)
+            .then((_) {
+          unawaited(WidgetHelper.updateWidgetData());
+          unawaited(WidgetHelper.updateTodoWidgetData());
+        }),
+      );
     }
   }
 
@@ -656,6 +661,7 @@ class SettingsProvider extends ChangeNotifier {
       if (show) {
         await WidgetHelper.updateWidgetData();
       }
+      await syncFinanceAlertsSchedule();
     }
   }
 
@@ -870,6 +876,7 @@ class SettingsProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('billRemindersEnabled', enabled);
     notifyListeners();
+    await syncFinanceAlertsSchedule();
   }
 
   Future<void> setWeeklyDigestEnabled(bool enabled) async {
@@ -877,6 +884,7 @@ class SettingsProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('weeklyDigestEnabled', enabled);
     notifyListeners();
+    await syncFinanceAlertsSchedule();
   }
 
   Future<void> setAppLockTimeout(int timeout) async {
@@ -1004,7 +1012,7 @@ class SettingsProvider extends ChangeNotifier {
     _suppressNotifications = true;
     try {
       if (map.containsKey('moveCompletedChecklistsToBottom')) {
-        _moveCompletedChecklistsToBottom = map['moveCompletedChecklistsToBottom'] == true;
+        await setMoveCompletedChecklistsToBottom(map['moveCompletedChecklistsToBottom'] == true);
       }
       if (map.containsKey('textSize')) {
         final size = (map['textSize'] as num?)?.toDouble() ?? 16.0;
@@ -1061,7 +1069,7 @@ class SettingsProvider extends ChangeNotifier {
       }
       if (map.containsKey('trashAutoPurgeDays')) {
         final days = (map['trashAutoPurgeDays'] as num?)?.toInt();
-        if (days != null && days > 0) await setTrashAutoPurgeDays(days);
+        if (days != null && days >= 0) await setTrashAutoPurgeDays(days);
       }
       if (map.containsKey('currency')) {
         final curr = map['currency'];
@@ -1287,6 +1295,54 @@ class SettingsProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> renameCategorySettings(String oldName, String newName) async {
+    if (oldName == newName) return;
+    bool changed = false;
+    final prefs = await SharedPreferences.getInstance();
+    if (_categoryBudgets.containsKey(oldName)) {
+      final val = _categoryBudgets.remove(oldName)!;
+      _categoryBudgets.putIfAbsent(newName, () => val);
+      await prefs.setString('categoryBudgets', jsonEncode(_categoryBudgets));
+      changed = true;
+    }
+    if (_categoryAccountRouting.containsKey(oldName)) {
+      final updatedRouting = Map<String, String>.from(_categoryAccountRouting);
+      final route = updatedRouting.remove(oldName)!;
+      updatedRouting.putIfAbsent(newName, () => route);
+      _categoryAccountRouting = updatedRouting;
+      await prefs.setString('categoryAccountRouting', jsonEncode(_categoryAccountRouting));
+      changed = true;
+    }
+    if (changed) {
+      notifyListeners();
+      if (!kIsWeb) {
+        await WidgetHelper.updateWidgetData();
+      }
+    }
+  }
+
+  Future<void> removeCategorySettings(String category) async {
+    bool changed = false;
+    final prefs = await SharedPreferences.getInstance();
+    if (_categoryBudgets.containsKey(category)) {
+      _categoryBudgets.remove(category);
+      await prefs.setString('categoryBudgets', jsonEncode(_categoryBudgets));
+      changed = true;
+    }
+    if (_categoryAccountRouting.containsKey(category)) {
+      final updatedRouting = Map<String, String>.from(_categoryAccountRouting)..remove(category);
+      _categoryAccountRouting = updatedRouting;
+      await prefs.setString('categoryAccountRouting', jsonEncode(_categoryAccountRouting));
+      changed = true;
+    }
+    if (changed) {
+      notifyListeners();
+      if (!kIsWeb) {
+        await WidgetHelper.updateWidgetData();
+      }
+    }
+  }
+
   Future<void> setShowProTips(bool enabled) async {
     _showProTips = enabled;
     final prefs = await SharedPreferences.getInstance();
@@ -1303,7 +1359,7 @@ class SettingsProvider extends ChangeNotifier {
 
   Future<void> dismissCurrentTip() async {
     _lastTipDismissedTimestamp = DateTime.now().millisecondsSinceEpoch;
-    _currentTipIndex = (_currentTipIndex + 1) % 7;
+    _currentTipIndex = (_currentTipIndex + 1) % 13;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('lastTipDismissedTimestamp', _lastTipDismissedTimestamp);
     await prefs.setInt('currentTipIndex', _currentTipIndex);

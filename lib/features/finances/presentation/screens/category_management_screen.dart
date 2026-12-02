@@ -1,7 +1,9 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:provider/provider.dart';
 import 'package:note_taking_app/core/services/app_haptics.dart';
+import 'package:note_taking_app/features/settings/providers/settings_provider.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:note_taking_app/data/category_constants.dart';
 import 'package:note_taking_app/data/category_definition.dart';
@@ -100,7 +102,9 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
         definition: def,
         existingCategories: _categories,
         onSave: (oldName, updated) async {
+          final settings = context.read<SettingsProvider?>();
           await TransactionRepository.instance.renameCategoryDefinition(oldName, updated);
+          await settings?.renameCategorySettings(oldName, updated.name);
           HybridLocalAiService().invalidateHistoryCache();
           await _saveAndReload();
         },
@@ -153,7 +157,9 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
     );
     if (confirmed == true && mounted) {
       AppHaptics.mediumImpact();
+      final settings = context.read<SettingsProvider?>();
       await TransactionRepository.instance.deleteCategoryDefinition(def.name);
+      await settings?.removeCategorySettings(def.name);
       HybridLocalAiService().invalidateHistoryCache();
       await _saveAndReload();
     }

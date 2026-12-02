@@ -1,7 +1,10 @@
 import 'package:sqflite_sqlcipher/sqflite.dart';
 import '../data/database_helper.dart';
+import '../data/transaction_category.dart';
 import '../utils/rich_text_utils.dart';
 import '../utils/widget_helper.dart';
+import 'notification_service.dart';
+import 'sms_service.dart';
 
 class SyncMergeResult {
   final int notesMerged;
@@ -49,7 +52,23 @@ class SyncMergeService {
     int savingsGoalsMerged = 0;
 
     await db.transaction((txn) async {
-      // 0. Merge Tombstones (deleted_notes & deleted_transaction_sms_ids)
+      Future<Set<String>> allowedCols(String table) async {
+        try {
+          final info = await txn.rawQuery('PRAGMA table_info($table)');
+          return info.map((c) => c['name']?.toString()).whereType<String>().toSet();
+        } catch (_) {
+          return {};
+        }
+      }
+
+      Map<String, Object?> filterCols(Map<String, Object?> map, Set<String> cols) {
+        if (cols.isNotEmpty) {
+          map.removeWhere((k, _) => !cols.contains(k));
+        }
+        return map;
+      }
+
+      // 0. Merge Tombstones (deleted_notes, deleted_transaction_sms_ids, deleted_transaction_uuids, deleted_period_logs)
       final Set<String> tombstoneIds = {};
       try {
         final existingTombstones = await txn.query('deleted_notes');
@@ -59,12 +78,17 @@ class SyncMergeService {
         }
 
         if (remoteData.containsKey('deletedNotes') && remoteData['deletedNotes'] is List) {
+          final cols = await allowedCols('deleted_notes');
           final batch = txn.batch();
           for (final item in remoteData['deletedNotes'] as List) {
             if (item is Map && item['id'] != null) {
               final tid = item['id'].toString();
               tombstoneIds.add(tid);
-              batch.insert('deleted_notes', Map<String, Object?>.from(item), conflictAlgorithm: ConflictAlgorithm.ignore);
+              batch.insert(
+                'deleted_notes',
+                filterCols(Map<String, Object?>.from(item), cols),
+                conflictAlgorithm: ConflictAlgorithm.ignore,
+              );
             }
           }
           await batch.commit(noResult: true);
@@ -80,12 +104,45 @@ class SyncMergeService {
         }
 
         if (remoteData.containsKey('deletedTransactionSmsIds') && remoteData['deletedTransactionSmsIds'] is List) {
+          final cols = await allowedCols('deleted_transaction_sms_ids');
           final batch = txn.batch();
           for (final item in remoteData['deletedTransactionSmsIds'] as List) {
             if (item is Map && item['smsId'] != null) {
               final sid = item['smsId'].toString();
               tombstoneSmsIds.add(sid);
-              batch.insert('deleted_transaction_sms_ids', Map<String, Object?>.from(item), conflictAlgorithm: ConflictAlgorithm.ignore);
+              batch.insert(
+                'deleted_transaction_sms_ids',
+                filterCols(Map<String, Object?>.from(item), cols),
+                conflictAlgorithm: ConflictAlgorithm.ignore,
+              );
+            }
+          }
+          await batch.commit(noResult: true);
+        }
+      } catch (_) {}
+
+      final Set<String> tombstoneUuidIds = {};
+      try {
+        final existingUuidTombstones = await txn.query('deleted_transaction_uuids');
+        for (final row in existingUuidTombstones) {
+          final uid = row['uuid'] as String?;
+          if (uid != null && uid.isNotEmpty) tombstoneUuidIds.add(uid);
+        }
+
+        if (remoteData.containsKey('deletedTransactionUuids') && remoteData['deletedTransactionUuids'] is List) {
+          final cols = await allowedCols('deleted_transaction_uuids');
+          final batch = txn.batch();
+          for (final item in remoteData['deletedTransactionUuids'] as List) {
+            if (item is Map && item['uuid'] != null) {
+              final uid = item['uuid'].toString();
+              if (uid.isNotEmpty) {
+                tombstoneUuidIds.add(uid);
+                batch.insert(
+                  'deleted_transaction_uuids',
+                  filterCols(Map<String, Object?>.from(item), cols),
+                  conflictAlgorithm: ConflictAlgorithm.ignore,
+                );
+              }
             }
           }
           await batch.commit(noResult: true);
@@ -101,12 +158,17 @@ class SyncMergeService {
         }
 
         if (remoteData.containsKey('deletedPeriodLogs') && remoteData['deletedPeriodLogs'] is List) {
+          final cols = await allowedCols('deleted_period_logs');
           final batch = txn.batch();
           for (final item in remoteData['deletedPeriodLogs'] as List) {
             if (item is Map && item['id'] != null) {
               final pid = item['id'].toString();
               tombstonePeriodLogIds.add(pid);
-              batch.insert('deleted_period_logs', Map<String, Object?>.from(item), conflictAlgorithm: ConflictAlgorithm.ignore);
+              batch.insert(
+                'deleted_period_logs',
+                filterCols(Map<String, Object?>.from(item), cols),
+                conflictAlgorithm: ConflictAlgorithm.ignore,
+              );
             }
           }
           await batch.commit(noResult: true);
@@ -114,9 +176,9 @@ class SyncMergeService {
       } catch (_) {}
 
       // 1. Merge Notes
+      final Set<String> winningNoteIds = {};
       if (remoteData.containsKey('notes') && remoteData['notes'] is List) {
-        final noteColsInfo = await txn.rawQuery('PRAGMA table_info(notes)');
-        final allowedNoteCols = noteColsInfo.map((c) => c['name']?.toString()).whereType<String>().toSet();
+        final allowedNoteCols = await allowedCols('notes');
         final List remoteNotes = remoteData['notes'] as List;
         final localNotesRows = await txn.query('notes');
         final Map<String, Map<String, dynamic>> localNotesMap = {};
@@ -162,14 +224,13 @@ class SyncMergeService {
             final content = remoteRow['content'] as String? ?? '';
             remoteRow['searchText'] = RichTextUtils.contentToSearchText(content);
           }
-          if (allowedNoteCols.isNotEmpty) {
-            remoteRow.removeWhere((k, _) => !allowedNoteCols.contains(k));
-          }
+          filterCols(remoteRow, allowedNoteCols);
 
           final localRow = localNotesMap[id];
           if (localRow == null) {
             // New remote note: insert locally
             batch.insert('notes', remoteRow, conflictAlgorithm: ConflictAlgorithm.replace);
+            winningNoteIds.add(id);
             notesMerged++;
           } else {
             // Existing note on both devices: Last-Write-Wins comparison
@@ -196,6 +257,7 @@ class SyncMergeService {
                   whereArgs: [id],
                   conflictAlgorithm: ConflictAlgorithm.replace,
                 );
+                winningNoteIds.add(id);
                 notesMerged++;
                 continue;
               }
@@ -226,6 +288,7 @@ class SyncMergeService {
                 whereArgs: [id],
                 conflictAlgorithm: ConflictAlgorithm.replace,
               );
+              winningNoteIds.add(id);
               notesMerged++;
             }
           }
@@ -235,23 +298,32 @@ class SyncMergeService {
 
       // 2. Merge Tags & Note-Tags
       if (remoteData.containsKey('tags') && remoteData['tags'] is List) {
+        final allowedTagCols = await allowedCols('tags');
         final batch = txn.batch();
         for (final item in remoteData['tags'] as List) {
           if (item is Map && item['name'] != null) {
-            batch.insert('tags', Map<String, Object?>.from(item), conflictAlgorithm: ConflictAlgorithm.ignore);
+            batch.insert(
+              'tags',
+              filterCols(Map<String, Object?>.from(item), allowedTagCols),
+              conflictAlgorithm: ConflictAlgorithm.ignore,
+            );
           }
         }
         await batch.commit(noResult: true);
       }
 
       if (remoteData.containsKey('noteTags') && remoteData['noteTags'] is List) {
+        final allowedNtCols = await allowedCols('note_tags');
         final batch = txn.batch();
+        for (final nId in winningNoteIds) {
+          batch.delete('note_tags', where: 'note_id = ?', whereArgs: [nId]);
+        }
         for (final item in remoteData['noteTags'] as List) {
           if (item is Map) {
-            final map = Map<String, Object?>.from(item);
+            final map = filterCols(Map<String, Object?>.from(item), allowedNtCols);
             final tagName = map['tag_name'] as String?;
             if (tagName != null && tagName.isNotEmpty) {
-              batch.insert('tags', {'name': tagName}, conflictAlgorithm: ConflictAlgorithm.ignore);
+              batch.insert('tags', {'name': tagName, 'color': 0xFF607D8B}, conflictAlgorithm: ConflictAlgorithm.ignore);
             }
             batch.insert('note_tags', map, conflictAlgorithm: ConflictAlgorithm.ignore);
           }
@@ -260,7 +332,10 @@ class SyncMergeService {
       }
 
       // 3. Merge Transactions
+      final Map<int, int> txRemoteIdToLocalId = {};
+      final Map<String, int> txUuidToLocalId = {};
       if (remoteData.containsKey('transactions') && remoteData['transactions'] is List) {
+        final allowedTxCols = await allowedCols('transactions');
         final List remoteTxList = remoteData['transactions'] as List;
         final localTxRows = await txn.query('transactions');
         final Map<String, Map<String, dynamic>> localSmsMap = {};
@@ -275,6 +350,11 @@ class SyncMergeService {
           final uuid = row['uuid'] as String?;
           if (uuid != null && uuid.isNotEmpty) {
             localUuidMap[uuid] = Map<String, dynamic>.from(row);
+            final lid = row['_id'];
+            final int? parsedLid = lid is int ? lid : int.tryParse(lid?.toString() ?? '');
+            if (parsedLid != null) {
+              txUuidToLocalId[uuid] = parsedLid;
+            }
           }
           final date = row['date'] as String? ?? '';
           final amt = row['amount']?.toString() ?? '';
@@ -282,10 +362,13 @@ class SyncMergeService {
           localFingerprintMap['$date|$amt|$desc'] = Map<String, dynamic>.from(row);
         }
 
-        final batch = txn.batch();
         for (final item in remoteTxList) {
           if (item is! Map) continue;
-          final remoteMap = Map<String, Object?>.from(item)..remove('_id');
+          final rawMap = Map<String, Object?>.from(item);
+          final rawOldId = rawMap['_id'];
+          final int? remoteOldId =
+              rawOldId is int ? rawOldId : int.tryParse(rawOldId?.toString() ?? '');
+          final remoteMap = Map<String, Object?>.from(rawMap)..remove('_id');
 
           if (remoteMap['isExpense'] is bool) {
             remoteMap['isExpense'] = (remoteMap['isExpense'] as bool) ? 1 : 0;
@@ -296,6 +379,7 @@ class SyncMergeService {
           if (!remoteMap.containsKey('category') || remoteMap['category'] == null) {
             remoteMap['category'] = 'Other';
           }
+          filterCols(remoteMap, allowedTxCols);
 
           final smsId = remoteMap['smsId'] as String?;
           final uuid = remoteMap['uuid'] as String?;
@@ -304,9 +388,11 @@ class SyncMergeService {
           Map<String, dynamic>? localTx;
           if (smsId != null && smsId.isNotEmpty) {
             localTx = localSmsMap[smsId];
-          } else if (uuid != null && uuid.isNotEmpty) {
+          }
+          if (localTx == null && uuid != null && uuid.isNotEmpty) {
             localTx = localUuidMap[uuid];
-          } else {
+          }
+          if (localTx == null && (smsId == null || smsId.isEmpty)) {
             final date = remoteMap['date'] as String? ?? '';
             final amt = remoteMap['amount']?.toString() ?? '';
             final desc = remoteMap['description'] as String? ?? '';
@@ -316,28 +402,62 @@ class SyncMergeService {
           // Case A: SMS transaction tombstone guard
           if (smsId != null && smsId.isNotEmpty && tombstoneSmsIds.contains(smsId)) {
             if (localTx != null) {
-              batch.delete('transactions', where: 'smsId = ?', whereArgs: [smsId]);
+              await txn.delete('transactions', where: 'smsId = ?', whereArgs: [smsId]);
+            }
+            continue;
+          }
+
+          // Case B: Manual transaction UUID tombstone guard
+          if (uuid != null && uuid.isNotEmpty && tombstoneUuidIds.contains(uuid)) {
+            if (localTx != null) {
+              await txn.delete('transactions', where: 'uuid = ?', whereArgs: [uuid]);
             }
             continue;
           }
 
           if (localTx == null) {
-            // New transaction: insert locally
-            batch.insert('transactions', remoteMap, conflictAlgorithm: ConflictAlgorithm.ignore);
-            transactionsMerged++;
-            if (smsId != null && smsId.isNotEmpty) {
-              localSmsMap[smsId] = remoteMap;
+            // New transaction: insert locally and capture assigned SQLite ID for split FK remapping
+            final newId = await txn.insert(
+              'transactions',
+              remoteMap,
+              conflictAlgorithm: ConflictAlgorithm.ignore,
+            );
+            if (newId > 0) {
+              transactionsMerged++;
+              if (remoteOldId != null) {
+                txRemoteIdToLocalId[remoteOldId] = newId;
+              }
+              if (uuid != null && uuid.isNotEmpty) {
+                txUuidToLocalId[uuid] = newId;
+              }
+              final insertedRecord = Map<String, dynamic>.from(remoteMap)..['_id'] = newId;
+              if (smsId != null && smsId.isNotEmpty) {
+                localSmsMap[smsId] = insertedRecord;
+              }
+              if (uuid != null && uuid.isNotEmpty) {
+                localUuidMap[uuid] = insertedRecord;
+              }
+              final date = remoteMap['date'] as String? ?? '';
+              final amt = remoteMap['amount']?.toString() ?? '';
+              final desc = remoteMap['description'] as String? ?? '';
+              localFingerprintMap['$date|$amt|$desc'] = insertedRecord;
             }
-            if (uuid != null && uuid.isNotEmpty) {
-              localUuidMap[uuid] = remoteMap;
-            }
-            final date = remoteMap['date'] as String? ?? '';
-            final amt = remoteMap['amount']?.toString() ?? '';
-            final desc = remoteMap['description'] as String? ?? '';
-            localFingerprintMap['$date|$amt|$desc'] = remoteMap;
           } else {
             // Existing transaction: Apply Last-Write-Wins (LWW) comparison
-            final localId = localTx['_id'];
+            final localIdRaw = localTx['_id'];
+            final int? localId =
+                localIdRaw is int ? localIdRaw : int.tryParse(localIdRaw?.toString() ?? '');
+            if (localId != null) {
+              if (remoteOldId != null) {
+                txRemoteIdToLocalId[remoteOldId] = localId;
+              }
+              final effectiveUuid =
+                  (uuid != null && uuid.isNotEmpty) ? uuid : localTx['uuid']?.toString();
+              if (effectiveUuid != null && effectiveUuid.isNotEmpty) {
+                txUuidToLocalId[effectiveUuid] = localId;
+              }
+            }
+
             final localModStr = localTx['dateModified'] as String? ?? localTx['date'] as String? ?? '';
             final remoteModStr = remoteMap['dateModified'] as String? ?? remoteMap['date'] as String? ?? '';
             final localMod = DateTime.tryParse(localModStr) ?? DateTime.fromMillisecondsSinceEpoch(0);
@@ -353,7 +473,7 @@ class SyncMergeService {
                   remoteDelDate.isAtSameMomentAs(localMod) ||
                   remoteMod.isAfter(localMod) ||
                   remoteMod.difference(localMod).inSeconds.abs() <= 5) {
-                batch.update(
+                await txn.update(
                   'transactions',
                   {'deletedAt': remoteDeletedAt, 'dateModified': remoteModStr},
                   where: '_id = ?',
@@ -373,30 +493,55 @@ class SyncMergeService {
               }
             }
 
-            // 2. Data field LWW update: remote wins if remoteMod >= localMod (with 5s skew tolerance)
-            final shouldUpdate = remoteMod.isAfter(localMod) ||
-                (remoteMod.difference(localMod).inSeconds.abs() <= 5 &&
-                    (remoteMap['category'] != localTx['category'] ||
-                        remoteMap['account'] != localTx['account'] ||
-                        remoteMap['isAiRefined'] != localTx['isAiRefined'] ||
-                        remoteMap['description'] != localTx['description'] ||
-                        remoteMap['amount'] != localTx['amount']));
+            // 2. Data field LWW update with deterministic same-window tie-breaker
+            final hasDiff = remoteMap['category'] != localTx['category'] ||
+                remoteMap['account'] != localTx['account'] ||
+                remoteMap['isAiRefined'] != localTx['isAiRefined'] ||
+                remoteMap['description'] != localTx['description'] ||
+                remoteMap['amount'] != localTx['amount'] ||
+                remoteMap['deletedAt'] != localTx['deletedAt'];
+            final remoteAi = (remoteMap['isAiRefined'] as num?)?.toInt() ?? 0;
+            final localAi = (localTx['isAiRefined'] as num?)?.toInt() ?? 0;
+            final remoteCat = remoteMap['category']?.toString() ?? 'Other';
+            final localCat = localTx['category']?.toString() ?? 'Other';
+            final withinSkew = remoteMod.difference(localMod).inSeconds.abs() <= 5;
+            final remoteDigest =
+                '${remoteMap['category']}|${remoteMap['account']}|${remoteMap['description']}|${remoteMap['amount']}|${remoteMap['isAiRefined']}';
+            final localDigest =
+                '${localTx['category']}|${localTx['account']}|${localTx['description']}|${localTx['amount']}|${localTx['isAiRefined']}';
+            bool tieBreakWins = false;
+            if (withinSkew && hasDiff) {
+              if (remoteAi != localAi) {
+                tieBreakWins = remoteAi > localAi;
+              } else if (localCat == 'Other' && remoteCat != 'Other') {
+                tieBreakWins = true;
+              } else if (remoteCat == 'Other' && localCat != 'Other') {
+                tieBreakWins = false;
+              } else if (remoteMod.isAfter(localMod)) {
+                tieBreakWins = true;
+              } else if (remoteMod.isAtSameMomentAs(localMod)) {
+                tieBreakWins = remoteDigest.compareTo(localDigest) > 0;
+              }
+            }
+            final shouldUpdate = remoteMod.isAfter(localMod) || tieBreakWins;
 
             if (shouldUpdate) {
-              batch.update(
+              final updatePayload = <String, Object?>{
+                'amount': remoteMap['amount'],
+                'description': remoteMap['description'],
+                'date': remoteMap['date'],
+                'isExpense': remoteMap['isExpense'],
+                'category': remoteMap['category'],
+                'account': remoteMap['account'],
+                'isAiRefined': remoteMap['isAiRefined'],
+                'deletedAt': remoteMap['deletedAt'],
+                'dateModified': remoteModStr,
+                if (uuid != null && uuid.isNotEmpty) 'uuid': uuid,
+              };
+              filterCols(updatePayload, allowedTxCols);
+              await txn.update(
                 'transactions',
-                {
-                  'amount': remoteMap['amount'],
-                  'description': remoteMap['description'],
-                  'date': remoteMap['date'],
-                  'isExpense': remoteMap['isExpense'],
-                  'category': remoteMap['category'],
-                  'account': remoteMap['account'],
-                  'isAiRefined': remoteMap['isAiRefined'],
-                  'deletedAt': remoteMap['deletedAt'],
-                  'dateModified': remoteModStr,
-                  if (uuid != null && uuid.isNotEmpty) 'uuid': uuid,
-                },
+                updatePayload,
                 where: '_id = ?',
                 whereArgs: [localId],
               );
@@ -404,11 +549,16 @@ class SyncMergeService {
             }
           }
         }
-        await batch.commit(noResult: true);
       }
 
       // 4. Merge Category Definitions
       if (remoteData.containsKey('categoryDefinitions') && remoteData['categoryDefinitions'] is List) {
+        final allowedCatCols = await allowedCols('category_definitions');
+        final existingCats = await txn.query('category_definitions');
+        final existingCatMap = {
+          for (final c in existingCats)
+            if (c['name'] != null) c['name'].toString(): c,
+        };
         final batch = txn.batch();
         for (final item in remoteData['categoryDefinitions'] as List) {
           if (item is Map) {
@@ -416,8 +566,22 @@ class SyncMergeService {
             if (map['isBuiltIn'] is bool) {
               map['isBuiltIn'] = (map['isBuiltIn'] as bool) ? 1 : 0;
             }
-            batch.insert('category_definitions', map, conflictAlgorithm: ConflictAlgorithm.ignore);
-            categoriesMerged++;
+            filterCols(map, allowedCatCols);
+            final name = map['name']?.toString();
+            if (name == null || name.isEmpty) continue;
+            final localCat = existingCatMap[name];
+            if (localCat == null) {
+              batch.insert('category_definitions', map, conflictAlgorithm: ConflictAlgorithm.ignore);
+              existingCatMap[name] = map;
+              categoriesMerged++;
+            } else if ((localCat['isBuiltIn'] as num?)?.toInt() != 1 &&
+                (localCat['keywords'] != map['keywords'] ||
+                    localCat['color'] != map['color'] ||
+                    localCat['iconCodePoint'] != map['iconCodePoint'])) {
+              batch.update('category_definitions', map, where: 'name = ?', whereArgs: [name]);
+              existingCatMap[name] = map;
+              categoriesMerged++;
+            }
           }
         }
         await batch.commit(noResult: true);
@@ -425,6 +589,12 @@ class SyncMergeService {
 
       // 5. Merge SMS Contacts
       if (remoteData.containsKey('smsContacts') && remoteData['smsContacts'] is List) {
+        final allowedSmsCols = await allowedCols('sms_contacts');
+        final existingContacts = await txn.query('sms_contacts');
+        final existingContactMap = {
+          for (final c in existingContacts)
+            if (c['id'] != null) c['id'].toString(): c,
+        };
         final batch = txn.batch();
         for (final item in remoteData['smsContacts'] as List) {
           if (item is Map) {
@@ -432,7 +602,22 @@ class SyncMergeService {
             if (map['isBuiltIn'] is bool) {
               map['isBuiltIn'] = (map['isBuiltIn'] as bool) ? 1 : 0;
             }
-            batch.insert('sms_contacts', map, conflictAlgorithm: ConflictAlgorithm.ignore);
+            if (map['isBlocked'] is bool) {
+              map['isBlocked'] = (map['isBlocked'] as bool) ? 1 : 0;
+            }
+            filterCols(map, allowedSmsCols);
+            final id = map['id']?.toString();
+            if (id == null || id.isEmpty) continue;
+            final localContact = existingContactMap[id];
+            if (localContact == null) {
+              batch.insert('sms_contacts', map, conflictAlgorithm: ConflictAlgorithm.ignore);
+              existingContactMap[id] = map;
+            } else if (localContact['isBlocked'] != map['isBlocked'] ||
+                localContact['label'] != map['label'] ||
+                localContact['senderIds'] != map['senderIds']) {
+              batch.update('sms_contacts', map, where: 'id = ?', whereArgs: [id]);
+              existingContactMap[id] = map;
+            }
           }
         }
         await batch.commit(noResult: true);
@@ -493,6 +678,7 @@ class SyncMergeService {
 
       // 7. Merge Recurring Rules
       if (remoteData.containsKey('recurringRules') && remoteData['recurringRules'] is List) {
+        final allowedRuleCols = await allowedCols('recurring_rules');
         final localRules = await txn.query('recurring_rules');
         final localRuleMap = {
           for (final r in localRules)
@@ -505,16 +691,36 @@ class SyncMergeService {
             if (map['isExpense'] is bool) {
               map['isExpense'] = (map['isExpense'] as bool) ? 1 : 0;
             }
+            filterCols(map, allowedRuleCols);
             final idKey = map['id']?.toString();
             final local = idKey != null ? localRuleMap[idKey] : null;
-            if (local != null) {
-              final localGen = DateTime.tryParse(local['lastGeneratedDate']?.toString() ?? '');
-              final remoteGen = DateTime.tryParse(map['lastGeneratedDate']?.toString() ?? '');
-              if (localGen != null && (remoteGen == null || localGen.isAfter(remoteGen))) {
-                map['lastGeneratedDate'] = local['lastGeneratedDate'];
+            if (local == null) {
+              batch.insert('recurring_rules', map, conflictAlgorithm: ConflictAlgorithm.replace);
+            } else {
+              final localUpdated = DateTime.tryParse(local['updatedAt']?.toString() ?? '');
+              final remoteUpdated = DateTime.tryParse(map['updatedAt']?.toString() ?? '');
+              final localNextDue = DateTime.tryParse(local['nextDue']?.toString() ?? '');
+              final remoteNextDue = DateTime.tryParse(map['nextDue']?.toString() ?? '');
+              final laterNextDue = (localNextDue != null &&
+                      (remoteNextDue == null || localNextDue.isAfter(remoteNextDue)))
+                  ? local['nextDue']
+                  : map['nextDue'];
+
+              if (localUpdated != null &&
+                  (remoteUpdated == null || localUpdated.isAfter(remoteUpdated))) {
+                if (laterNextDue != local['nextDue'] && idKey != null) {
+                  batch.update(
+                    'recurring_rules',
+                    {'nextDue': laterNextDue},
+                    where: 'id = ?',
+                    whereArgs: [idKey],
+                  );
+                }
+              } else {
+                map['nextDue'] = laterNextDue;
+                batch.insert('recurring_rules', map, conflictAlgorithm: ConflictAlgorithm.replace);
               }
             }
-            batch.insert('recurring_rules', map, conflictAlgorithm: ConflictAlgorithm.replace);
           }
         }
         await batch.commit(noResult: true);
@@ -522,6 +728,7 @@ class SyncMergeService {
 
       // 8. Merge Split Bills, Participants & Contacts
       if (remoteData.containsKey('splitBills') && remoteData['splitBills'] is List) {
+        final allowedBillCols = await allowedCols('split_bills');
         final localBills = await txn.query('split_bills');
         final localBillMap = {for (final b in localBills) b['id'] as String: b};
         final batch = txn.batch();
@@ -531,6 +738,16 @@ class SyncMergeService {
             if (map['isPayerUser'] is bool) {
               map['isPayerUser'] = (map['isPayerUser'] as bool) ? 1 : 0;
             }
+            final rawTxId = map['transactionId'];
+            final int? oldTxId =
+                rawTxId is int ? rawTxId : int.tryParse(rawTxId?.toString() ?? '');
+            final txUuid = map['transactionUuid']?.toString();
+            final remappedTxId =
+                (txUuid != null && txUuid.isNotEmpty ? txUuidToLocalId[txUuid] : null) ??
+                (oldTxId != null ? txRemoteIdToLocalId[oldTxId] : null);
+            map['transactionId'] = remappedTxId;
+            filterCols(map, allowedBillCols);
+
             final id = map['id'] as String?;
             if (id == null) continue;
 
@@ -539,25 +756,54 @@ class SyncMergeService {
               batch.insert('split_bills', map, conflictAlgorithm: ConflictAlgorithm.replace);
               splitBillsMerged++;
             } else {
+              if (map['transactionId'] == null &&
+                  local['transactionId'] != null &&
+                  map['isPayerUser'] == local['isPayerUser'] &&
+                  (txUuid == null || txUuid == local['transactionUuid']?.toString())) {
+                map['transactionId'] = local['transactionId'];
+              }
               final localDeleted = local['deletedAt'] as String?;
               final remoteDeleted = map['deletedAt'] as String?;
+              final localUpdated = DateTime.tryParse(
+                local['updatedAt']?.toString() ?? local['dateModified']?.toString() ?? '',
+              );
+              final remoteUpdated = DateTime.tryParse(
+                map['updatedAt']?.toString() ?? map['dateModified']?.toString() ?? '',
+              );
+
               if (localDeleted != null && remoteDeleted == null) {
-                // Keep locally soft-deleted state
+                final localDelDate = DateTime.tryParse(localDeleted);
+                if (remoteUpdated != null &&
+                    localDelDate != null &&
+                    remoteUpdated.isAfter(localDelDate)) {
+                  batch.update('split_bills', map, where: 'id = ?', whereArgs: [id]);
+                  splitBillsMerged++;
+                }
                 continue;
               } else if (remoteDeleted != null && localDeleted == null) {
-                batch.update('split_bills', {'deletedAt': remoteDeleted}, where: 'id = ?', whereArgs: [id]);
+                final remoteDelDate = DateTime.tryParse(remoteDeleted);
+                if (localUpdated != null &&
+                    remoteDelDate != null &&
+                    localUpdated.isAfter(remoteDelDate)) {
+                  continue;
+                }
+                batch.update(
+                  'split_bills',
+                  {
+                    'deletedAt': remoteDeleted,
+                    if (map.containsKey('updatedAt')) 'updatedAt': map['updatedAt'],
+                  },
+                  where: 'id = ?',
+                  whereArgs: [id],
+                );
                 splitBillsMerged++;
               } else {
-                final localModStr = local['dateModified']?.toString() ??
-                    local['updatedAt']?.toString() ??
-                    local['createdAt']?.toString() ??
-                    '';
-                final remoteModStr = map['dateModified']?.toString() ??
-                    map['updatedAt']?.toString() ??
-                    map['createdAt']?.toString() ??
-                    '';
-                final localMod = DateTime.tryParse(localModStr) ?? DateTime.fromMillisecondsSinceEpoch(0);
-                final remoteMod = DateTime.tryParse(remoteModStr) ?? DateTime.fromMillisecondsSinceEpoch(0);
+                final localMod = localUpdated ??
+                    DateTime.tryParse(local['createdAt']?.toString() ?? '') ??
+                    DateTime.fromMillisecondsSinceEpoch(0);
+                final remoteMod = remoteUpdated ??
+                    DateTime.tryParse(map['createdAt']?.toString() ?? '') ??
+                    DateTime.fromMillisecondsSinceEpoch(0);
                 final remoteIsNewerOrSameWindow = remoteMod.isAfter(localMod) ||
                     remoteMod.difference(localMod).inSeconds.abs() <= 5;
                 const statusRank = {'unsettled': 0, 'partial': 1, 'settled': 2};
@@ -570,7 +816,8 @@ class SyncMergeService {
                   }
                   continue;
                 }
-                if (localRank > remoteRank) {
+                if (localRank > remoteRank &&
+                    (remoteUpdated == null || localUpdated == null || !remoteUpdated.isAfter(localUpdated))) {
                   map['status'] = local['status'];
                 }
                 batch.update('split_bills', map, where: 'id = ?', whereArgs: [id]);
@@ -582,6 +829,7 @@ class SyncMergeService {
         await batch.commit(noResult: true);
       }
       if (remoteData.containsKey('splitParticipants') && remoteData['splitParticipants'] is List) {
+        final allowedPartCols = await allowedCols('split_participants');
         final localParticipants = await txn.query('split_participants');
         final localPartMap = {for (final p in localParticipants) p['id'] as String: p};
         final batch = txn.batch();
@@ -591,6 +839,16 @@ class SyncMergeService {
             if (map['hasPaid'] is bool) {
               map['hasPaid'] = (map['hasPaid'] as bool) ? 1 : 0;
             }
+            final rawSettleId = map['settlementTransactionId'];
+            final int? oldSettleId =
+                rawSettleId is int ? rawSettleId : int.tryParse(rawSettleId?.toString() ?? '');
+            final settleUuid = map['settlementTransactionUuid']?.toString();
+            final remappedSettleId =
+                (settleUuid != null && settleUuid.isNotEmpty ? txUuidToLocalId[settleUuid] : null) ??
+                (oldSettleId != null ? txRemoteIdToLocalId[oldSettleId] : null);
+            map['settlementTransactionId'] = remappedSettleId;
+            filterCols(map, allowedPartCols);
+
             final id = map['id'] as String?;
             if (id == null) continue;
 
@@ -598,14 +856,33 @@ class SyncMergeService {
             if (local == null) {
               batch.insert('split_participants', map, conflictAlgorithm: ConflictAlgorithm.replace);
             } else {
+              if (map['settlementTransactionId'] == null &&
+                  local['settlementTransactionId'] != null &&
+                  (map['hasPaid'] as num?)?.toInt() == 1 &&
+                  (settleUuid == null || settleUuid == local['settlementTransactionUuid']?.toString())) {
+                map['settlementTransactionId'] = local['settlementTransactionId'];
+              }
+              final localUpdated = DateTime.tryParse(local['updatedAt']?.toString() ?? '');
+              final remoteUpdated = DateTime.tryParse(map['updatedAt']?.toString() ?? '');
               final localPaid = (local['hasPaid'] as num?)?.toInt() == 1;
               final remotePaid = (map['hasPaid'] as num?)?.toInt() == 1;
-              if (remotePaid && !localPaid) {
+
+              if (localUpdated != null && remoteUpdated != null) {
+                if (remoteUpdated.isAfter(localUpdated)) {
+                  batch.update('split_participants', map, where: 'id = ?', whereArgs: [id]);
+                } else if (remoteUpdated.isAtSameMomentAs(localUpdated) && remotePaid && !localPaid) {
+                  batch.update('split_participants', map, where: 'id = ?', whereArgs: [id]);
+                }
+              } else if (remoteUpdated != null && localUpdated == null) {
                 batch.update('split_participants', map, where: 'id = ?', whereArgs: [id]);
-              } else if (!remotePaid && localPaid) {
-                continue;
               } else {
-                batch.update('split_participants', map, where: 'id = ?', whereArgs: [id]);
+                if (remotePaid && !localPaid) {
+                  batch.update('split_participants', map, where: 'id = ?', whereArgs: [id]);
+                } else if (!remotePaid && localPaid) {
+                  continue;
+                } else {
+                  batch.update('split_participants', map, where: 'id = ?', whereArgs: [id]);
+                }
               }
             }
           }
@@ -613,10 +890,32 @@ class SyncMergeService {
         await batch.commit(noResult: true);
       }
       if (remoteData.containsKey('splitContacts') && remoteData['splitContacts'] is List) {
+        final allowedContactCols = await allowedCols('split_contacts');
+        final existingContacts = await txn.query('split_contacts');
+        final existingMap = {
+          for (final c in existingContacts)
+            if (c['name'] != null) c['name'].toString().trim().toLowerCase(): c,
+        };
         final batch = txn.batch();
         for (final item in remoteData['splitContacts'] as List) {
           if (item is Map) {
-            batch.insert('split_contacts', Map<String, Object?>.from(item), conflictAlgorithm: ConflictAlgorithm.replace);
+            final map = filterCols(Map<String, Object?>.from(item), allowedContactCols);
+            final nameKey = map['name']?.toString().trim().toLowerCase();
+            if (nameKey == null || nameKey.isEmpty) continue;
+            final local = existingMap[nameKey];
+            if (local != null) {
+              if ((map['phoneNumber'] == null || map['phoneNumber'].toString().trim().isEmpty) &&
+                  local['phoneNumber'] != null) {
+                map['phoneNumber'] = local['phoneNumber'];
+              }
+              map['colorValue'] ??= local['colorValue'];
+              final localName = local['name']?.toString();
+              if (localName != null) {
+                batch.update('split_contacts', map, where: 'name = ?', whereArgs: [localName]);
+              }
+            } else {
+              batch.insert('split_contacts', map, conflictAlgorithm: ConflictAlgorithm.replace);
+            }
           }
         }
         await batch.commit(noResult: true);
@@ -624,6 +923,7 @@ class SyncMergeService {
       // 9. Merge Savings Goals
       final savingsList = remoteData['savingsGoals'] ?? remoteData['savings_goals'];
       if (savingsList is List) {
+        final allowedGoalCols = await allowedCols('savings_goals');
         final localGoals = await txn.query('savings_goals');
         final localGoalMap = {for (final g in localGoals) g['id'] as String: g};
         final batch = txn.batch();
@@ -634,6 +934,7 @@ class SyncMergeService {
               map['isCompleted'] = (map['isCompleted'] as bool) ? 1 : 0;
             }
             map['createdAt'] ??= DateTime.now().toIso8601String();
+            filterCols(map, allowedGoalCols);
             final id = map['id'] as String?;
             if (id == null) continue;
 
@@ -644,25 +945,48 @@ class SyncMergeService {
             } else {
               final localDeleted = local['deletedAt'] as String?;
               final remoteDeleted = map['deletedAt'] as String?;
+              final localUpdated = DateTime.tryParse(
+                local['updatedAt']?.toString() ?? local['dateModified']?.toString() ?? '',
+              );
+              final remoteUpdated = DateTime.tryParse(
+                map['updatedAt']?.toString() ?? map['dateModified']?.toString() ?? '',
+              );
+
               if (localDeleted != null && remoteDeleted == null) {
-                // Keep locally soft-deleted state
+                final localDelDate = DateTime.tryParse(localDeleted);
+                if (remoteUpdated != null &&
+                    localDelDate != null &&
+                    remoteUpdated.isAfter(localDelDate)) {
+                  batch.update('savings_goals', map, where: 'id = ?', whereArgs: [id]);
+                  savingsGoalsMerged++;
+                }
                 continue;
               } else if (remoteDeleted != null && localDeleted == null) {
-                batch.update('savings_goals', {'deletedAt': remoteDeleted}, where: 'id = ?', whereArgs: [id]);
+                final remoteDelDate = DateTime.tryParse(remoteDeleted);
+                if (localUpdated != null &&
+                    remoteDelDate != null &&
+                    localUpdated.isAfter(remoteDelDate)) {
+                  continue;
+                }
+                batch.update(
+                  'savings_goals',
+                  {
+                    'deletedAt': remoteDeleted,
+                    if (map.containsKey('updatedAt')) 'updatedAt': map['updatedAt'],
+                  },
+                  where: 'id = ?',
+                  whereArgs: [id],
+                );
                 savingsGoalsMerged++;
               } else {
-                final localModStr = local['dateModified']?.toString() ??
-                    local['updatedAt']?.toString() ??
-                    local['completedAt']?.toString() ??
-                    local['createdAt']?.toString() ??
-                    '';
-                final remoteModStr = map['dateModified']?.toString() ??
-                    map['updatedAt']?.toString() ??
-                    map['completedAt']?.toString() ??
-                    map['createdAt']?.toString() ??
-                    '';
-                final localMod = DateTime.tryParse(localModStr) ?? DateTime.fromMillisecondsSinceEpoch(0);
-                final remoteMod = DateTime.tryParse(remoteModStr) ?? DateTime.fromMillisecondsSinceEpoch(0);
+                final localMod = localUpdated ??
+                    DateTime.tryParse(local['completedAt']?.toString() ?? '') ??
+                    DateTime.tryParse(local['createdAt']?.toString() ?? '') ??
+                    DateTime.fromMillisecondsSinceEpoch(0);
+                final remoteMod = remoteUpdated ??
+                    DateTime.tryParse(map['completedAt']?.toString() ?? '') ??
+                    DateTime.tryParse(map['createdAt']?.toString() ?? '') ??
+                    DateTime.fromMillisecondsSinceEpoch(0);
                 final remoteIsNewerOrSameWindow = remoteMod.isAfter(localMod) ||
                     remoteMod.difference(localMod).inSeconds.abs() <= 5;
                 final localCompleted = (local['isCompleted'] as num?)?.toInt() == 1;
@@ -679,7 +1003,8 @@ class SyncMergeService {
                   }
                   continue;
                 }
-                if (localCompleted && !remoteCompleted) {
+                if (localCompleted && !remoteCompleted &&
+                    (remoteUpdated == null || localUpdated == null || !remoteUpdated.isAfter(localUpdated))) {
                   map['isCompleted'] = 1;
                   map['completedAt'] ??= local['completedAt'];
                 }
@@ -692,6 +1017,24 @@ class SyncMergeService {
         await batch.commit(noResult: true);
       }
     });
+
+    if (categoriesMerged > 0) {
+      try {
+        await TransactionCategory.reload();
+      } catch (_) {}
+    }
+
+    if (remoteData.containsKey('smsContacts')) {
+      try {
+        await SmsService.reloadSmsContacts();
+      } catch (_) {}
+    }
+
+    if (periodLogsMerged > 0) {
+      try {
+        await NotificationService.schedulePeriodNotifications();
+      } catch (_) {}
+    }
 
     if (notesMerged > 0) {
       try {

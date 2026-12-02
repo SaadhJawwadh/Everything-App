@@ -127,7 +127,9 @@ class ExpressiveFloatingToolbar extends StatelessWidget {
       builder: (context) {
         final colorScheme = Theme.of(context).colorScheme;
         final Color buttonColor = color ??
-            (isSelected ? colorScheme.primary : colorScheme.onSurfaceVariant);
+            (isSelected
+                ? colorScheme.primary
+                : (IconTheme.of(context).color ?? colorScheme.onSurfaceVariant));
 
         return IconButton(
           tooltip: tooltip,
@@ -152,7 +154,9 @@ class ExpressiveFloatingToolbar extends StatelessWidget {
       builder: (context) {
         final colorScheme = Theme.of(context).colorScheme;
         final Color buttonColor = color ??
-            (isSelected ? colorScheme.primary : colorScheme.onSurfaceVariant);
+            (isSelected
+                ? colorScheme.primary
+                : (IconTheme.of(context).color ?? colorScheme.onSurfaceVariant));
 
         return TextButton.icon(
           onPressed: onPressed,

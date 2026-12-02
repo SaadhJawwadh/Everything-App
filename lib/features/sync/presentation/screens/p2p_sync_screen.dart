@@ -47,18 +47,22 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
     healthProvider.loadData();
   }
 
+  P2pSyncProvider? _syncProvider;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        context.read<P2pSyncProvider>().refreshDiagnostics(fullSubnetScan: true);
+        _syncProvider = context.read<P2pSyncProvider>();
+        _syncProvider!.ensureHostingForPairing();
       }
     });
   }
 
   @override
   void dispose() {
+    _syncProvider?.releasePairingHostingScope();
     _pairCodeController.dispose();
     _deviceNameController.dispose();
     _targetIpController.dispose();
@@ -795,8 +799,8 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                             final splitProvider = Provider.of<SplitBillProvider>(context, listen: false);
                                             final savingsProvider = Provider.of<SavingsGoalProvider>(context, listen: false);
                                             final healthProvider = Provider.of<PeriodTrackerProvider>(context, listen: false);
-                                            final res = await syncProvider.syncBiDirectional(
-                                              targetIp: targetIp,
+                                            final res = await syncProvider.syncDevice(
+                                              device,
                                               onCompleted: () => _refreshAllDomainProviders(
                                                 noteProvider,
                                                 finProvider,

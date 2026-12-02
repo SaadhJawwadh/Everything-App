@@ -138,6 +138,35 @@ class NoteAiOptionsSheet {
                         ),
                         const SizedBox(height: 12),
 
+                        if (!isLoading && statusText != null) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: colorScheme.errorContainer.withValues(alpha: 0.75),
+                              borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.info_outline_rounded,
+                                  size: 18,
+                                  color: colorScheme.onErrorContainer,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    statusText!,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: colorScheme.onErrorContainer,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         if (isLoading) ...[
                           Container(
                             padding: const EdgeInsets.all(16),
@@ -430,22 +459,12 @@ class NoteAiOptionsSheet {
                                   isLoading = true;
                                   statusText = 'Detecting tags...';
                                 });
-                                final prompt =
-                                    "Suggest 2 to 4 short comma-separated topic tags for this note:\n\n$targetText";
-                                final res = await aiService.generateText(prompt);
+                                final split = await aiService.suggestTags(targetText, const []);
                                 if (!sheetContext.mounted) return;
-                                if (res != null && res.trim().isNotEmpty) {
-                                  final split = res
-                                      .split(RegExp(r'[,;\n]'))
-                                      .map((t) => t.trim().replaceAll(RegExp(r'^[#•\-\*\s]+'), ''))
-                                      .where((t) => t.isNotEmpty && t.length < 25)
-                                      .take(4)
-                                      .toList();
-                                  if (split.isNotEmpty) {
-                                    onTagsSuggested(split);
-                                    nav.pop();
-                                    return;
-                                  }
+                                if (split.isNotEmpty) {
+                                  onTagsSuggested(split.take(4).toList());
+                                  nav.pop();
+                                  return;
                                 }
                                 setModalState(() {
                                   isLoading = false;

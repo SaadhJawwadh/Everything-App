@@ -102,6 +102,22 @@ class QuillChecklistHelper {
     return extracted;
   }
 
+  /// Preserves any trailing block attributes on the previous final line when inserting below it.
+  static void _preserveTrailingNewlineAttributes(
+    Document doc,
+    List<Line> previousLines,
+    int insertPos,
+  ) {
+    if (previousLines.isEmpty) return;
+    final lastLine = previousLines.last;
+    if (lastLine.length <= 1 || lastLine.style.attributes.isEmpty) return;
+    for (final attr in lastLine.style.attributes.values) {
+      if (attr.scope == AttributeScope.block && insertPos < doc.length) {
+        doc.format(insertPos, 1, attr);
+      }
+    }
+  }
+
   /// Restores a text string back into the controller document as an unchecked checklist item.
   static void restoreUncheckedItem(QuillController controller, String text) {
     final doc = controller.document;
@@ -125,6 +141,7 @@ class QuillChecklistHelper {
       return;
     }
 
+    final previousLines = getDocumentLines(doc);
     int lastNewlinePos = plainText.lastIndexOf('\n');
     if (lastNewlinePos <= 0) {
       lastNewlinePos = plainText.length > 1 ? plainText.length - 1 : 0;
@@ -135,6 +152,7 @@ class QuillChecklistHelper {
 
     // 1. Insert leading newline + item text
     doc.insert(lastNewlinePos, '\n$text');
+    _preserveTrailingNewlineAttributes(doc, previousLines, lastNewlinePos);
 
     // 2. Format line-ending newline with Attribute.unchecked (block attribute)
     final lineEndPos = lastNewlinePos + 1 + text.length;
@@ -259,11 +277,13 @@ class QuillChecklistHelper {
       return;
     }
 
+    final previousLines = getDocumentLines(doc);
     int insertPos = plainText.length;
     if (plainText.endsWith('\n')) {
       insertPos = plainText.length - 1;
     }
     doc.insert(insertPos, '\n$text');
+    _preserveTrailingNewlineAttributes(doc, previousLines, insertPos);
     final lineEndPos = insertPos + 1 + text.length;
     if (lineEndPos < doc.length) {
       doc.format(lineEndPos, 1, Attribute.unchecked);

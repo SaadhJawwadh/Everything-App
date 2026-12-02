@@ -1028,4 +1028,35 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get financesDisabledShortcutHint =>
       'Activez le gestionnaire financier dans les Paramètres pour utiliser ce raccourci';
+
+  @override
+  String get pinToHomeScreen => 'Épingler sur l’écran d’accueil';
+
+  @override
+  String get pinToHomeScreenSubtitle =>
+      'Ajoutez des widgets adaptatifs directement sur votre lanceur en un geste.';
+
+  @override
+  String get pinWidgetTasksTitle => 'Tâches et notes';
+
+  @override
+  String get pinWidgetTasksDesc =>
+      'Liste interactive, sélecteur de listes et ajout rapide de tâches.';
+
+  @override
+  String get pinWidgetFinancesTitle => 'Finances';
+
+  @override
+  String get pinWidgetFinancesDesc =>
+      'Flux quotidiens et mensuels, soldes de comptes et courbe de dépenses.';
+
+  @override
+  String get pinAction => 'Épingler';
+
+  @override
+  String get pinWidgetSent => 'Demande d’épinglage envoyée';
+
+  @override
+  String get pinWidgetUnsupported =>
+      'Épinglage direct non pris en charge. Ajoutez-le depuis le menu des widgets.';
 }

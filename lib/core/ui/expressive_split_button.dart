@@ -55,42 +55,44 @@ class ExpressiveSplitButton<T> extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Primary Action Button
-            Tooltip(
-              message: primaryTooltip ?? label,
-              child: InkWell(
-                onTap: () {
-                  AppHaptics.lightImpact();
-                  onPrimaryPressed();
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconTheme(
-                        data: IconThemeData(color: fg, size: 20),
-                        child: icon,
-                      ),
-                      const SizedBox(width: AppLayout.spaceS),
-                      Flexible(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            fontFamily: AppTheme.fontGoogleSansFlex,
-                            fontFamilyFallback: AppTheme.fontFallbacks,
-                            color: fg,
-                            fontWeight: FontWeight.bold,
-                            fontVariations: AppTheme.buildFontVariations(
-                              size: 14.0,
-                              brightness: theme.brightness,
-                              weight: 700,
+            Flexible(
+              child: Tooltip(
+                message: primaryTooltip ?? label,
+                child: InkWell(
+                  onTap: () {
+                    AppHaptics.lightImpact();
+                    onPrimaryPressed();
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconTheme(
+                          data: IconThemeData(color: fg, size: 20),
+                          child: icon,
+                        ),
+                        const SizedBox(width: AppLayout.spaceS),
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontFamily: AppTheme.fontGoogleSansFlex,
+                              fontFamilyFallback: AppTheme.fontFallbacks,
+                              color: fg,
+                              fontWeight: FontWeight.bold,
+                              fontVariations: AppTheme.buildFontVariations(
+                                size: 14.0,
+                                brightness: theme.brightness,
+                                weight: 700,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

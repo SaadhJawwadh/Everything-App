@@ -32,6 +32,10 @@
         <intent>
             <action android:name="android.intent.action.MAIN" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
     </queries>
 
     <application
@@ -133,7 +137,10 @@
         </receiver>
 
         <!-- Notes Quick-Capture Widget Broadcast Receiver -->
-        <receiver android:name=".NotesWidgetProvider" android:exported="true">
+        <receiver
+            android:name=".NotesWidgetProvider"
+            android:label="@string/widget_notes_label"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -156,7 +163,10 @@
         </receiver>
 
         <!-- Unified Dual-Domain (Finance + Notes) Widget Broadcast Receiver -->
-        <receiver android:name=".UnifiedWidgetProvider" android:exported="true">
+        <receiver
+            android:name=".UnifiedWidgetProvider"
+            android:label="@string/widget_unified_label"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

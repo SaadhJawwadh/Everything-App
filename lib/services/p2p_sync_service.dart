@@ -119,6 +119,16 @@ class P2pSyncService {
   bool get isHosting => _isHosting && _httpServer != null;
   bool get isSyncing => _isSyncing;
 
+  bool tryAcquireSyncLock() {
+    if (_isSyncing) return false;
+    _isSyncing = true;
+    return true;
+  }
+
+  void releaseSyncLock() {
+    _isSyncing = false;
+  }
+
   /// Clears IP rate-limit tracking (used for testing and clean state resets).
   @visibleForTesting
   static void clearRateLimits() => _failedAuthAttemptsByIp.clear();
@@ -944,8 +954,18 @@ class P2pSyncService {
     return attempts.length >= 25;
   }
 
+  static const int _maxTrackedRateLimitIps = 500;
+
   static void _recordFailedAuth(String ip) {
     final now = DateTime.now().millisecondsSinceEpoch;
+    _failedAuthAttemptsByIp.removeWhere((_, timestamps) {
+      timestamps.removeWhere((ts) => now - ts > 60000);
+      return timestamps.isEmpty;
+    });
+    while (_failedAuthAttemptsByIp.length >= _maxTrackedRateLimitIps &&
+        !_failedAuthAttemptsByIp.containsKey(ip)) {
+      _failedAuthAttemptsByIp.remove(_failedAuthAttemptsByIp.keys.first);
+    }
     final attempts = _failedAuthAttemptsByIp.putIfAbsent(ip, () => []);
     attempts.add(now);
   }
@@ -1418,15 +1438,15 @@ class P2pSyncService {
     final str = e.toString();
     final ipSuffix = (targetIp != null && targetIp.isNotEmpty) ? ' ($targetIp)' : '';
     if (str.contains('Connection refused')) {
-      return 'Peer device unreachable$ipSuffix — server not running. Please open Note Taking on the other device so its P2P Sync server is active.';
+      return 'Peer device unreachable$ipSuffix — server not running. Please open Everything App on the other device so its P2P Sync server is active.';
     } else if (str.contains('Operation not permitted') || str.contains('Permission denied')) {
       return 'Peer device unreachable$ipSuffix — local network permission blocked. Enable Local Network access in OS Settings or disable VPN.';
     } else if (str.contains('No route to host') || str.contains('Network is unreachable')) {
-      return 'Peer device unreachable$ipSuffix — router AP Isolation or Guest Wi-Fi may be blocking direct traffic. Please open Note Taking on the other device or use Cross-Network Relay.';
+      return 'Peer device unreachable$ipSuffix — router AP Isolation or Guest Wi-Fi may be blocking direct traffic. Please open Everything App on the other device or use Cross-Network Relay.';
     } else if (str.contains('SocketException')) {
-      return 'Peer device unreachable$ipSuffix. Please open Note Taking on the other device, disable VPN, or use Cross-Network Relay.';
+      return 'Peer device unreachable$ipSuffix. Please open Everything App on the other device, disable VPN, or use Cross-Network Relay.';
     } else if (str.contains('TimeoutException') || str.contains('timed out')) {
-      return 'Connection timed out$ipSuffix. Ensure Note Taking is open and active on your peer device.';
+      return 'Connection timed out$ipSuffix. Ensure Everything App is open and active on your peer device.';
     } else if (str.contains('HandshakeException') || str.contains('Pair Code mismatch') || str.contains('Pair code mismatch')) {
       return 'Pair code mismatch. Re-scan QR code or check 6-digit pair code.';
     } else if (str.contains('FormatException')) {
@@ -1742,6 +1762,7 @@ class P2pSyncService {
           ? const Duration(milliseconds: 2800)
           : const Duration(seconds: 8);
       final client = HttpClient()..connectionTimeout = connectTimeout;
+      bool shouldRetry503 = false;
       try {
         var req = await client.postUrl(buildSyncUri(cleanIp, cleanPort, '/api/sync/bidirectional_sync'));
         req.write(encrypted);
@@ -1759,16 +1780,12 @@ class P2pSyncService {
         }
 
         // If peer is currently busy syncing (e.g., simultaneous button press on Phone & Tablet),
-        // release _isSyncing so the peer's request to us can complete, wait randomized jitter, and retry!
+        // release _isSyncing via finally BEFORE waiting randomized jitter so another inbound
+        // sync won't have its lock cleared by a delayed finally block.
         if (res.statusCode == HttpStatus.serviceUnavailable && attempt < max503Retries) {
           await res.drain<void>().catchError((_) {});
-          _isSyncing = false;
-          final jitterMs = 450 + Random().nextInt(650) + (attempt * 400);
-          await Future<void>.delayed(Duration(milliseconds: jitterMs));
-          continue;
-        }
-
-        if (res.statusCode == 200) {
+          shouldRetry503 = true;
+        } else if (res.statusCode == 200) {
           final responseBody = await utf8.decoder.bind(res).join().timeout(const Duration(seconds: 45));
           final decryptedReply = await _crypto.decryptPayloadAsync(responseBody, pairCode);
           if (decryptedReply != null) {
@@ -1792,17 +1809,17 @@ class P2pSyncService {
           } else {
             return SyncResult(success: false, errorMessage: 'Pair Code mismatch. Decryption failed for $cleanIp.');
           }
+        } else {
+          await res.drain<void>().catchError((_) {});
+          if (res.statusCode == 401) {
+            return SyncResult(success: false, errorMessage: 'Pair Code mismatch. Check 6-digit code on target device.');
+          } else if (res.statusCode == 429) {
+            return SyncResult(success: false, errorMessage: 'Rate limited due to repeated attempts. Please wait 60 seconds and retry.');
+          } else if (res.statusCode == HttpStatus.serviceUnavailable) {
+            return SyncResult(success: false, errorMessage: 'Peer device is busy synchronizing ($cleanIp). Please retry in a few seconds.');
+          }
+          return SyncResult(success: false, errorMessage: 'Sync failed (HTTP ${res.statusCode}) with $cleanIp');
         }
-
-        await res.drain<void>().catchError((_) {});
-        if (res.statusCode == 401) {
-          return SyncResult(success: false, errorMessage: 'Pair Code mismatch. Check 6-digit code on target device.');
-        } else if (res.statusCode == 429) {
-          return SyncResult(success: false, errorMessage: 'Rate limited due to repeated attempts. Please wait 60 seconds and retry.');
-        } else if (res.statusCode == HttpStatus.serviceUnavailable) {
-          return SyncResult(success: false, errorMessage: 'Peer device is busy synchronizing ($cleanIp). Please retry in a few seconds.');
-        }
-        return SyncResult(success: false, errorMessage: 'Sync failed (HTTP ${res.statusCode}) with $cleanIp');
       } catch (e) {
         if (allowRelayFallback && cleanIp != '127.0.0.1' && cleanIp != 'localhost') {
           debugPrint('[P2pSyncService] Direct sync ($cleanIp) failed ($e); trying Cross-Network E2EE Relay...');
@@ -1817,6 +1834,12 @@ class P2pSyncService {
       } finally {
         _isSyncing = false;
         client.close(force: true);
+      }
+
+      if (shouldRetry503) {
+        final jitterMs = 450 + Random().nextInt(650) + (attempt * 400);
+        await Future<void>.delayed(Duration(milliseconds: jitterMs));
+        continue;
       }
     }
     return SyncResult(success: false, errorMessage: 'Sync failed with $cleanIp');

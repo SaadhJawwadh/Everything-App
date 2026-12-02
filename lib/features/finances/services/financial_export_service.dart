@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../../data/transaction_model.dart';
 import '../../../../screens/app_lock_screen.dart';
+import '../../../../core/services/app_share_helper.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 
 /// Service for exporting financial transaction ledgers to CSV formats with built-in AI analysis prompts.
@@ -113,6 +114,7 @@ Please format your response using clean Markdown with tables, code blocks, rende
     String currency = 'Rs.',
     String filePrefix = 'transactions_export',
     bool includeAiPrompt = true,
+    BuildContext? context,
   }) async {
     final csvContent = generateCsv(
       transactions,
@@ -136,6 +138,7 @@ Please format your response using clean Markdown with tables, code blocks, rende
         [XFile(file.path, mimeType: 'text/csv')],
         text: promptText,
         subject: 'Financial Ledger & AI Spending Analysis Export',
+        sharePositionOrigin: AppShareHelper.shareOriginFromContext(context),
       ),
     );
   }

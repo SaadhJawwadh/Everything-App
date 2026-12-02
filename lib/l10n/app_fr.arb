@@ -304,5 +304,14 @@
   "lockAppNow": "Verrouiller l’app maintenant",
   "hideWidgetDataWhenLocked": "Masquer le contenu du widget si verrouillé",
   "hideWidgetDataWhenLockedSubtitle": "Masquer les soldes avec •••• et cacher les tâches sur les widgets lorsque verrouillé",
-  "financesDisabledShortcutHint": "Activez le gestionnaire financier dans les Paramètres pour utiliser ce raccourci"
+  "financesDisabledShortcutHint": "Activez le gestionnaire financier dans les Paramètres pour utiliser ce raccourci",
+  "pinToHomeScreen": "Épingler sur l’écran d’accueil",
+  "pinToHomeScreenSubtitle": "Ajoutez des widgets adaptatifs directement sur votre lanceur en un geste.",
+  "pinWidgetTasksTitle": "Tâches et notes",
+  "pinWidgetTasksDesc": "Liste interactive, sélecteur de listes et ajout rapide de tâches.",
+  "pinWidgetFinancesTitle": "Finances",
+  "pinWidgetFinancesDesc": "Flux quotidiens et mensuels, soldes de comptes et courbe de dépenses.",
+  "pinAction": "Épingler",
+  "pinWidgetSent": "Demande d’épinglage envoyée",
+  "pinWidgetUnsupported": "Épinglage direct non pris en charge. Ajoutez-le depuis le menu des widgets."
 }

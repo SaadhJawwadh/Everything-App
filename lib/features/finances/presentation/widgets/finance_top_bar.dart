@@ -9,6 +9,7 @@ import '../../../../core/routes/app_router.dart';
 import '../../../../widgets/bouncing_widget.dart';
 import '../../../settings/presentation/screens/settings_screen.dart';
 import '../../../settings/providers/settings_provider.dart';
+import '../../../../services/sms_service.dart';
 import '../../providers/financial_manager_provider.dart';
 import '../../services/financial_export_service.dart';
 import '../screens/sms_rules_screen.dart';
@@ -242,7 +243,7 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
           visualDensity: VisualDensity.compact,
           onPressed: widget.onStartSearch,
         ),
-        if (settings.enableSmsImport)
+        if (SmsService.isSupported && settings.enableSmsImport)
           Semantics(
             button: true,
             label:
@@ -327,7 +328,7 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
             final menuSettings = ctx.read<SettingsProvider>();
             final fin = ctx.read<FinancialManagerProvider>();
             return [
-              if (menuSettings.enableSmsImport)
+              if (SmsService.isSupported && menuSettings.enableSmsImport)
                 PopupMenuItem(
                   value: 'sms_rules',
                   height: 48,

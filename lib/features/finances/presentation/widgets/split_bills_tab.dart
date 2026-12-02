@@ -54,13 +54,13 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
     });
   }
 
-  Future<void> _unsettleParticipant(
+  Future<int?> _unsettleParticipant(
     BuildContext context,
     SplitBillProvider splitProvider,
     SplitParticipantModel p,
     SplitBillModel bill,
   ) async {
-    final removedTxId = await splitProvider.toggleParticipantPaid(p.id, false);
+    int? removedTxId = await splitProvider.toggleParticipantPaid(p.id, false);
 
     // Fallback for legacy records before schema v25 that lack a linked settlementTransactionId.
     if (removedTxId == null) {
@@ -78,6 +78,7 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
         if (settlementRows.isNotEmpty) {
           final txId = settlementRows.first[TransactionFields.id] as int;
           await TransactionRepository.instance.deleteTransaction(txId);
+          removedTxId = txId;
         }
       } catch (_) {}
     }
@@ -87,6 +88,7 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
         await Provider.of<FinancialManagerProvider>(context, listen: false).loadTransactions();
       } catch (_) {}
     }
+    return removedTxId;
   }
 
   Widget _buildSimplifyGroupDebtsCard(
@@ -1320,26 +1322,27 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                           runSpacing: AppLayout.spaceS,
                           children: bill.participants.map((p) {
                             final isYou = p.contactName.trim().toLowerCase() == 'you';
-                            final isPayer = !bill.isPayerUser &&
-                                p.contactName.trim().toLowerCase() == bill.payerName.trim().toLowerCase();
+                            final isPayer = (bill.isPayerUser && isYou) ||
+                                (!bill.isPayerUser &&
+                                    p.contactName.trim().toLowerCase() == bill.payerName.trim().toLowerCase());
 
                             final formattedAmount = p.shareAmount.toStringAsFixed(2).replaceAll('.00', '');
 
                             return Semantics(
                               button: !isPayer,
                               label: isYou
-                                  ? 'Your share: $currency $formattedAmount, ${p.hasPaid ? 'paid' : 'tap to settle'}'
+                                  ? 'Your share: $currency $formattedAmount, ${isPayer ? 'you paid' : (p.hasPaid ? 'paid' : 'tap to settle')}'
                                   : (bill.isPayerUser
                                       ? 'Mark ${p.contactName} as ${p.hasPaid ? 'unpaid' : 'paid'}'
                                       : '${p.contactName} owes ${bill.payerName}: $currency $formattedAmount, ${p.hasPaid ? 'paid' : 'unpaid'}'),
                               child: InkWell(
                                 onTap: isPayer
                                     ? null
-                                    : () {
+                                    : () async {
                                         AppHaptics.selectionClick();
                                         if (isYou) {
                                           if (!p.hasPaid) {
-                                            SettleUpSheet.show(
+                                            await SettleUpSheet.show(
                                               context,
                                               contactName: bill.payerName,
                                               netAmount: -p.shareAmount,
@@ -1347,15 +1350,37 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                                               specificParticipant: p,
                                             );
                                           } else {
-                                            _unsettleParticipant(context, splitProvider, p, bill);
-                                            ScaffoldMessenger.of(context).clearSnackBars();
-                                            ScaffoldMessenger.of(context).showSnackBar(
+                                            final messenger = ScaffoldMessenger.of(context);
+                                            FinancialManagerProvider? finProvider;
+                                            try {
+                                              finProvider = Provider.of<FinancialManagerProvider>(context, listen: false);
+                                            } catch (_) {}
+                                            final restoredTxId = await _unsettleParticipant(
+                                              context,
+                                              splitProvider,
+                                              p,
+                                              bill,
+                                            );
+                                            messenger.clearSnackBars();
+                                            messenger.showSnackBar(
                                               SnackBar(
                                                 content: const Text('Marked your share as unpaid'),
                                                 behavior: SnackBarBehavior.floating,
                                                 action: SnackBarAction(
                                                   label: 'UNDO',
-                                                  onPressed: () => splitProvider.toggleParticipantPaid(p.id, true),
+                                                  onPressed: () async {
+                                                    if (restoredTxId != null) {
+                                                      await TransactionRepository.instance.restoreTransaction(restoredTxId);
+                                                    }
+                                                    await splitProvider.toggleParticipantPaid(
+                                                      p.id,
+                                                      true,
+                                                      settlementTransactionId: restoredTxId,
+                                                    );
+                                                    try {
+                                                      await finProvider?.loadTransactions();
+                                                    } catch (_) {}
+                                                  },
                                                 ),
                                               ),
                                             );
@@ -1363,7 +1388,7 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                                         } else if (bill.isPayerUser) {
                                           // You paid the bill -> other participants pay YOU back
                                           if (!p.hasPaid) {
-                                            SettleUpSheet.show(
+                                            await SettleUpSheet.show(
                                               context,
                                               contactName: p.contactName,
                                               netAmount: p.shareAmount,
@@ -1371,15 +1396,37 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                                               specificParticipant: p,
                                             );
                                           } else {
-                                            _unsettleParticipant(context, splitProvider, p, bill);
-                                            ScaffoldMessenger.of(context).clearSnackBars();
-                                            ScaffoldMessenger.of(context).showSnackBar(
+                                            final messenger = ScaffoldMessenger.of(context);
+                                            FinancialManagerProvider? finProvider;
+                                            try {
+                                              finProvider = Provider.of<FinancialManagerProvider>(context, listen: false);
+                                            } catch (_) {}
+                                            final restoredTxId = await _unsettleParticipant(
+                                              context,
+                                              splitProvider,
+                                              p,
+                                              bill,
+                                            );
+                                            messenger.clearSnackBars();
+                                            messenger.showSnackBar(
                                               SnackBar(
                                                 content: Text('Marked ${p.contactName} as unpaid'),
                                                 behavior: SnackBarBehavior.floating,
                                                 action: SnackBarAction(
                                                   label: 'UNDO',
-                                                  onPressed: () => splitProvider.toggleParticipantPaid(p.id, true),
+                                                  onPressed: () async {
+                                                    if (restoredTxId != null) {
+                                                      await TransactionRepository.instance.restoreTransaction(restoredTxId);
+                                                    }
+                                                    await splitProvider.toggleParticipantPaid(
+                                                      p.id,
+                                                      true,
+                                                      settlementTransactionId: restoredTxId,
+                                                    );
+                                                    try {
+                                                      await finProvider?.loadTransactions();
+                                                    } catch (_) {}
+                                                  },
                                                 ),
                                               ),
                                             );
@@ -1387,8 +1434,9 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                                         } else {
                                           // Friend paid the bill -> other friends owe the payer, NOT you!
                                           // Toggling marks it in the split record only; NO ledger transaction.
-                                          splitProvider.toggleParticipantPaid(p.id, !p.hasPaid);
-                                          ScaffoldMessenger.of(context).showSnackBar(
+                                          final messenger = ScaffoldMessenger.of(context);
+                                          await splitProvider.toggleParticipantPaid(p.id, !p.hasPaid);
+                                          messenger.showSnackBar(
                                             SnackBar(
                                               content: Text(p.hasPaid
                                                   ? 'Marked ${p.contactName} as unpaid to ${bill.payerName}'

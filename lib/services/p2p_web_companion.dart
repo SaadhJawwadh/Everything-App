@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../data/note_model.dart';
 import '../features/notes/data/note_repository.dart';
 import 'backup_service.dart';
@@ -37,7 +39,55 @@ class P2pWebCompanion {
     CompanionNotesLoader? notesLoader,
     CompanionBackupLoader? backupLoader,
   })  : _notesLoader = notesLoader ?? _defaultNotesLoader,
-        _backupLoader = backupLoader ?? (() => generateBackupJson());
+        _backupLoader = backupLoader ?? _defaultSafeBackupLoader;
+
+  static Future<String> _defaultSafeBackupLoader() async {
+    final raw = await generateBackupJson();
+    final decoded = json.decode(raw);
+    if (decoded is! Map<String, dynamic>) return raw;
+    return json.encode(await sanitizeBackupForCompanion(decoded));
+  }
+
+  /// Strips locked/trashed notes, health/period logs, and locked financial data
+  /// before serving backup JSON over the local browser companion.
+  static Future<Map<String, dynamic>> sanitizeBackupForCompanion(
+    Map<String, dynamic> decoded, {
+    bool? hideFinancesOverride,
+  }) async {
+    final sanitized = Map<String, dynamic>.from(decoded);
+    final rawNotes = sanitized['notes'];
+    if (rawNotes is List) {
+      sanitized['notes'] = rawNotes.where((n) {
+        if (n is! Map) return false;
+        final isLocked = n['isLocked'] == 1 || n['isLocked'] == true;
+        final deletedAt = n['deletedAt'];
+        return !isLocked && (deletedAt == null || deletedAt.toString().isEmpty);
+      }).toList(growable: false);
+    }
+
+    // Never expose health/period tracker logs over the browser companion
+    sanitized.remove('periodLogs');
+    sanitized.remove('deletedPeriodLogs');
+
+    bool hideFinances = hideFinancesOverride ?? false;
+    if (hideFinancesOverride == null) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        hideFinances = (prefs.getBool('app_lock_enabled') ?? false) ||
+            (prefs.getBool('lock_finances') ?? false);
+      } catch (_) {
+        hideFinances = true;
+      }
+    }
+    if (hideFinances) {
+      sanitized.remove('transactions');
+      sanitized.remove('splitBills');
+      sanitized.remove('splitParticipants');
+      sanitized.remove('savingsGoals');
+      sanitized.remove('recurringRules');
+    }
+    return sanitized;
+  }
 
   static Future<List<Note>> _defaultNotesLoader() async {
     final active = await NoteRepository.instance.readAllNotes(
@@ -86,11 +136,23 @@ class P2pWebCompanion {
       response.headers.contentType = ContentType.html;
       response.headers.set('Cache-Control', 'no-store');
       response.headers.set('X-Content-Type-Options', 'nosniff');
+      response.headers.set('X-Frame-Options', 'DENY');
+      response.headers.set(
+        'Content-Security-Policy',
+        "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+      );
       response.write(buildCompanionHtml(deviceName: userName));
       return true;
     }
 
     if (path == '/api/companion/unlock' && method == 'POST') {
+      final contentType = request.headers.contentType;
+      if (contentType == null || contentType.mimeType.toLowerCase() != 'application/json') {
+        await request.drain<void>().catchError((_) {});
+        response.statusCode = HttpStatus.unsupportedMediaType;
+        response.write(json.encode({'error': 'Content-Type application/json is required.'}));
+        return true;
+      }
       final body = await readBoundedBody();
       if (body == null) {
         response.statusCode = HttpStatus.requestEntityTooLarge;
@@ -234,10 +296,6 @@ class P2pWebCompanion {
     final customHeader = request.headers.value('x-companion-token');
     if (customHeader != null && customHeader.trim().isNotEmpty) {
       return customHeader.trim();
-    }
-    final queryToken = request.uri.queryParameters['token'];
-    if (queryToken != null && queryToken.trim().isNotEmpty) {
-      return queryToken.trim();
     }
     return null;
   }
@@ -685,7 +743,26 @@ class P2pWebCompanion {
 
       backupBtn.addEventListener('click', function () {
         if (!sessionToken) return;
-        window.location.href = '/api/companion/backup?token=' + encodeURIComponent(sessionToken);
+        fetch('/api/companion/backup', {
+          headers: { 'Authorization': 'Bearer ' + sessionToken }
+        })
+          .then(function (res) {
+            if (!res.ok) throw new Error('Session expired');
+            return res.blob();
+          })
+          .then(function (blob) {
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'everything-app-backup.json';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          })
+          .catch(function (err) {
+            readerMeta.textContent = err.message || 'Download failed.';
+          });
       });
     })();
   </script>

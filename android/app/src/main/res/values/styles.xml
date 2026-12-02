@@ -21,7 +21,7 @@
     </style>
 
     <!-- Translucent dialog theme for Google Tasks-style widget list picker -->
-    <style name="Theme.TodoListPicker" parent="@android:style/Theme.Translucent.NoTitleBar">
+    <style name="Theme.TodoListPicker" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">false</item>
@@ -29,6 +29,8 @@
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowAnimationStyle">@null</item>
         <item name="android:windowElevation">0dp</item>
     </style>

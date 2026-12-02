@@ -1044,4 +1044,35 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get financesDisabledShortcutHint =>
       'Включите «Финансовый менеджер» в настройках, чтобы использовать этот ярлык';
+
+  @override
+  String get pinToHomeScreen => 'Добавить на главный экран';
+
+  @override
+  String get pinToHomeScreenSubtitle =>
+      'Добавляйте адаптивные виджеты на рабочий стол одним нажатием.';
+
+  @override
+  String get pinWidgetTasksTitle => 'Задачи и заметки';
+
+  @override
+  String get pinWidgetTasksDesc =>
+      'Интерактивный список, выбор списков и быстрое добавление задач.';
+
+  @override
+  String get pinWidgetFinancesTitle => 'Финансы';
+
+  @override
+  String get pinWidgetFinancesDesc =>
+      'Дневной и месячный поток, балансы счетов и график темпа трат.';
+
+  @override
+  String get pinAction => 'Добавить';
+
+  @override
+  String get pinWidgetSent => 'Запрос отправлен лаунчеру';
+
+  @override
+  String get pinWidgetUnsupported =>
+      'Прямое закрепление не поддерживается. Добавьте виджет через меню рабочего стола.';
 }

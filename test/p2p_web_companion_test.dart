@@ -183,7 +183,7 @@ void main() {
     expect(notesBody, isNot(contains('Deleted Draft')));
   });
 
-  test('authorized backup endpoint returns downloadable JSON snapshot', () async {
+  test('authorized backup endpoint uses Bearer header, rejects ?token= query param, and sanitizes sensitive data', () async {
     final (_, unlockBody, _) = await sendRequest(
       'POST',
       '/api/companion/unlock',
@@ -191,13 +191,40 @@ void main() {
     );
     final token = (json.decode(unlockBody) as Map<String, dynamic>)['token'] as String;
 
-    final (status, backupBody, headers) = await sendRequest(
+    // Query parameter tokens must be rejected (prevents URL/history/Referer leaks)
+    final (queryStatus, _, _) = await sendRequest(
       'GET',
       '/api/companion/backup?token=$token',
+    );
+    expect(queryStatus, HttpStatus.unauthorized);
+
+    final (status, backupBody, headers) = await sendRequest(
+      'GET',
+      '/api/companion/backup',
+      headers: {'Authorization': 'Bearer $token'},
     );
     expect(status, HttpStatus.ok);
     expect(headers.value('content-disposition'), contains('everything-app-backup.json'));
     final decoded = json.decode(backupBody) as Map<String, dynamic>;
     expect(decoded['version'], 3);
+
+    // Verify sanitizeBackupForCompanion strips locked/trashed notes, periodLogs, and locked finances
+    final sanitized = await P2pWebCompanion.sanitizeBackupForCompanion({
+      'notes': [
+        {'id': '1', 'title': 'Public', 'isLocked': 0, 'deletedAt': null},
+        {'id': '2', 'title': 'Secret', 'isLocked': 1, 'deletedAt': null},
+        {'id': '3', 'title': 'Trashed', 'isLocked': 0, 'deletedAt': '2026-11-01'},
+      ],
+      'periodLogs': [
+        {'id': 'p1', 'startDate': '2026-11-01'},
+      ],
+      'transactions': [
+        {'_id': 1, 'amount': 50.0},
+      ],
+    }, hideFinancesOverride: true);
+    expect((sanitized['notes'] as List).length, 1);
+    expect((sanitized['notes'] as List).first['id'], '1');
+    expect(sanitized.containsKey('periodLogs'), isFalse);
+    expect(sanitized.containsKey('transactions'), isFalse);
   });
 }

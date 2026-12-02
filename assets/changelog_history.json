@@ -1,5 +1,31 @@
 [
   {
+    "version": "v3.8.4",
+    "date": "November 28, 2026",
+    "isLatest": false,
+    "categories": [
+      {
+        "title": "What's New",
+        "items": [
+          "Instant Home Screen Quick-Add: Tapping + on the Tasks & Notes widget opens a lightweight Material You quick-add overlay right over your Home screen with + Add another for rapid multi-item entry."
+        ]
+      },
+      {
+        "title": "Improvements",
+        "items": [
+          "Higher-Density Tasks Widget: Refined task row spacing and added a bottom scroll fade so 3+ tasks fit cleanly at a glance.",
+          "Polished Quick-Add Sheet & Calmer Notes Grid: Added an outlined input box, smart submit states, + Add another, floating confirmation banners, and tighter 3-item checklist previews."
+        ]
+      },
+      {
+        "title": "Fixes",
+        "items": [
+          "Cold-Start Dark Flash: Matched the Android 12+ launch window background to the app surface so dark-mode launches transition smoothly."
+        ]
+      }
+    ]
+  },
+  {
     "version": "v3.8.3",
     "date": "November 27, 2026",
     "isLatest": false,

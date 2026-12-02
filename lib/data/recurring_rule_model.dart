@@ -30,6 +30,7 @@ class RecurringRule {
   final DateTime nextDue;
   final String account;
   final int? _anchorDay;
+  final DateTime? updatedAt;
 
   /// The original intended day-of-month for recurrence (e.g. 31),
   /// preserved across month-length clamping in shorter months.
@@ -45,6 +46,7 @@ class RecurringRule {
     required this.nextDue,
     this.account = AccountType.daily,
     int? anchorDay,
+    this.updatedAt,
   }) : _anchorDay = anchorDay;
 
   RecurringRule copyWith({
@@ -57,6 +59,7 @@ class RecurringRule {
     DateTime? nextDue,
     String? account,
     int? anchorDay,
+    DateTime? updatedAt,
   }) =>
       RecurringRule(
         id: id ?? this.id,
@@ -68,6 +71,7 @@ class RecurringRule {
         nextDue: nextDue ?? this.nextDue,
         account: account ?? this.account,
         anchorDay: anchorDay ?? this.anchorDay,
+        updatedAt: updatedAt ?? this.updatedAt,
       );
 
   /// The due date that follows [from], respecting month-length clamping
@@ -76,9 +80,9 @@ class RecurringRule {
   DateTime advance(DateTime from) {
     switch (frequency) {
       case RecurringFrequency.daily:
-        return from.add(const Duration(days: 1));
+        return DateTime(from.year, from.month, from.day + 1, from.hour, from.minute);
       case RecurringFrequency.weekly:
-        return from.add(const Duration(days: 7));
+        return DateTime(from.year, from.month, from.day + 7, from.hour, from.minute);
       case RecurringFrequency.monthly:
         final targetDay = anchorDay;
         final nextMonth = DateTime(from.year, from.month + 1, 1);
@@ -103,6 +107,7 @@ class RecurringRule {
         RecurringRuleFields.nextDue: nextDue.toIso8601String(),
         RecurringRuleFields.account: account,
         RecurringRuleFields.anchorDay: anchorDay,
+        if (updatedAt != null) RecurringRuleFields.updatedAt: updatedAt!.toIso8601String(),
       };
 
   static RecurringRule fromJson(Map<String, Object?> json) {
@@ -121,6 +126,9 @@ class RecurringRule {
       account:
           (json[RecurringRuleFields.account] as String?) ?? AccountType.daily,
       anchorDay: (json[RecurringRuleFields.anchorDay] as num?)?.toInt(),
+      updatedAt: json[RecurringRuleFields.updatedAt] != null
+          ? DateTime.tryParse(json[RecurringRuleFields.updatedAt] as String)
+          : null,
     );
   }
 }

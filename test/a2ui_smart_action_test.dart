@@ -239,8 +239,8 @@ void main() {
 
       expect(find.text('Keyboard Shortcuts'), findsOneWidget);
       expect(find.text('Ctrl + N'), findsOneWidget);
-      expect(find.text('Ctrl + T'), findsOneWidget);
-      expect(find.text('Ctrl + F'), findsOneWidget);
+      expect(find.text('Ctrl + T / E'), findsOneWidget);
+      expect(find.text('Ctrl + F / K'), findsOneWidget);
       expect(find.text('Ctrl + /'), findsOneWidget);
       expect(find.text('Esc'), findsOneWidget);
     });

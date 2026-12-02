@@ -100,22 +100,36 @@ class NativeCoreBridge {
 
   /// High-performance SHA-256 calculation (uses native Apple/Rust instructions when available).
   Uint8List sha256Digest(Uint8List data) {
-    if (_isNativeLoaded && _nativeSha256 != null && _cMalloc != null && _cFree != null) {
-      final inPtr = _cMalloc!(data.length);
-      final outPtr = _cMalloc!(32);
+    if (data.isNotEmpty &&
+        _isNativeLoaded &&
+        _nativeSha256 != null &&
+        _cMalloc != null &&
+        _cFree != null) {
+      Pointer<Uint8>? inPtr;
+      Pointer<Uint8>? outPtr;
       try {
-        final inView = inPtr.asTypedList(data.length);
-        inView.setAll(0, data);
-        final status = _nativeSha256!(inPtr, data.length, outPtr);
-        if (status == 0) {
-          final outView = outPtr.asTypedList(32);
-          return Uint8List.fromList(outView);
+        inPtr = _cMalloc!(data.length);
+        outPtr = _cMalloc!(32);
+        if (inPtr.address != 0 && outPtr.address != 0) {
+          final inView = inPtr.asTypedList(data.length);
+          inView.setAll(0, data);
+          final status = _nativeSha256!(inPtr, data.length, outPtr);
+          if (status == 0) {
+            final outView = outPtr.asTypedList(32);
+            return Uint8List.fromList(outView);
+          }
         }
       } catch (e) {
         debugPrint('[NativeCoreBridge] Native sha256 failed ($e), falling back to Dart');
       } finally {
-        _cFree!(inPtr.cast<Void>());
-        _cFree!(outPtr.cast<Void>());
+        if (inPtr != null && inPtr.address != 0) {
+          inPtr.asTypedList(data.length).fillRange(0, data.length, 0);
+          _cFree!(inPtr.cast<Void>());
+        }
+        if (outPtr != null && outPtr.address != 0) {
+          outPtr.asTypedList(32).fillRange(0, 32, 0);
+          _cFree!(outPtr.cast<Void>());
+        }
       }
     }
     // Pure-Dart fallback
@@ -128,23 +142,44 @@ class NativeCoreBridge {
     required Uint8List salt,
     required int iterations,
   }) {
-    if (_isNativeLoaded && _nativePbkdf2 != null && _cMalloc != null && _cFree != null) {
-      final passPtr = _cMalloc!(secret.length);
-      final saltPtr = _cMalloc!(salt.length);
-      final outPtr = _cMalloc!(32);
+    if (iterations <= 0) {
+      throw ArgumentError.value(iterations, 'iterations', 'Must be greater than 0');
+    }
+    if (secret.isNotEmpty &&
+        salt.isNotEmpty &&
+        _isNativeLoaded &&
+        _nativePbkdf2 != null &&
+        _cMalloc != null &&
+        _cFree != null) {
+      Pointer<Uint8>? passPtr;
+      Pointer<Uint8>? saltPtr;
+      Pointer<Uint8>? outPtr;
       try {
-        passPtr.asTypedList(secret.length).setAll(0, secret);
-        saltPtr.asTypedList(salt.length).setAll(0, salt);
-        final status = _nativePbkdf2!(passPtr, secret.length, saltPtr, salt.length, iterations, outPtr);
-        if (status == 0) {
-          return Uint8List.fromList(outPtr.asTypedList(32));
+        passPtr = _cMalloc!(secret.length);
+        saltPtr = _cMalloc!(salt.length);
+        outPtr = _cMalloc!(32);
+        if (passPtr.address != 0 && saltPtr.address != 0 && outPtr.address != 0) {
+          passPtr.asTypedList(secret.length).setAll(0, secret);
+          saltPtr.asTypedList(salt.length).setAll(0, salt);
+          final status = _nativePbkdf2!(passPtr, secret.length, saltPtr, salt.length, iterations, outPtr);
+          if (status == 0) {
+            return Uint8List.fromList(outPtr.asTypedList(32));
+          }
         }
       } catch (e) {
         debugPrint('[NativeCoreBridge] Native PBKDF2 failed ($e), falling back to Dart');
       } finally {
-        _cFree!(passPtr.cast<Void>());
-        _cFree!(saltPtr.cast<Void>());
-        _cFree!(outPtr.cast<Void>());
+        if (passPtr != null && passPtr.address != 0) {
+          passPtr.asTypedList(secret.length).fillRange(0, secret.length, 0);
+          _cFree!(passPtr.cast<Void>());
+        }
+        if (saltPtr != null && saltPtr.address != 0) {
+          _cFree!(saltPtr.cast<Void>());
+        }
+        if (outPtr != null && outPtr.address != 0) {
+          outPtr.asTypedList(32).fillRange(0, 32, 0);
+          _cFree!(outPtr.cast<Void>());
+        }
       }
     }
 
@@ -170,14 +205,19 @@ class NativeCoreBridge {
   bool smsFastDigitScan(Uint8List utf8Bytes) {
     if (utf8Bytes.isEmpty) return false;
     if (_isNativeLoaded && _nativeFastDigitScan != null && _cMalloc != null && _cFree != null) {
-      final inPtr = _cMalloc!(utf8Bytes.length);
+      Pointer<Uint8>? inPtr;
       try {
-        inPtr.asTypedList(utf8Bytes.length).setAll(0, utf8Bytes);
-        final result = _nativeFastDigitScan!(inPtr, utf8Bytes.length);
-        return result == 1;
+        inPtr = _cMalloc!(utf8Bytes.length);
+        if (inPtr.address != 0) {
+          inPtr.asTypedList(utf8Bytes.length).setAll(0, utf8Bytes);
+          final result = _nativeFastDigitScan!(inPtr, utf8Bytes.length);
+          return result == 1;
+        }
       } catch (_) {
       } finally {
-        _cFree!(inPtr.cast<Void>());
+        if (inPtr != null && inPtr.address != 0) {
+          _cFree!(inPtr.cast<Void>());
+        }
       }
     }
     // Pure-Dart fallback

@@ -131,7 +131,9 @@ class QuillCursorHelper {
     focusNode.requestFocus();
 
     final currentOffset = selection.extentOffset.clamp(0, text.length - 1);
-    final currentLineStart = text.lastIndexOf('\n', currentOffset > 0 ? currentOffset - 1 : 0) + 1;
+    final currentLineStart = currentOffset == 0
+        ? 0
+        : text.lastIndexOf('\n', currentOffset - 1) + 1;
     final column = currentOffset - currentLineStart;
     final nextLineStart = text.indexOf('\n', currentOffset);
     if (nextLineStart >= 0 && nextLineStart + 1 < text.length) {
@@ -165,8 +167,8 @@ class QuillCursorHelper {
 
   static RenderBox? findRenderEditor(RenderObject? object) {
     if (object == null) return null;
-    if (object.runtimeType.toString().contains('RenderEditor')) {
-      return object as RenderBox;
+    if (object is RenderEditor) {
+      return object;
     }
     RenderBox? result;
     object.visitChildren((child) {

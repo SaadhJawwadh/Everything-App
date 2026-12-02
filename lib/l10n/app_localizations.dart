@@ -1939,6 +1939,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enable Financial Manager in Settings to use this shortcut'**
   String get financesDisabledShortcutHint;
+
+  /// No description provided for @pinToHomeScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to Home Screen'**
+  String get pinToHomeScreen;
+
+  /// No description provided for @pinToHomeScreenSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add adaptive home screen widgets directly to your launcher with 1-tap pinning.'**
+  String get pinToHomeScreenSubtitle;
+
+  /// No description provided for @pinWidgetTasksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks & Notes'**
+  String get pinWidgetTasksTitle;
+
+  /// No description provided for @pinWidgetTasksDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Interactive checklist with 1-tap completion, list picker, and quick task capture.'**
+  String get pinWidgetTasksDesc;
+
+  /// No description provided for @pinWidgetFinancesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finances'**
+  String get pinWidgetFinancesTitle;
+
+  /// No description provided for @pinWidgetFinancesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily and monthly cash flow, dual account balances, and spending pace sparkline.'**
+  String get pinWidgetFinancesDesc;
+
+  /// No description provided for @pinAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get pinAction;
+
+  /// No description provided for @pinWidgetSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin request sent to your launcher'**
+  String get pinWidgetSent;
+
+  /// No description provided for @pinWidgetUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Launcher pinning not supported. Add from your home screen widget menu.'**
+  String get pinWidgetUnsupported;
 }
 
 class _AppLocalizationsDelegate

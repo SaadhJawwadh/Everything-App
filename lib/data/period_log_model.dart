@@ -71,6 +71,7 @@ class PeriodLog {
     String? id,
     DateTime? startDate,
     DateTime? endDate,
+    bool clearEndDate = false,
     String? intensity,
     String? notes,
     List<String>? symptoms,
@@ -79,7 +80,7 @@ class PeriodLog {
     return PeriodLog(
       id: id ?? this.id,
       startDate: startDate ?? this.startDate,
-      endDate: endDate ?? this.endDate,
+      endDate: clearEndDate ? null : (endDate ?? this.endDate),
       intensity: intensity ?? this.intensity,
       notes: notes ?? this.notes,
       symptoms: symptoms ?? this.symptoms,

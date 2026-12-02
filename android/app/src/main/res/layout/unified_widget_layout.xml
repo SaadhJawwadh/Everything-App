@@ -9,8 +9,8 @@
     android:orientation="horizontal"
     android:paddingStart="12dp"
     android:paddingEnd="12dp"
-    android:paddingTop="12dp"
-    android:paddingBottom="12dp">
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp">
 
     <!-- Left Column: Personal Finance Domain -->
     <LinearLayout
@@ -25,59 +25,62 @@
         <!-- Finance Header -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="48dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:text="@string/widget_finance_label"
                 android:textColor="@color/widget_text_primary"
-                android:textSize="15sp" />
+                android:textSize="14.5sp" />
 
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
-
-            <!-- Quick Add Transaction Button -->
+            <!-- Quick Add Transaction Button (48dp touch, 36dp visual) -->
             <FrameLayout
                 android:id="@+id/unified_btn_add_tx"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:minWidth="48dp"
                 android:minHeight="48dp"
-                android:background="@drawable/widget_cta_primary_shape"
                 android:clickable="true"
                 android:focusable="true">
 
-                <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                <FrameLayout
+                    android:id="@+id/unified_btn_add_tx_bg"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
                     android:layout_gravity="center"
-                    android:contentDescription="@string/widget_add_transaction"
-                    android:src="@drawable/ic_add_small"
-                    android:tint="@color/widget_on_primary" />
+                    android:background="@drawable/widget_cta_primary_shape">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/widget_add_transaction"
+                        android:src="@drawable/ic_add_small"
+                        android:tint="@color/widget_on_primary" />
+                </FrameLayout>
             </FrameLayout>
         </LinearLayout>
 
-        <!-- Net Cash Flow Label & Metric -->
+        <!-- Net Cash Flow Label & Dual Theme-Safe Metrics -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
             android:fontFamily="sans-serif-medium"
             android:letterSpacing="0.03"
             android:maxLines="1"
             android:text="@string/widget_net_label"
             android:textColor="@color/widget_text_secondary"
-            android:textSize="11sp" />
+            android:textSize="10.5sp" />
 
         <TextView
-            android:id="@+id/unified_net_balance"
+            android:id="@+id/unified_net_balance_positive"
             android:layout_width="match_parent"
             android:layout_height="24dp"
             android:autoSizeMaxTextSize="18sp"
@@ -91,12 +94,40 @@
             android:textColor="@color/widget_income"
             android:textSize="18sp" />
 
+        <TextView
+            android:id="@+id/unified_net_balance_negative"
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:autoSizeMaxTextSize="18sp"
+            android:autoSizeMinTextSize="11sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:text="--"
+            android:textColor="@color/widget_expense"
+            android:textSize="18sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/unified_net_balance_muted"
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:text="@string/widget_finances_disabled"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
         <!-- Today Spend Badge -->
         <TextView
             android:id="@+id/unified_today_spent"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="3dp"
             android:background="@drawable/widget_badge_tonal_shape"
             android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
@@ -104,8 +135,8 @@
             android:maxLines="1"
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
-            android:paddingTop="3dp"
-            android:paddingBottom="3dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
             android:text="@string/widget_today_label"
             android:textColor="@color/widget_text_primary"
             android:textSize="11sp" />
@@ -114,7 +145,7 @@
             android:id="@+id/unified_month_spent"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="3dp"
             android:ellipsize="end"
             android:fontFamily="sans-serif"
             android:fontFeatureSettings="tnum"
@@ -128,11 +159,11 @@
     <FrameLayout
         android:layout_width="1dp"
         android:layout_height="match_parent"
-        android:layout_marginStart="8dp"
-        android:layout_marginEnd="8dp"
+        android:layout_marginStart="6dp"
+        android:layout_marginEnd="6dp"
         android:background="@color/widget_divider" />
 
-    <!-- Right Column: Notes & Checklists Domain -->
+    <!-- Right Column: Notes & Checklists Domain (Compact Header so 4x2 fits cleanly) -->
     <LinearLayout
         android:id="@+id/unified_notes_section"
         android:layout_width="0dp"
@@ -142,82 +173,80 @@
         android:focusable="true"
         android:orientation="vertical">
 
-        <!-- Notes Header -->
+        <!-- Merged List Selector + New Note Header Row -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="48dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:maxLines="1"
-                android:text="@string/widget_todo_label"
-                android:textColor="@color/widget_text_primary"
-                android:textSize="15sp" />
-
             <FrameLayout
+                android:id="@+id/unified_list_selector"
                 android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
+                android:clickable="true"
+                android:focusable="true">
 
-            <!-- New Note Button -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="34dp"
+                    android:layout_gravity="center_vertical"
+                    android:background="@drawable/widget_cta_secondary_shape"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="6dp">
+
+                    <TextView
+                        android:id="@+id/unified_note_title"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium"
+                        android:maxLines="1"
+                        android:text="@string/widget_checklist_fallback"
+                        android:textColor="@color/widget_on_secondary_container"
+                        android:textSize="11.5sp" />
+
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginStart="2dp"
+                        android:contentDescription="@string/widget_picker_title"
+                        android:src="@drawable/ic_arrow_drop_down"
+                        android:tint="@color/widget_on_secondary_container" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <!-- New Note Button (48dp touch, 36dp visual) -->
             <FrameLayout
                 android:id="@+id/unified_btn_new_note"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:minWidth="48dp"
                 android:minHeight="48dp"
-                android:background="@drawable/widget_cta_secondary_shape"
                 android:clickable="true"
                 android:focusable="true">
 
-                <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                <FrameLayout
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
                     android:layout_gravity="center"
-                    android:contentDescription="@string/widget_new_note"
-                    android:src="@drawable/ic_note_add_rounded"
-                    android:tint="@color/widget_on_secondary_container" />
+                    android:background="@drawable/widget_cta_secondary_shape">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/widget_new_note"
+                        android:src="@drawable/ic_note_add_rounded"
+                        android:tint="@color/widget_on_secondary_container" />
+                </FrameLayout>
             </FrameLayout>
-        </LinearLayout>
-
-        <!-- Active Note Title / List Selector Pill -->
-        <LinearLayout
-            android:id="@+id/unified_list_selector"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:minHeight="48dp"
-            android:layout_marginTop="2dp"
-            android:background="@drawable/widget_cta_secondary_shape"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="10dp"
-            android:paddingEnd="8dp">
-
-            <TextView
-                android:id="@+id/unified_note_title"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
-                android:maxLines="1"
-                android:maxWidth="110dp"
-                android:text="@string/widget_checklist_fallback"
-                android:textColor="@color/widget_on_secondary_container"
-                android:textSize="11.5sp" />
-
-            <ImageView
-                android:layout_width="14dp"
-                android:layout_height="14dp"
-                android:layout_marginStart="2dp"
-                android:contentDescription="@string/widget_picker_title"
-                android:src="@drawable/ic_arrow_drop_down"
-                android:tint="@color/widget_on_secondary_container" />
         </LinearLayout>
 
         <!-- Checklist Item 1 -->
@@ -226,7 +255,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="48dp"
-            android:layout_marginTop="2dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -235,23 +263,25 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:padding="13dp"
+                android:background="@drawable/widget_item_ripple"
                 android:clickable="true"
                 android:focusable="true"
-                android:contentDescription="@string/widget_new_task"
+                android:contentDescription="@string/widget_mark_task_complete"
                 android:src="@drawable/ic_checkbox_unchecked" />
 
             <TextView
                 android:id="@+id/unified_task_1_text"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:ellipsize="end"
                 android:fontFamily="sans-serif"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:textColor="@color/widget_text_secondary"
                 android:textSize="11.5sp" />
         </LinearLayout>
 
-        <!-- Checklist Item 2 -->
+        <!-- Checklist Item 2 (shown when height >= 150dp) -->
         <LinearLayout
             android:id="@+id/unified_task_2_container"
             android:layout_width="match_parent"
@@ -265,28 +295,30 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:padding="13dp"
+                android:background="@drawable/widget_item_ripple"
                 android:clickable="true"
                 android:focusable="true"
-                android:contentDescription="@string/widget_new_task"
+                android:contentDescription="@string/widget_mark_task_complete"
                 android:src="@drawable/ic_checkbox_unchecked" />
 
             <TextView
                 android:id="@+id/unified_task_2_text"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:ellipsize="end"
                 android:fontFamily="sans-serif"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:textColor="@color/widget_text_secondary"
                 android:textSize="11.5sp" />
         </LinearLayout>
 
-        <!-- Empty Notes Fallback -->
+        <!-- Empty / Locked Notes Fallback -->
         <TextView
             android:id="@+id/unified_notes_empty"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
             android:fontFamily="sans-serif"
             android:text="@string/widget_no_pending_tasks"
             android:textColor="@color/widget_text_secondary"

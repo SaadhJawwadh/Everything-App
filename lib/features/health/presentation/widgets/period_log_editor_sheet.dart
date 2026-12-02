@@ -139,6 +139,7 @@ class _PeriodLogEditorSheetState extends State<PeriodLogEditorSheet> {
       final updated = widget.log!.copyWith(
         startDate: _tempStart,
         endDate: _isOngoing ? null : _tempEnd,
+        clearEndDate: _isOngoing,
         intensity: _tempIntensity,
         symptoms: _tempSymptoms,
         notes: _notesController.text.trim(),

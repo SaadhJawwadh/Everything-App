@@ -7,12 +7,12 @@ void main() {
     test('Parses custom expense rules correctly', () {
       final smsMap = {
         'address': 'KOKO_PAY',
-        'body': 'You have successfully paid LKR 1,500.00 to merchant Uber.',
+        'body': 'Order settled: LKR 1,500.00 at merchant Uber.',
         'date': DateTime.now().millisecondsSinceEpoch.toString(),
       };
       final sms = SmsMessage.fromMap(smsMap, [SmsColumn.ADDRESS, SmsColumn.BODY, SmsColumn.DATE]);
 
-      // Parse without rules (fails to determine type because KOKO_PAY / successfully paid might not match built-in bank filters if sender not recognized)
+      // Parse without rules (fails to determine type because 'Order settled' does not match built-in debit/credit regexes)
       final tNoRules = SmsParser.parseMessage(
         body: sms.body ?? '',
         address: sms.address ?? '',
@@ -33,7 +33,7 @@ void main() {
         messageDate: sms.date,
         allowedSenderIds: {'koko_pay'},
         blockedSenderIds: {},
-        customExpenseRules: ['successfully paid'],
+        customExpenseRules: ['Order settled'],
         customIncomeRules: [],
       );
 

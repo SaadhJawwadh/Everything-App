@@ -13,7 +13,7 @@ class HybridLocalAiService implements LocalAiService {
   final LiteRtService _liteRt;
   final HistoryCategoryLookup _historyLookup;
 
-  Map<String, String>? _cachedMerchantHistory;
+  static Map<String, String>? _cachedMerchantHistory;
 
   HybridLocalAiService({
     GeminiNanoService? genAi,
@@ -128,6 +128,8 @@ class HybridLocalAiService implements LocalAiService {
     }
     switch (mode.toLowerCase()) {
       case 'polish':
+      case 'proofread':
+      case 'improve':
       case 'professional':
       case 'casual':
         return OfflineAiFallbackService.proofreadAndPolish(text);

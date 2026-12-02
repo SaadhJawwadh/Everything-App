@@ -238,6 +238,7 @@ class _SavingsGoalEditorSheetState extends State<SavingsGoalEditorSheet> {
     return Form(
       key: _formKey,
       child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.only(
           bottom: viewInsets.bottom + AppLayout.spaceXL,
         ),

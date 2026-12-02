@@ -10,7 +10,7 @@ import 'database_constants.dart';
 import 'database_seed.dart';
 
 class DatabaseHelper {
-  static const int _databaseVersion = 27;
+  static const int _databaseVersion = 28;
   static const String _dbName = 'notes.db';
   static const String _prefLastOpenedDbVersion = 'db_last_opened_version';
   static final Set<String> _ddlInitializedPaths = {};
@@ -95,15 +95,26 @@ class DatabaseHelper {
       final random = Random.secure();
       final bytes = List<int>.generate(32, (_) => random.nextInt(256));
       key = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-      
-      try {
-        await _secureStorage.write(key: _keyStorageKey, value: key);
-        final verified = await _secureStorage.read(key: _keyStorageKey);
-        if (verified != key) {
-          debugPrint('[DatabaseHelper] Warning: Keystore write verification mismatch.');
+
+      bool persisted = false;
+      Object? lastPersistError;
+      for (int attempt = 0; attempt < 2 && !persisted; attempt++) {
+        try {
+          await _secureStorage.write(key: _keyStorageKey, value: key);
+          final verified = await _secureStorage.read(key: _keyStorageKey);
+          if (verified == key) {
+            persisted = true;
+            break;
+          }
+        } catch (e) {
+          lastPersistError = e;
         }
-      } catch (e) {
-        debugPrint('[DatabaseHelper] Warning: Failed to persist encryption key to secure storage: $e');
+      }
+      if (!persisted) {
+        debugPrint('[DatabaseHelper] ERROR: Failed to persist new encryption key to secure storage: $lastPersistError');
+        throw const SecureStorageKeyMissingException(
+          'Unable to persist database encryption key to secure storage. Aborting initialization to prevent inaccessible data.',
+        );
       }
     }
     return key;
@@ -171,8 +182,8 @@ class DatabaseHelper {
           
           final hasData = await dbFile.exists() && (await dbFile.length()) > 0;
 
-          // Attempt recovery from rolling snapshot first without destroying the current file
-          final recovered = await _tryRecoverFromLatestSnapshot(path);
+          // Attempt verified recovery from rolling snapshot after backing up the existing DB file
+          final recovered = await _tryRecoverFromLatestSnapshot(path, password);
           if (recovered) {
             debugPrint('[DatabaseHelper] Recovered database from latest rolling snapshot');
             return await openDatabase(
@@ -285,7 +296,7 @@ class DatabaseHelper {
     }
   }
 
-  static Future<bool> _tryRecoverFromLatestSnapshot(String targetDbPath) async {
+  static Future<bool> _tryRecoverFromLatestSnapshot(String targetDbPath, String password) async {
     try {
       final dbPath = await getDatabasesPath();
       final snapshotsDir = Directory(join(dbPath, 'snapshots'));
@@ -301,12 +312,45 @@ class DatabaseHelper {
         files.map((f) async => (file: f, modified: (await f.stat()).modified)),
       );
       withStats.sort((a, b) => b.modified.compareTo(a.modified));
-      final latest = withStats.first.file;
-      await latest.copy(targetDbPath);
+
+      File? verifiedSnapshot;
+      for (final entry in withStats) {
+        Database? testDb;
+        try {
+          testDb = await openDatabase(
+            entry.file.path,
+            password: password,
+            readOnly: true,
+            singleInstance: false,
+          );
+          await testDb.rawQuery('SELECT count(*) FROM sqlite_master;');
+          verifiedSnapshot = entry.file;
+          break;
+        } catch (_) {
+          // Try older snapshot if latest cannot be decrypted/read
+        } finally {
+          await testDb?.close();
+        }
+      }
+      if (verifiedSnapshot == null) return false;
+
+      // Preserve the current live file (and WAL/SHM) before overwriting with the snapshot
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final currentFile = File(targetDbPath);
+      if (await currentFile.exists()) {
+        await currentFile.rename('${targetDbPath}_pre_recovery_$timestamp');
+      }
       final walFile = File('$targetDbPath-wal');
       final shmFile = File('$targetDbPath-shm');
-      if (await walFile.exists()) await walFile.delete();
-      if (await shmFile.exists()) await shmFile.delete();
+      if (await walFile.exists()) await walFile.rename('$targetDbPath-wal_pre_recovery_$timestamp');
+      if (await shmFile.exists()) await shmFile.rename('$targetDbPath-shm_pre_recovery_$timestamp');
+
+      await verifiedSnapshot.copy(targetDbPath);
+      _ddlInitializedPaths.remove(targetDbPath);
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove(_prefLastOpenedDbVersion);
+      } catch (_) {}
       return true;
     } catch (e) {
       debugPrint('[DatabaseHelper] Recovery from latest snapshot failed: $e');
@@ -320,6 +364,7 @@ class DatabaseHelper {
       await db.rawQuery('PRAGMA journal_mode = WAL;');
       await db.rawQuery('PRAGMA synchronous = NORMAL;');
       await db.rawQuery('PRAGMA busy_timeout = 5000;');
+      await db.rawQuery('PRAGMA foreign_keys = ON;');
 
       if (_ddlInitializedPaths.contains(db.path)) {
         return;
@@ -381,6 +426,7 @@ class DatabaseHelper {
       }
 
       await ensureRecurringRulesColumns(db);
+      await _ensureSchemaV28Columns(db);
       _ddlInitializedPaths.add(db.path);
     } catch (e) {
       debugPrint('[DatabaseHelper] PRAGMA & Index creation onOpen warning: $e');
@@ -501,6 +547,14 @@ class DatabaseHelper {
     ''');
 
     await db.execute('''
+      CREATE TABLE IF NOT EXISTS ${TableNames.deletedTransactionUuids} (
+        uuid TEXT PRIMARY KEY,
+        deletedAt TEXT NOT NULL
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_tombstones_tx_uuid ON ${TableNames.deletedTransactionUuids}(uuid);');
+
+    await db.execute('''
       CREATE TABLE IF NOT EXISTS ${TableNames.categoryDefinitions} (
         ${CategoryFields.name} TEXT PRIMARY KEY,
         ${CategoryFields.color} INTEGER NOT NULL,
@@ -544,7 +598,8 @@ class DatabaseHelper {
         ${RecurringRuleFields.frequency} TEXT NOT NULL,
         ${RecurringRuleFields.nextDue} TEXT NOT NULL,
         ${RecurringRuleFields.account} TEXT NOT NULL DEFAULT 'daily',
-        ${RecurringRuleFields.anchorDay} INTEGER
+        ${RecurringRuleFields.anchorDay} INTEGER,
+        ${RecurringRuleFields.updatedAt} TEXT
       )
     ''');
 
@@ -556,6 +611,7 @@ class DatabaseHelper {
       CREATE TABLE IF NOT EXISTS ${TableNames.splitBills} (
         ${SplitBillFields.id} TEXT PRIMARY KEY,
         ${SplitBillFields.transactionId} INTEGER,
+        ${SplitBillFields.transactionUuid} TEXT,
         ${SplitBillFields.title} TEXT NOT NULL,
         ${SplitBillFields.totalAmount} REAL NOT NULL,
         ${SplitBillFields.payerName} TEXT NOT NULL,
@@ -566,7 +622,8 @@ class DatabaseHelper {
         ${SplitBillFields.notes} TEXT,
         ${SplitBillFields.receiptImagePath} TEXT,
         ${SplitBillFields.status} TEXT NOT NULL DEFAULT 'unsettled',
-        ${SplitBillFields.deletedAt} TEXT
+        ${SplitBillFields.deletedAt} TEXT,
+        ${SplitBillFields.updatedAt} TEXT
       )
     ''');
 
@@ -579,6 +636,8 @@ class DatabaseHelper {
         ${SplitParticipantFields.hasPaid} INTEGER NOT NULL DEFAULT 0,
         ${SplitParticipantFields.paidAt} TEXT,
         ${SplitParticipantFields.settlementTransactionId} INTEGER,
+        ${SplitParticipantFields.settlementTransactionUuid} TEXT,
+        ${SplitParticipantFields.updatedAt} TEXT,
         FOREIGN KEY (${SplitParticipantFields.billId}) REFERENCES ${TableNames.splitBills} (${SplitBillFields.id}) ON DELETE CASCADE
       )
     ''');
@@ -608,7 +667,8 @@ class DatabaseHelper {
         ${SavingsGoalFields.isCompleted} INTEGER NOT NULL DEFAULT 0,
         ${SavingsGoalFields.createdAt} TEXT NOT NULL,
         ${SavingsGoalFields.completedAt} TEXT,
-        ${SavingsGoalFields.deletedAt} TEXT
+        ${SavingsGoalFields.deletedAt} TEXT,
+        ${SavingsGoalFields.updatedAt} TEXT
       )
     ''');
   }
@@ -845,7 +905,95 @@ class DatabaseHelper {
         }
       }
     }
+    if (oldVersion < 28) {
+      await _ensureSchemaV28Columns(db);
+    }
     await ensureRecurringRulesColumns(db);
+  }
+
+  static Future<void> _ensureSchemaV28Columns(Database db) async {
+    try {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS ${TableNames.deletedTransactionUuids} (
+          uuid TEXT PRIMARY KEY,
+          deletedAt TEXT NOT NULL
+        )
+      ''');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_tombstones_tx_uuid ON ${TableNames.deletedTransactionUuids}(uuid);');
+
+      final rrCols = await db.rawQuery('PRAGMA table_info(${TableNames.recurringRules})');
+      if (rrCols.isNotEmpty && !rrCols.any((c) => c['name'] == RecurringRuleFields.updatedAt)) {
+        await db.execute('ALTER TABLE ${TableNames.recurringRules} ADD COLUMN ${RecurringRuleFields.updatedAt} TEXT');
+        await db.execute(
+          'UPDATE ${TableNames.recurringRules} SET ${RecurringRuleFields.updatedAt} = ${RecurringRuleFields.nextDue} WHERE ${RecurringRuleFields.updatedAt} IS NULL',
+        );
+      }
+
+      final sbCols = await db.rawQuery('PRAGMA table_info(${TableNames.splitBills})');
+      if (sbCols.isNotEmpty) {
+        if (!sbCols.any((c) => c['name'] == SplitBillFields.updatedAt)) {
+          await db.execute('ALTER TABLE ${TableNames.splitBills} ADD COLUMN ${SplitBillFields.updatedAt} TEXT');
+          await db.execute(
+            'UPDATE ${TableNames.splitBills} SET ${SplitBillFields.updatedAt} = ${SplitBillFields.date} WHERE ${SplitBillFields.updatedAt} IS NULL',
+          );
+        }
+        if (!sbCols.any((c) => c['name'] == SplitBillFields.transactionUuid)) {
+          await db.execute('ALTER TABLE ${TableNames.splitBills} ADD COLUMN ${SplitBillFields.transactionUuid} TEXT');
+        }
+      }
+
+      final spCols = await db.rawQuery('PRAGMA table_info(${TableNames.splitParticipants})');
+      if (spCols.isNotEmpty) {
+        if (!spCols.any((c) => c['name'] == SplitParticipantFields.updatedAt)) {
+          await db.execute('ALTER TABLE ${TableNames.splitParticipants} ADD COLUMN ${SplitParticipantFields.updatedAt} TEXT');
+          await db.execute(
+            'UPDATE ${TableNames.splitParticipants} SET ${SplitParticipantFields.updatedAt} = ${SplitParticipantFields.paidAt} WHERE ${SplitParticipantFields.updatedAt} IS NULL AND ${SplitParticipantFields.paidAt} IS NOT NULL',
+          );
+        }
+        if (!spCols.any((c) => c['name'] == SplitParticipantFields.settlementTransactionUuid)) {
+          await db.execute('ALTER TABLE ${TableNames.splitParticipants} ADD COLUMN ${SplitParticipantFields.settlementTransactionUuid} TEXT');
+        }
+      }
+
+      final sgCols = await db.rawQuery('PRAGMA table_info(${TableNames.savingsGoals})');
+      if (sgCols.isNotEmpty && !sgCols.any((c) => c['name'] == SavingsGoalFields.updatedAt)) {
+        await db.execute('ALTER TABLE ${TableNames.savingsGoals} ADD COLUMN ${SavingsGoalFields.updatedAt} TEXT');
+        await db.execute(
+          'UPDATE ${TableNames.savingsGoals} SET ${SavingsGoalFields.updatedAt} = COALESCE(${SavingsGoalFields.completedAt}, ${SavingsGoalFields.createdAt}) WHERE ${SavingsGoalFields.updatedAt} IS NULL',
+        );
+      }
+
+      final txCols = await db.rawQuery('PRAGMA table_info(${TableNames.transactions})');
+      if (txCols.any((c) => c['name'] == 'uuid')) {
+        await db.execute(
+          "UPDATE ${TableNames.transactions} SET uuid = lower(hex(randomblob(16))) WHERE uuid IS NULL OR uuid = ''",
+        );
+        if (sbCols.isNotEmpty) {
+          await db.execute('''
+            UPDATE ${TableNames.splitBills}
+            SET ${SplitBillFields.transactionUuid} = (
+              SELECT uuid FROM ${TableNames.transactions} t
+              WHERE t._id = ${TableNames.splitBills}.${SplitBillFields.transactionId}
+            )
+            WHERE ${SplitBillFields.transactionId} IS NOT NULL
+              AND (${SplitBillFields.transactionUuid} IS NULL OR ${SplitBillFields.transactionUuid} = '')
+          ''');
+        }
+        if (spCols.isNotEmpty) {
+          await db.execute('''
+            UPDATE ${TableNames.splitParticipants}
+            SET ${SplitParticipantFields.settlementTransactionUuid} = (
+              SELECT uuid FROM ${TableNames.transactions} t
+              WHERE t._id = ${TableNames.splitParticipants}.${SplitParticipantFields.settlementTransactionId}
+            )
+            WHERE ${SplitParticipantFields.settlementTransactionId} IS NOT NULL
+              AND (${SplitParticipantFields.settlementTransactionUuid} IS NULL OR ${SplitParticipantFields.settlementTransactionUuid} = '')
+          ''');
+        }
+      }
+    } catch (e) {
+      debugPrint('[DatabaseHelper] v28 schema check warning: $e');
+    }
   }
 
   static Future<void> ensureRecurringRulesColumns(Database db) async {
@@ -1025,8 +1173,13 @@ class DatabaseHelper {
       if (await walFile.exists()) await walFile.delete();
       if (await shmFile.exists()) await shmFile.delete();
 
-      // 4. Copy snapshot over main DB
+      // 4. Copy snapshot over main DB and invalidate cached DDL version
       await snapshotFile.copy(mainDbPath);
+      _ddlInitializedPaths.remove(mainDbPath);
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove(_prefLastOpenedDbVersion);
+      } catch (_) {}
 
       // 5. Test opening the restored DB
       try {

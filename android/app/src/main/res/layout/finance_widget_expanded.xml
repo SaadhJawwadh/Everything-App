@@ -25,77 +25,96 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/widget_title"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
-                android:maxLines="1"
-                android:text="@string/widget_finance_label"
-                android:textColor="@color/widget_text_primary"
-                android:textSize="16sp" />
-
-            <TextView
-                android:id="@+id/widget_account_chip"
-                android:layout_width="wrap_content"
-                android:layout_height="28dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/widget_badge_tonal_shape"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
-                android:gravity="center"
-                android:maxLines="1"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:textColor="@color/widget_text_secondary"
-                android:textSize="11.5sp"
-                tools:text="Daily" />
-
-            <FrameLayout
+            <LinearLayout
                 android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <!-- Scan Receipt Action Button -->
+                <TextView
+                    android:id="@+id/widget_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:text="@string/widget_finance_label"
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/widget_account_chip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/widget_badge_tonal_shape"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
+                    android:textColor="@color/widget_text_secondary"
+                    android:textSize="11sp"
+                    tools:text="Dec" />
+            </LinearLayout>
+
+            <!-- Scan Receipt Action Button (48dp touch, 38dp visual) -->
             <FrameLayout
                 android:id="@+id/widget_scan_button"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:layout_marginEnd="8dp"
                 android:minWidth="48dp"
                 android:minHeight="48dp"
-                android:background="@drawable/widget_cta_secondary_shape"
                 android:clickable="true"
                 android:focusable="true">
 
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                <FrameLayout
+                    android:id="@+id/widget_scan_button_bg"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
                     android:layout_gravity="center"
-                    android:contentDescription="@string/widget_scan_receipt"
-                    android:src="@drawable/ic_receipt_scanner_rounded"
-                    android:tint="@color/widget_on_secondary_container" />
+                    android:background="@drawable/widget_cta_secondary_shape">
+
+                    <ImageView
+                        android:id="@+id/widget_scan_button_icon"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/widget_scan_receipt"
+                        android:src="@drawable/ic_receipt_scanner_rounded"
+                        android:tint="@color/widget_on_secondary_container" />
+                </FrameLayout>
             </FrameLayout>
 
-            <!-- Add Transaction Action Button -->
+            <!-- Add Transaction Action Button (48dp touch, 38dp visual) -->
             <FrameLayout
                 android:id="@+id/widget_add_button"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:minWidth="48dp"
                 android:minHeight="48dp"
-                android:background="@drawable/widget_cta_primary_shape"
                 android:clickable="true"
                 android:focusable="true">
 
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                <FrameLayout
+                    android:id="@+id/widget_add_button_bg"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
                     android:layout_gravity="center"
-                    android:contentDescription="@string/widget_add_transaction"
-                    android:src="@drawable/ic_add_small"
-                    android:tint="@color/widget_on_primary" />
+                    android:background="@drawable/widget_cta_primary_shape">
+
+                    <ImageView
+                        android:id="@+id/widget_add_button_icon"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/widget_add_transaction"
+                        android:src="@drawable/ic_add_small"
+                        android:tint="@color/widget_on_primary" />
+                </FrameLayout>
             </FrameLayout>
         </LinearLayout>
 
@@ -317,83 +336,103 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Budget & Top Category Section -->
+        <!-- Budget Section (independent of Top Category & Split Bills) -->
         <LinearLayout
             android:id="@+id/widget_budget_section"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:paddingEnd="8dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/widget_budget_label"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:fontFamily="sans-serif-medium"
-                        android:maxLines="1"
-                        android:textColor="@color/widget_text_secondary"
-                        android:textSize="11.5sp"
-                        tools:text="Budget" />
-
-                    <TextView
-                        android:id="@+id/widget_budget_percent"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:fontFeatureSettings="tnum"
-                        android:maxLines="1"
-                        android:textColor="@color/widget_text_primary"
-                        android:textSize="11.5sp"
-                        tools:text="64%" />
-                </LinearLayout>
+                android:orientation="horizontal">
 
                 <TextView
-                    android:id="@+id/widget_top_category_label"
-                    android:layout_width="match_parent"
+                    android:id="@+id/widget_budget_label"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_weight="1"
                     android:ellipsize="end"
-                    android:fontFamily="sans-serif"
+                    android:fontFamily="sans-serif-medium"
                     android:maxLines="1"
                     android:textColor="@color/widget_text_secondary"
                     android:textSize="11.5sp"
-                    tools:text="Top: Groceries" />
+                    tools:text="Budget" />
+
+                <TextView
+                    android:id="@+id/widget_budget_percent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="11.5sp"
+                    tools:text="64%" />
             </LinearLayout>
 
+            <ProgressBar
+                android:id="@+id/widget_budget_progress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="6dp"
+                android:layout_marginTop="4dp"
+                android:max="100"
+                android:progress="0"
+                android:progressDrawable="@drawable/widget_budget_progress_drawable" />
+        </LinearLayout>
+
+        <!-- Insights Row (Top Category + Clickable Split Bills Chip) -->
+        <LinearLayout
+            android:id="@+id/widget_insights_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
             <TextView
+                android:id="@+id/widget_top_category_label"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif"
+                android:maxLines="1"
+                android:paddingEnd="8dp"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="11.5sp"
+                tools:text="Top: Groceries" />
+
+            <FrameLayout
                 android:id="@+id/widget_split_bills_chip"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
                 android:minWidth="48dp"
                 android:minHeight="48dp"
-                android:background="@drawable/widget_cta_secondary_shape"
                 android:clickable="true"
                 android:focusable="true"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
-                android:gravity="center"
-                android:maxLines="1"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:textColor="@color/widget_on_secondary_container"
-                android:textSize="11.5sp"
-                android:visibility="gone"
-                tools:text="Split Bills" />
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/widget_split_bills_chip_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:layout_gravity="center_vertical"
+                    android:background="@drawable/widget_cta_secondary_shape"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:textColor="@color/widget_on_secondary_container"
+                    android:textSize="11.5sp"
+                    tools:text="+$24" />
+            </FrameLayout>
         </LinearLayout>
 
         <!-- Analytics Bottom Highlight Card -->
@@ -515,6 +554,7 @@
         android:visibility="gone">
 
         <ImageView
+            android:id="@+id/finance_locked_icon"
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:contentDescription="@string/widget_finances_disabled"
@@ -531,6 +571,17 @@
             android:text="@string/widget_finances_disabled"
             android:textColor="@color/widget_text_primary"
             android:textSize="14.5sp" />
+
+        <TextView
+            android:id="@+id/finance_locked_subtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="sans-serif"
+            android:gravity="center"
+            android:text="@string/widget_finances_disabled_tap"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="12sp" />
     </LinearLayout>
 
 </FrameLayout>

@@ -43,9 +43,11 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> with WidgetsB
 
   void _handleSelectTodayNotifier() {
     if (!mounted) return;
+    final now = DateTime.now();
+    final todayUtc = DateTime.utc(now.year, now.month, now.day);
     setState(() {
-      _focusedDay = DateTime.now();
-      _selectedDay = DateTime.now();
+      _focusedDay = todayUtc;
+      _selectedDay = todayUtc;
     });
     if (_scrollController.hasClients) {
       _scrollController.animateTo(
@@ -243,9 +245,11 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> with WidgetsB
             ? 'Period Ongoing'
             : (daysUntilNext == null
                 ? 'Not enough data'
-                : (daysUntilNext > 0
-                    ? 'Period in $daysUntilNext days'
-                    : 'Period overdue by ${daysUntilNext.abs()} days'));
+                : (daysUntilNext == 0
+                    ? 'Period expected today'
+                    : (daysUntilNext > 0
+                        ? 'Period in $daysUntilNext ${daysUntilNext == 1 ? 'day' : 'days'}'
+                        : 'Period overdue by ${daysUntilNext.abs()} ${daysUntilNext.abs() == 1 ? 'day' : 'days'}')));
 
         return Scaffold(
           backgroundColor: Colors.transparent,
@@ -361,9 +365,11 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> with WidgetsB
                                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                                 visualDensity: VisualDensity.compact,
                                 onPressed: () async {
+                                  final now = DateTime.now();
+                                  final todayUtc = DateTime.utc(now.year, now.month, now.day);
                                   setState(() {
-                                    _focusedDay = DateTime.now();
-                                    _selectedDay = DateTime.now();
+                                    _focusedDay = todayUtc;
+                                    _selectedDay = todayUtc;
                                   });
                                   if (_scrollController.hasClients) {
                                     await _scrollController.animateTo(

@@ -86,6 +86,14 @@ class TodoListPickerActivity : Activity() {
         }
 
         if (scrim != null && card != null) {
+            val density = resources.displayMetrics.density
+            val maxCardWidth = (440f * density).toInt()
+            val screenWidth = resources.displayMetrics.widthPixels
+            val marginPx = (48f * density).toInt()
+            if (screenWidth - marginPx > maxCardWidth) {
+                card.layoutParams = card.layoutParams.apply { width = maxCardWidth }
+            }
+
             scrim.alpha = 0f
             card.alpha = 0f
             card.scaleX = 0.95f
@@ -102,6 +110,14 @@ class TodoListPickerActivity : Activity() {
                 .setDuration(180L)
                 .setInterpolator(DecelerateInterpolator())
                 .start()
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
+            ) {
+                dismissWithAnimation()
+            }
         }
 
         bindForIntent(intent)
@@ -171,6 +187,20 @@ class TodoListPickerActivity : Activity() {
         }
 
         findViewById<View>(R.id.picker_btn_new_list).setOnClickListener {
+            if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                WidgetCacheStore.setActiveNoteForWidget(
+                    context = applicationContext,
+                    appWidgetId = appWidgetId,
+                    noteId = "ALL_NOTES",
+                    title = getString(R.string.widget_all_action_items)
+                )
+                TodoWidgetProvider.updateAllWidgets(applicationContext)
+                UnifiedWidgetProvider.updateAllWidgets(applicationContext)
+                setResult(
+                    RESULT_OK,
+                    Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                )
+            }
             val newChecklistIntent = Intent(this, MainActivity::class.java).apply {
                 action = "com.saadhjawwadh.notebook.NEW_CHECKLIST_NOTE"
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -295,6 +325,17 @@ class TodoListPickerActivity : Activity() {
         }
 
         listView.adapter = adapter
+        val maxListHeight = (resources.displayMetrics.heightPixels * 0.52f).toInt()
+        val estimatedItemHeight = (64f * resources.displayMetrics.density).toInt()
+        if (itemsList.size * estimatedItemHeight > maxListHeight) {
+            listView.layoutParams = listView.layoutParams.apply {
+                height = maxListHeight
+            }
+        } else {
+            listView.layoutParams = listView.layoutParams.apply {
+                height = ViewGroup.LayoutParams.WRAP_CONTENT
+            }
+        }
         listView.setOnItemClickListener { clickedView, _, position, _ ->
             clickedView?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             val selected = itemsList[position]

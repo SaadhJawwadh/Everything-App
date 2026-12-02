@@ -12,6 +12,8 @@ class SplitParticipantModel {
   final bool hasPaid;
   final DateTime? paidAt;
   final int? settlementTransactionId;
+  final String? settlementTransactionUuid;
+  final DateTime? updatedAt;
 
   const SplitParticipantModel({
     required this.id,
@@ -21,6 +23,8 @@ class SplitParticipantModel {
     this.hasPaid = false,
     this.paidAt,
     this.settlementTransactionId,
+    this.settlementTransactionUuid,
+    this.updatedAt,
   });
 
   SplitParticipantModel copyWith({
@@ -31,6 +35,8 @@ class SplitParticipantModel {
     bool? hasPaid,
     DateTime? paidAt,
     int? settlementTransactionId,
+    String? settlementTransactionUuid,
+    DateTime? updatedAt,
     bool clearSettlementTxId = false,
   }) {
     return SplitParticipantModel(
@@ -43,6 +49,10 @@ class SplitParticipantModel {
       settlementTransactionId: clearSettlementTxId
           ? null
           : (settlementTransactionId ?? this.settlementTransactionId),
+      settlementTransactionUuid: clearSettlementTxId
+          ? null
+          : (settlementTransactionUuid ?? this.settlementTransactionUuid),
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -55,6 +65,8 @@ class SplitParticipantModel {
       'hasPaid': hasPaid ? 1 : 0,
       'paidAt': paidAt?.toIso8601String(),
       'settlementTransactionId': settlementTransactionId,
+      if (settlementTransactionUuid != null) 'settlementTransactionUuid': settlementTransactionUuid,
+      if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
     };
   }
 
@@ -67,6 +79,8 @@ class SplitParticipantModel {
       hasPaid: (map['hasPaid'] as int? ?? 0) == 1,
       paidAt: map['paidAt'] != null ? DateTime.tryParse(map['paidAt'] as String) : null,
       settlementTransactionId: map['settlementTransactionId'] as int?,
+      settlementTransactionUuid: map['settlementTransactionUuid'] as String?,
+      updatedAt: map['updatedAt'] != null ? DateTime.tryParse(map['updatedAt'] as String) : null,
     );
   }
 }
@@ -74,6 +88,7 @@ class SplitParticipantModel {
 class SplitBillModel {
   final String id;
   final int? transactionId;
+  final String? transactionUuid;
   final String title;
   final double totalAmount;
   final String payerName;
@@ -85,11 +100,13 @@ class SplitBillModel {
   final String? receiptImagePath;
   final SplitStatus status;
   final DateTime? deletedAt;
+  final DateTime? updatedAt;
   final List<SplitParticipantModel> participants;
 
   const SplitBillModel({
     required this.id,
     this.transactionId,
+    this.transactionUuid,
     required this.title,
     required this.totalAmount,
     this.payerName = 'You',
@@ -101,6 +118,7 @@ class SplitBillModel {
     this.receiptImagePath,
     this.status = SplitStatus.unsettled,
     this.deletedAt,
+    this.updatedAt,
     this.participants = const [],
   });
 
@@ -187,6 +205,7 @@ class SplitBillModel {
   SplitBillModel copyWith({
     String? id,
     int? transactionId,
+    String? transactionUuid,
     String? title,
     double? totalAmount,
     String? payerName,
@@ -198,11 +217,13 @@ class SplitBillModel {
     String? receiptImagePath,
     SplitStatus? status,
     DateTime? deletedAt,
+    DateTime? updatedAt,
     List<SplitParticipantModel>? participants,
   }) {
     return SplitBillModel(
       id: id ?? this.id,
       transactionId: transactionId ?? this.transactionId,
+      transactionUuid: transactionUuid ?? this.transactionUuid,
       title: title ?? this.title,
       totalAmount: totalAmount ?? this.totalAmount,
       payerName: payerName ?? this.payerName,
@@ -214,6 +235,7 @@ class SplitBillModel {
       receiptImagePath: receiptImagePath ?? this.receiptImagePath,
       status: status ?? this.status,
       deletedAt: deletedAt ?? this.deletedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       participants: participants ?? this.participants,
     );
   }
@@ -222,6 +244,7 @@ class SplitBillModel {
     return {
       'id': id,
       'transactionId': transactionId,
+      if (transactionUuid != null) 'transactionUuid': transactionUuid,
       'title': title,
       'totalAmount': totalAmount,
       'payerName': payerName,
@@ -233,6 +256,7 @@ class SplitBillModel {
       'receiptImagePath': receiptImagePath,
       'status': status.name,
       'deletedAt': deletedAt?.toIso8601String(),
+      if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
     };
   }
 
@@ -240,6 +264,7 @@ class SplitBillModel {
     return SplitBillModel(
       id: map['id'] as String,
       transactionId: map['transactionId'] as int?,
+      transactionUuid: map['transactionUuid'] as String?,
       title: map['title'] as String,
       totalAmount: (map['totalAmount'] as num).toDouble(),
       payerName: map['payerName'] as String? ?? 'You',
@@ -251,6 +276,7 @@ class SplitBillModel {
       receiptImagePath: map['receiptImagePath'] as String?,
       status: _parseStatus(map['status'] as String?),
       deletedAt: map['deletedAt'] != null ? DateTime.tryParse(map['deletedAt'] as String) : null,
+      updatedAt: map['updatedAt'] != null ? DateTime.tryParse(map['updatedAt'] as String) : null,
       participants: participants,
     );
   }

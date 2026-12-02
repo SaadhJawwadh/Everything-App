@@ -388,5 +388,14 @@
   "lockAppNow": "Lock App Now",
   "hideWidgetDataWhenLocked": "Hide Widget Content When Locked",
   "hideWidgetDataWhenLockedSubtitle": "Mask financial balances with •••• and hide tasks on home screen widgets when locked",
-  "financesDisabledShortcutHint": "Enable Financial Manager in Settings to use this shortcut"
+  "financesDisabledShortcutHint": "Enable Financial Manager in Settings to use this shortcut",
+  "pinToHomeScreen": "Pin to Home Screen",
+  "pinToHomeScreenSubtitle": "Add adaptive home screen widgets directly to your launcher with 1-tap pinning.",
+  "pinWidgetTasksTitle": "Tasks & Notes",
+  "pinWidgetTasksDesc": "Interactive checklist with 1-tap completion, list picker, and quick task capture.",
+  "pinWidgetFinancesTitle": "Finances",
+  "pinWidgetFinancesDesc": "Daily and monthly cash flow, dual account balances, and spending pace sparkline.",
+  "pinAction": "Pin",
+  "pinWidgetSent": "Pin request sent to your launcher",
+  "pinWidgetUnsupported": "Launcher pinning not supported. Add from your home screen widget menu."
 }

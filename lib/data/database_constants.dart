@@ -12,6 +12,7 @@ class TableNames {
   static const String splitContacts = 'split_contacts';
   static const String deletedPeriodLogs = 'deleted_period_logs';
   static const String savingsGoals = 'savings_goals';
+  static const String deletedTransactionUuids = 'deleted_transaction_uuids';
 }
 
 class SavingsGoalFields {
@@ -30,11 +31,13 @@ class SavingsGoalFields {
   static const String createdAt = 'createdAt';
   static const String completedAt = 'completedAt';
   static const String deletedAt = 'deletedAt';
+  static const String updatedAt = 'updatedAt';
 }
 
 class SplitBillFields {
   static const String id = 'id';
   static const String transactionId = 'transactionId';
+  static const String transactionUuid = 'transactionUuid';
   static const String title = 'title';
   static const String totalAmount = 'totalAmount';
   static const String payerName = 'payerName';
@@ -46,6 +49,7 @@ class SplitBillFields {
   static const String receiptImagePath = 'receiptImagePath';
   static const String status = 'status';
   static const String deletedAt = 'deletedAt';
+  static const String updatedAt = 'updatedAt';
 }
 
 class SplitParticipantFields {
@@ -56,6 +60,8 @@ class SplitParticipantFields {
   static const String hasPaid = 'hasPaid';
   static const String paidAt = 'paidAt';
   static const String settlementTransactionId = 'settlementTransactionId';
+  static const String settlementTransactionUuid = 'settlementTransactionUuid';
+  static const String updatedAt = 'updatedAt';
 }
 
 class SplitContactFields {
@@ -94,6 +100,7 @@ class RecurringRuleFields {
   static const String nextDue = 'nextDue';
   static const String account = 'account'; // daily | savings
   static const String anchorDay = 'anchorDay';
+  static const String updatedAt = 'updatedAt';
 }
 
 class TagFields {

@@ -94,6 +94,8 @@ class _SavingsGoalDepositSheetState extends State<SavingsGoalDepositSheet> {
     final note = _noteController.text.trim().isEmpty ? null : _noteController.text.trim();
 
     final settings = Provider.of<SettingsProvider?>(context, listen: false);
+    final enableVault = settings?.enableSavingsVault ?? true;
+    final shouldRecordTransfer = _recordInLedger && enableVault;
     final showDelight = settings?.showMilestoneDelight ?? true;
     final willComplete = _action == _PocketAction.deposit &&
         goal.targetAmount > 0 &&
@@ -107,7 +109,7 @@ class _SavingsGoalDepositSheetState extends State<SavingsGoalDepositSheet> {
         amount: amount,
         fromAccount: fromAcc,
         toAccount: goal.account,
-        recordLedgerTransaction: _recordInLedger,
+        recordLedgerTransaction: shouldRecordTransfer,
         note: note,
       );
     } else if (_action == _PocketAction.withdraw) {
@@ -117,7 +119,7 @@ class _SavingsGoalDepositSheetState extends State<SavingsGoalDepositSheet> {
         amount: amount,
         fromAccount: goal.account,
         toAccount: toAcc,
-        recordLedgerTransaction: _recordInLedger,
+        recordLedgerTransaction: shouldRecordTransfer,
         note: note,
       );
     } else {
@@ -374,28 +376,40 @@ class _SavingsGoalDepositSheetState extends State<SavingsGoalDepositSheet> {
           const SizedBox(height: AppLayout.spaceS),
 
           // Authentic Ledger Integration Checkbox
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _recordInLedger,
-            onChanged: (v) => setState(() => _recordInLedger = v ?? true),
-            title: Text(
-              _action == _PocketAction.deposit
-                  ? 'Record transfer in Ledger'
-                  : _action == _PocketAction.withdraw
-                      ? 'Record return transfer in Ledger'
-                      : 'Record expenditure in Ledger',
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-            ),
-            subtitle: Text(
-              _action == _PocketAction.deposit
-                  ? 'Creates authentic transfer from Daily Operating to Savings Vault'
-                  : _action == _PocketAction.withdraw
-                      ? 'Transfers funds back to Daily Operating account'
-                      : 'Logs $currency ${goal.currentAmount.toStringAsFixed(2)} expense in ${goal.account == AccountType.savings ? 'Savings Vault' : 'Daily Operating'}',
-              style: TextStyle(fontSize: 11, color: colorScheme.onSurfaceVariant),
-            ),
-            controlAffinity: ListTileControlAffinity.leading,
-            dense: true,
+          Builder(
+            builder: (context) {
+              final enableVault = Provider.of<SettingsProvider?>(context)?.enableSavingsVault ?? true;
+              final isTransferAction =
+                  _action == _PocketAction.deposit || _action == _PocketAction.withdraw;
+              final effectiveValue = isTransferAction && !enableVault ? false : _recordInLedger;
+              return CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: effectiveValue,
+                onChanged: (isTransferAction && !enableVault)
+                    ? null
+                    : (v) => setState(() => _recordInLedger = v ?? true),
+                title: Text(
+                  _action == _PocketAction.deposit
+                      ? 'Record transfer in Ledger'
+                      : _action == _PocketAction.withdraw
+                          ? 'Record return transfer in Ledger'
+                          : 'Record expenditure in Ledger',
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                ),
+                subtitle: Text(
+                  isTransferAction && !enableVault
+                      ? 'Single-account mode: tracks pocket goal without cross-account transfers'
+                      : (_action == _PocketAction.deposit
+                          ? 'Creates authentic transfer from Daily to Savings'
+                          : _action == _PocketAction.withdraw
+                              ? 'Transfers funds back to Daily account'
+                              : 'Logs $currency ${goal.currentAmount.toStringAsFixed(2)} expense in ${goal.account == AccountType.savings ? 'Savings' : 'Daily'}'),
+                  style: TextStyle(fontSize: 11, color: colorScheme.onSurfaceVariant),
+                ),
+                controlAffinity: ListTileControlAffinity.leading,
+                dense: true,
+              );
+            },
           ),
           const SizedBox(height: AppLayout.spaceL),
 

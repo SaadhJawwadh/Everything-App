@@ -35,15 +35,15 @@ class AppSnackBar {
     switch (type) {
       case SnackBarType.success:
         effectiveIcon = icon ?? Icons.check_circle_rounded;
-        effectiveIconColor = iconColor ?? colorScheme.primary;
+        effectiveIconColor = iconColor ?? colorScheme.inversePrimary;
         break;
       case SnackBarType.error:
         effectiveIcon = icon ?? Icons.error_outline_rounded;
-        effectiveIconColor = iconColor ?? colorScheme.error;
+        effectiveIconColor = iconColor ?? colorScheme.errorContainer;
         break;
       case SnackBarType.warning:
         effectiveIcon = icon ?? Icons.warning_amber_rounded;
-        effectiveIconColor = iconColor ?? colorScheme.tertiary;
+        effectiveIconColor = iconColor ?? colorScheme.tertiaryContainer;
         break;
       case SnackBarType.info:
         effectiveIcon = icon ?? Icons.info_outline_rounded;

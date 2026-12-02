@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:provider/provider.dart';
+import '../../core/theme/app_layout.dart';
 import '../../screens/app_lock_screen.dart';
 import '../../features/finances/data/transaction_repository.dart';
 import '../../features/health/data/period_repository.dart';
@@ -97,9 +98,11 @@ class HighlightedText extends StatelessWidget {
       );
     }
 
-    final before = text.substring(0, index);
-    final match = text.substring(index, index + q.length);
-    final after = text.substring(index + q.length);
+    final safeStart = index.clamp(0, text.length);
+    final safeEnd = (index + q.length).clamp(safeStart, text.length);
+    final before = text.substring(0, safeStart);
+    final match = text.substring(safeStart, safeEnd);
+    final after = text.substring(safeEnd);
 
     return Text.rich(
       TextSpan(
@@ -154,6 +157,7 @@ class _UniversalSearchOverlayState extends State<UniversalSearchOverlay> {
   void didUpdateWidget(covariant UniversalSearchOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.query != widget.query) {
+      _selectedScope = 'All';
       _updateSearchFuture();
     }
   }
@@ -237,6 +241,13 @@ class _UniversalSearchOverlayState extends State<UniversalSearchOverlay> {
         ModuleLockGate.isModuleCurrentlyLocked(settings, 'health');
 
     void openFinancesFeature(VoidCallback action) {
+      if (!settings.showFinancialManager) {
+        AppRouter.push(
+          context,
+          const SettingsScreen(initialQuery: 'Financial Manager'),
+        );
+        return;
+      }
       if (isFinancesLocked) {
         appTabNavigationRequest.value = 'finances';
         return;
@@ -504,45 +515,47 @@ class _UniversalSearchOverlayState extends State<UniversalSearchOverlay> {
       ),
 
       // Features
-      SettingsSearchResult(
-        title: 'Period Tracker',
-        subtitle: 'Optional cycle tracking and symptom logs',
-        section: 'Features',
-        icon: Icons.water_drop_outlined,
-        keywords: [
-          'period',
-          'tracker',
-          'cycle',
-          'health',
-          'symptoms',
-          'ovulation',
-          'menstrual',
-          'lunar',
-        ],
-        onTap: () {
-          if (isHealthLocked) {
-            appTabNavigationRequest.value = 'health';
-            return;
-          }
-          AppRouter.push(context, const PeriodTrackerScreen());
-        },
-      ),
-      SettingsSearchResult(
-        title: 'Gemini Nano AI',
-        subtitle: 'Offline note summaries, tag suggestions & smart SMS parsing',
-        section: 'Features',
-        icon: Icons.auto_awesome_outlined,
-        keywords: [
-          'ai',
-          'gemini',
-          'nano',
-          'summaries',
-          'tag suggestions',
-          'smart sms',
-          'on device ai',
-        ],
-        onTap: () => AppRouter.push(context, const SettingsScreen(initialQuery: 'Gemini')),
-      ),
+      if (settings.isPeriodTrackerEnabled)
+        SettingsSearchResult(
+          title: 'Period Tracker',
+          subtitle: 'Optional cycle tracking and symptom logs',
+          section: 'Features',
+          icon: Icons.water_drop_outlined,
+          keywords: [
+            'period',
+            'tracker',
+            'cycle',
+            'health',
+            'symptoms',
+            'ovulation',
+            'menstrual',
+            'lunar',
+          ],
+          onTap: () {
+            if (isHealthLocked) {
+              appTabNavigationRequest.value = 'health';
+              return;
+            }
+            AppRouter.push(context, const PeriodTrackerScreen());
+          },
+        ),
+      if (settings.isDeviceAiSupported)
+        SettingsSearchResult(
+          title: 'Gemini Nano AI',
+          subtitle: 'Offline note summaries, tag suggestions & smart SMS parsing',
+          section: 'Features',
+          icon: Icons.auto_awesome_outlined,
+          keywords: [
+            'ai',
+            'gemini',
+            'nano',
+            'summaries',
+            'tag suggestions',
+            'smart sms',
+            'on device ai',
+          ],
+          onTap: () => AppRouter.push(context, const SettingsScreen(initialQuery: 'Gemini')),
+        ),
       SettingsSearchResult(
         title: 'Manage Tags',
         subtitle: 'View, edit, and organize all note tags',
@@ -666,14 +679,14 @@ class _UniversalSearchOverlayState extends State<UniversalSearchOverlay> {
       ),
       SettingsSearchResult(
         title: 'Keyboard Shortcuts',
-        subtitle: 'View hardware keyboard shortcuts for Google Books, tablets, and desktops (Ctrl + /)',
+        subtitle: 'View hardware keyboard shortcuts for Chromebooks, tablets, and desktops (Ctrl + /)',
         section: 'Shortcuts',
         icon: Icons.keyboard_alt_outlined,
         keywords: [
           'keyboard',
           'shortcuts',
           'hotkeys',
-          'google book',
+          'chromebook',
           'laptop',
           'tablet',
           'ctrl',
@@ -880,6 +893,7 @@ class _UniversalSearchOverlayState extends State<UniversalSearchOverlay> {
                 ),
                 const SizedBox(height: 12),
               ],
+              const SizedBox(height: AppLayout.fabBottomPadding),
             ],
           ),
         );
@@ -1128,7 +1142,9 @@ class _UniversalSearchOverlayState extends State<UniversalSearchOverlay> {
           child: Icon(Icons.water_drop_outlined, color: healthColor, size: 18),
         ),
         title: HighlightedText(
-          text: "Period Log: ${log.intensity}",
+          text: context.select<SettingsProvider, bool>((s) => s.isDiscreetHealthMode)
+              ? "Wellness Log: ${log.intensity}"
+              : "Period Log: ${log.intensity}",
           query: widget.query,
           style: titleStyle,
           highlightStyle: titleStyle.copyWith(color: primaryColor),

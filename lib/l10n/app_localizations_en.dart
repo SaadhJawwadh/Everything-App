@@ -1022,4 +1022,35 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get financesDisabledShortcutHint =>
       'Enable Financial Manager in Settings to use this shortcut';
+
+  @override
+  String get pinToHomeScreen => 'Pin to Home Screen';
+
+  @override
+  String get pinToHomeScreenSubtitle =>
+      'Add adaptive home screen widgets directly to your launcher with 1-tap pinning.';
+
+  @override
+  String get pinWidgetTasksTitle => 'Tasks & Notes';
+
+  @override
+  String get pinWidgetTasksDesc =>
+      'Interactive checklist with 1-tap completion, list picker, and quick task capture.';
+
+  @override
+  String get pinWidgetFinancesTitle => 'Finances';
+
+  @override
+  String get pinWidgetFinancesDesc =>
+      'Daily and monthly cash flow, dual account balances, and spending pace sparkline.';
+
+  @override
+  String get pinAction => 'Pin';
+
+  @override
+  String get pinWidgetSent => 'Pin request sent to your launcher';
+
+  @override
+  String get pinWidgetUnsupported =>
+      'Launcher pinning not supported. Add from your home screen widget menu.';
 }

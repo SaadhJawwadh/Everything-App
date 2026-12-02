@@ -41,18 +41,20 @@ class SavingsGoalRepository {
 
   Future<void> createGoal(SavingsGoalModel goal) async {
     final db = await _dbHelper.database;
+    final now = DateTime.now();
     await db.insert(
       TableNames.savingsGoals,
-      goal.toMap(),
+      goal.copyWith(updatedAt: goal.updatedAt ?? now).toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
 
   Future<void> updateGoal(SavingsGoalModel goal) async {
     final db = await _dbHelper.database;
+    final now = DateTime.now();
     await db.update(
       TableNames.savingsGoals,
-      goal.toMap(),
+      goal.copyWith(updatedAt: now).toMap(),
       where: '${SavingsGoalFields.id} = ?',
       whereArgs: [goal.id],
     );
@@ -63,7 +65,10 @@ class SavingsGoalRepository {
     final now = DateTime.now().toIso8601String();
     await db.update(
       TableNames.savingsGoals,
-      {SavingsGoalFields.deletedAt: now},
+      {
+        SavingsGoalFields.deletedAt: now,
+        SavingsGoalFields.updatedAt: now,
+      },
       where: '${SavingsGoalFields.id} = ?',
       whereArgs: [id],
     );
@@ -94,6 +99,7 @@ class SavingsGoalRepository {
       isCompleted: isCompleted,
       completedAt: isCompleted ? (goal.completedAt ?? now) : null,
       clearCompletedAt: !isCompleted,
+      updatedAt: now,
     );
 
     await db.transaction((txn) async {
@@ -167,6 +173,7 @@ class SavingsGoalRepository {
       isCompleted: isCompleted,
       completedAt: isCompleted ? goal.completedAt : null,
       clearCompletedAt: !isCompleted,
+      updatedAt: now,
     );
 
     await db.transaction((txn) async {
@@ -212,7 +219,8 @@ class SavingsGoalRepository {
     return updatedGoal;
   }
 
-  /// Liquidates a completed goal by recording an expense against the Savings Vault account
+  /// Liquidates a funded goal by deducting the spent amount from `currentAmount`
+  /// and optionally recording an expense against the goal's account.
   Future<void> liquidateGoal({
     required String goalId,
     required double amount,
@@ -220,14 +228,19 @@ class SavingsGoalRepository {
     required String merchantTitle,
     bool recordLedgerTransaction = true,
   }) async {
+    if (amount <= 0) return;
     final db = await _dbHelper.database;
     final goal = await getGoalById(goalId);
-    if (goal == null) return;
+    if (goal == null || goal.currentAmount <= 0) return;
 
+    final spendAmount = amount > goal.currentAmount ? goal.currentAmount : amount;
+    final remaining = (goal.currentAmount - spendAmount).clamp(0.0, double.infinity);
     final now = DateTime.now();
     final updatedGoal = goal.copyWith(
+      currentAmount: remaining,
       isCompleted: true,
-      completedAt: now,
+      completedAt: goal.completedAt ?? now,
+      updatedAt: now,
     );
 
     await db.transaction((txn) async {
@@ -239,9 +252,10 @@ class SavingsGoalRepository {
       );
 
       if (recordLedgerTransaction) {
+        final cleanNote = merchantTitle.trim();
         final expenseTx = TransactionModel(
-          amount: amount,
-          description: merchantTitle.isNotEmpty ? merchantTitle : 'Spent Goal: ${goal.title}',
+          amount: spendAmount,
+          description: cleanNote.isNotEmpty ? cleanNote : 'Spent Goal: ${goal.title}',
           date: now,
           isExpense: true,
           category: category,

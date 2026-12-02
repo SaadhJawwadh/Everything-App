@@ -13,6 +13,7 @@ class RecurringRuleRepository {
 
   final DatabaseHelper _dbHelper = DatabaseHelper.instance;
   Database? _ensuredDb;
+  Future<int>? _inFlightMaterialize;
 
   Future<Database> get _db async {
     final db = await _dbHelper.database;
@@ -46,6 +47,11 @@ class RecurringRuleRepository {
     'with',
     'auto',
     'recurring',
+    'the',
+    'for',
+    'and',
+    'fee',
+    'pay',
   };
 
   Future<RecurringRule> createRule(RecurringRule rule) async {
@@ -60,6 +66,7 @@ class RecurringRuleRepository {
       }
     }
 
+    final now = DateTime.now();
     if (existing != null) {
       final updated = existing.copyWith(
         amount: rule.amount,
@@ -68,6 +75,7 @@ class RecurringRuleRepository {
         nextDue: rule.nextDue,
         account: rule.account,
         anchorDay: rule.anchorDay,
+        updatedAt: now,
       );
       await db.update(
         TableNames.recurringRules,
@@ -77,22 +85,24 @@ class RecurringRuleRepository {
       );
       return updated;
     } else {
+      final withTimestamp = rule.copyWith(updatedAt: rule.updatedAt ?? now);
       await db.insert(
         TableNames.recurringRules,
-        rule.toJson(),
+        withTimestamp.toJson(),
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
-      return rule;
+      return withTimestamp;
     }
   }
 
   Future<void> updateRule(RecurringRule rule) async {
     final db = await _db;
+    final withTimestamp = rule.copyWith(updatedAt: DateTime.now());
     await db.update(
       TableNames.recurringRules,
-      rule.toJson(),
+      withTimestamp.toJson(),
       where: '${RecurringRuleFields.id} = ?',
-      whereArgs: [rule.id],
+      whereArgs: [withTimestamp.id],
     );
   }
 
@@ -136,17 +146,22 @@ class RecurringRuleRepository {
 
       final ruleWords = ruleDescLower
           .split(RegExp(r'[^a-z0-9]+'))
-          .where((w) => w.length > 3 && !_matchingStopwords.contains(w))
+          .where((w) => w.length >= 3 && !_matchingStopwords.contains(w))
           .toSet();
       final descWords = descLower
           .split(RegExp(r'[^a-z0-9]+'))
-          .where((w) => w.length > 3 && !_matchingStopwords.contains(w))
+          .where((w) => w.length >= 3 && !_matchingStopwords.contains(w))
           .toSet();
-      final isWordMatch = ruleWords.isNotEmpty &&
-          descWords.any((w) => ruleWords.contains(w));
+      final allTokensPresent = ruleWords.isNotEmpty && descWords.containsAll(ruleWords);
+      final singleWordOverlap = ruleWords.isNotEmpty && descWords.any((w) => ruleWords.contains(w));
 
-      if ((isSubstring || isWordMatch) &&
-          (ruleCatLower == catLower || isAmountClose)) {
+      if (isSubstring && (ruleCatLower == catLower || isAmountClose)) {
+        return rule;
+      }
+      if (allTokensPresent && (ruleCatLower == catLower || isAmountClose)) {
+        return rule;
+      }
+      if (singleWordOverlap && ruleCatLower == catLower && isAmountClose) {
         return rule;
       }
     }
@@ -173,7 +188,19 @@ class RecurringRuleRepository {
   /// Inserts a real transaction for every period that has elapsed on every
   /// rule, then advances the rule's next-due date. Returns how many
   /// transactions were created. Safe to call on every dashboard refresh.
-  Future<int> materializeDueRules({bool force = false}) async {
+  Future<int> materializeDueRules({bool force = false}) {
+    final existing = _inFlightMaterialize;
+    if (existing != null) return existing;
+    final future = _materializeDueRulesInternal(force: force);
+    _inFlightMaterialize = future;
+    return future.whenComplete(() {
+      if (identical(_inFlightMaterialize, future)) {
+        _inFlightMaterialize = null;
+      }
+    });
+  }
+
+  Future<int> _materializeDueRulesInternal({bool force = false}) async {
     if (!force) {
       try {
         final prefs = await SharedPreferences.getInstance();
@@ -234,6 +261,7 @@ class RecurringRuleRepository {
           {
             RecurringRuleFields.nextDue: rule.nextDue.toIso8601String(),
             RecurringRuleFields.anchorDay: rule.anchorDay,
+            RecurringRuleFields.updatedAt: now.toIso8601String(),
           },
           where: '${RecurringRuleFields.id} = ?',
           whereArgs: [rule.id],

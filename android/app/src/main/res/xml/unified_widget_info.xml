@@ -8,7 +8,7 @@
     android:minResizeHeight="110dp"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/unified_widget_layout"
-    android:previewImage="@mipmap/ic_launcher"
+    android:previewImage="@drawable/preview_finance_fallback"
     android:previewLayout="@layout/unified_widget_layout"
     android:description="@string/unified_widget_description"
     android:resizeMode="horizontal|vertical"

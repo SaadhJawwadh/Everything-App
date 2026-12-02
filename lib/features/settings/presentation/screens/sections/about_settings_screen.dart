@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:in_app_review/in_app_review.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../../../../core/services/app_haptics.dart';
 import '../../../../../core/theme/app_layout.dart';
@@ -49,15 +51,23 @@ class AboutSettingsScreen extends StatelessWidget {
                       iconColor: Colors.amber.shade700,
                       iconBackgroundColor: Colors.amber.withValues(alpha: 0.2),
                       title: 'Rate & Feedback',
-                      subtitle: 'Love the app? Rate us on the Play Store',
+                      subtitle: defaultTargetPlatform == TargetPlatform.iOS
+                          ? 'Love the app? Rate us on the App Store'
+                          : 'Love the app? Rate us on the Play Store',
                       trailing: Icon(
                         Icons.open_in_new_rounded,
                         size: 18,
                         color: colorScheme.onSurfaceVariant,
                       ),
-                      onTap: () => SettingsDialogs.launchExternalUrl(
-                        'https://play.google.com/store/apps/details?id=com.saadhjawwadh.notebook',
-                      ),
+                      onTap: () {
+                        if (defaultTargetPlatform == TargetPlatform.iOS) {
+                          InAppReview.instance.requestReview();
+                        } else {
+                          SettingsDialogs.launchExternalUrl(
+                            'https://play.google.com/store/apps/details?id=com.saadhjawwadh.notebook',
+                          );
+                        }
+                      },
                     ),
                     SettingsTile(
                       icon: Icons.history_rounded,

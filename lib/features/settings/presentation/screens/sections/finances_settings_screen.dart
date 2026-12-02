@@ -1,13 +1,18 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../../core/theme/app_layout.dart';
 import '../../../../../core/theme/app_theme.dart';
+import '../../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../../core/ui/expressive_sliver_app_bar.dart';
+import '../../../../../core/ui/module_lock_gate.dart';
 import '../../../../../core/routes/app_router.dart';
+import '../../../../../services/sms_service.dart';
 import '../../../../../widgets/settings_widgets.dart';
 import '../../../../finances/presentation/screens/category_management_screen.dart';
 import '../../../../finances/presentation/screens/sms_rules_screen.dart';
 import '../../../../finances/presentation/widgets/recurring_rules_sheet.dart';
+import '../../../../finances/providers/financial_manager_provider.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../providers/settings_provider.dart';
 import '../settings_dialogs.dart';
@@ -82,30 +87,49 @@ class FinancesSettingsScreen extends StatelessWidget {
                             showArrow: true,
                             onTap: () => SettingsDialogs.showCurrencyPicker(context, settings),
                           ),
-                          SettingsSwitchTile(
-                            icon: Icons.sms_outlined,
-                            iconColor: colorScheme.secondary,
-                            title: l10n?.smsBankImport ?? 'SMS Bank Import',
-                            subtitle: l10n?.smsBankImportSubtitle ?? 'Automatically import and parse transactions from bank SMS',
-                            value: settings.enableSmsImport,
-                            onChanged: settings.setEnableSmsImport,
-                          ),
-                          AnimatedSize(
-                            duration: AppLayout.shouldReduceMotion(context)
-                                ? Duration.zero
-                                : AppLayout.animShort,
-                            curve: AppLayout.curveStrongEaseOut,
-                            child: settings.enableSmsImport
-                                ? SettingsTile(
-                                    icon: Icons.mark_chat_unread_outlined,
-                                    iconColor: colorScheme.secondary,
-                                    title: l10n?.smsAutomationRules ?? 'SMS & Bank Automation Rules',
-                                    subtitle: l10n?.smsAutomationRulesSubtitle ?? 'Auto-sync, import rules, sender blocklist & parser testing',
-                                    showArrow: true,
-                                    onTap: () => AppRouter.push(context, const SmsRulesScreen()),
-                                  )
-                                : const SizedBox.shrink(),
-                          ),
+                          if (SmsService.isSupported) ...[
+                            SettingsSwitchTile(
+                              icon: Icons.sms_outlined,
+                              iconColor: colorScheme.secondary,
+                              title: l10n?.smsBankImport ?? 'SMS Bank Import',
+                              subtitle: l10n?.smsBankImportSubtitle ?? 'Automatically import and parse transactions from bank SMS',
+                              value: settings.enableSmsImport,
+                              onChanged: settings.setEnableSmsImport,
+                            ),
+                            AnimatedSize(
+                              duration: AppLayout.shouldReduceMotion(context)
+                                  ? Duration.zero
+                                  : AppLayout.animShort,
+                              curve: AppLayout.curveStrongEaseOut,
+                              child: settings.enableSmsImport
+                                  ? SettingsTile(
+                                      icon: Icons.mark_chat_unread_outlined,
+                                      iconColor: colorScheme.secondary,
+                                      title: l10n?.smsAutomationRules ?? 'SMS & Bank Automation Rules',
+                                      subtitle: l10n?.smsAutomationRulesSubtitle ?? 'Auto-sync, import rules, sender blocklist & parser testing',
+                                      showArrow: true,
+                                      onTap: () => AppRouter.push(
+                                        context,
+                                        ModuleLockGate(
+                                          moduleKey: 'finances',
+                                          moduleTitle: l10n?.navFinances ?? 'Finances',
+                                          isLockedSettingEnabled: settings.lockFinances,
+                                          isActive: true,
+                                          child: const SmsRulesScreen(),
+                                        ),
+                                      ),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                          ] else if (defaultTargetPlatform == TargetPlatform.iOS)
+                            SettingsTile(
+                              icon: Icons.bolt_rounded,
+                              iconColor: colorScheme.secondary,
+                              title: 'Apple Pay & Shortcuts Auto-Log',
+                              subtitle: 'Log Wallet & bank alerts automatically via iOS Shortcuts',
+                              showArrow: true,
+                              onTap: () => _showIosShortcutsGuide(context),
+                            ),
                           SettingsSwitchTile(
                             icon: Icons.donut_large_outlined,
                             iconColor: colorScheme.tertiary,
@@ -120,7 +144,16 @@ class FinancesSettingsScreen extends StatelessWidget {
                             title: l10n?.categoriesAndBudgets ?? 'Categories & Budgets',
                             subtitle: l10n?.categoriesAndBudgetsSubtitle ?? 'Customise keywords, budget allocations & colors',
                             showArrow: true,
-                            onTap: () => AppRouter.push(context, const CategoryManagementScreen()),
+                            onTap: () => AppRouter.push(
+                              context,
+                              ModuleLockGate(
+                                moduleKey: 'finances',
+                                moduleTitle: l10n?.navFinances ?? 'Finances',
+                                isLockedSettingEnabled: settings.lockFinances,
+                                isActive: true,
+                                child: const CategoryManagementScreen(),
+                              ),
+                            ),
                           ),
                           if (settings.isDeviceAiSupported)
                             SettingsSwitchTile(
@@ -159,11 +192,24 @@ class FinancesSettingsScreen extends StatelessWidget {
                                     title: l10n?.manageSubscriptions ?? 'Manage Subscriptions',
                                     subtitle: l10n?.manageSubscriptionsSubtitle ?? 'Manage repeating bills, salaries & automated rules',
                                     showArrow: true,
-                                    onTap: () => RecurringRulesSheet.show(
-                                      context: context,
-                                      currency: settings.currencySymbol,
-                                      onRulesUpdated: () {},
-                                    ),
+                                    onTap: () async {
+                                      final ok = await ModuleLockGate.ensureUnlocked(
+                                        context,
+                                        settings,
+                                        moduleKey: 'finances',
+                                        moduleTitle: l10n?.navFinances ?? 'Finances',
+                                      );
+                                      if (!ok || !context.mounted) return;
+                                      await RecurringRulesSheet.show(
+                                        context: context,
+                                        currency: settings.currencySymbol,
+                                        onRulesUpdated: () {
+                                          if (context.mounted) {
+                                            context.read<FinancialManagerProvider>().loadTransactions();
+                                          }
+                                        },
+                                      );
+                                    },
                                   )
                                 : const SizedBox.shrink(),
                           ),
@@ -282,6 +328,40 @@ class FinancesSettingsScreen extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+
+  static void _showIosShortcutsGuide(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    AppBottomSheet.show(
+      context: context,
+      title: 'Apple Pay & Shortcuts Auto-Log',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Because iOS restricts third-party apps from reading Messages directly, Everything App integrates with Apple Shortcuts for automatic expense capture:',
+            style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+          ),
+          const SizedBox(height: AppLayout.spaceM),
+          const Text('1. Open the Apple Shortcuts app → Automation → +'),
+          const SizedBox(height: 6),
+          const Text('2. Choose Transaction (Apple Pay) or Message (Bank Alert).'),
+          const SizedBox(height: 6),
+          const Text('3. Add "Log Apple Pay Transaction" or "Parse Bank Alert" from Everything App and enable Run Immediately.'),
+          const SizedBox(height: AppLayout.spaceL),
+          FilledButton.icon(
+            onPressed: () {
+              Navigator.of(context).pop();
+              SettingsDialogs.launchExternalUrl('shortcuts://create-automation');
+            },
+            icon: const Icon(Icons.open_in_new_rounded),
+            label: const Text('Open Apple Shortcuts'),
+          ),
+        ],
       ),
     );
   }

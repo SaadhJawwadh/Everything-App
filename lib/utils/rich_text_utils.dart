@@ -146,7 +146,7 @@ class RichTextUtils {
 
       if (!text.contains('\n')) {
         final inlineAttrs = Map<String, dynamic>.from(attrs);
-        inlineAttrs.removeWhere((k, v) => k == 'header' || k == 'list' || k == 'blockquote' || k == 'code-block' || k == 'align');
+        inlineAttrs.removeWhere((k, v) => Attribute.blockKeys.contains(k));
         sanitized.insert(text, inlineAttrs.isEmpty ? null : inlineAttrs);
       } else {
         final lines = text.split('\n');
@@ -154,12 +154,12 @@ class RichTextUtils {
           final line = lines[i];
           if (line.isNotEmpty) {
             final inlineAttrs = Map<String, dynamic>.from(attrs);
-            inlineAttrs.removeWhere((k, v) => k == 'header' || k == 'list' || k == 'blockquote' || k == 'code-block' || k == 'align' || k == 'indent');
+            inlineAttrs.removeWhere((k, v) => Attribute.blockKeys.contains(k));
             sanitized.insert(line, inlineAttrs.isEmpty ? null : inlineAttrs);
           }
           if (i < lines.length - 1) {
             final blockAttrs = Map<String, dynamic>.from(attrs);
-            blockAttrs.removeWhere((k, v) => k != 'header' && k != 'list' && k != 'blockquote' && k != 'code-block' && k != 'align' && k != 'indent');
+            blockAttrs.removeWhere((k, v) => !Attribute.blockKeys.contains(k));
             sanitized.insert('\n', blockAttrs.isEmpty ? null : blockAttrs);
           }
         }
@@ -325,18 +325,29 @@ class RichTextUtils {
 
     for (final raw in rawLines) {
       final trimmed = raw.trim();
-      if (trimmed.startsWith('- [x]') || trimmed.startsWith('* [x]') || trimmed.startsWith('[x]')) {
+      final checkedMatch =
+          RegExp(r'^(?:[-*+]\s+)?\[[xX]\](?:\s+(.*))?$').firstMatch(trimmed);
+      if (checkedMatch != null) {
         mdHasChecklist = true;
         mdHasChecked = true;
-        if (!includeChecked) continue; // Skip completed items
+        if (includeChecked) {
+          final itemText = (checkedMatch.group(1) ?? '').trim();
+          if (itemText.isNotEmpty) processed.add('☑ $itemText');
+        }
+        continue;
       }
-      if (trimmed.startsWith('- [ ]') || trimmed.startsWith('* [ ]') || trimmed.startsWith('[ ]')) {
+      final uncheckedMatch =
+          RegExp(r'^(?:[-*+]\s+)?\[\s?\](?:\s+(.*))?$').firstMatch(trimmed);
+      if (uncheckedMatch != null) {
         mdHasChecklist = true;
-        final itemText = trimmed.substring(5).trim();
+        final itemText = (uncheckedMatch.group(1) ?? '').trim();
         processed.add('☐ $itemText');
         continue;
       }
-      final strippedLine = raw.replaceAll(RegExp(r'[#*_`>\[\]!]'), '').trim();
+      final strippedLine = raw
+          .replaceAll(RegExp(r'^\s{0,3}(?:#{1,6}\s+|>\s+)'), '')
+          .replaceAll(RegExp(r'(\*\*|__|~~|`)'), '')
+          .trim();
       if (strippedLine.isNotEmpty) {
         processed.add(strippedLine);
       }

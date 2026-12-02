@@ -16,7 +16,7 @@ object ShortcutHelper {
                     ShortcutInfoCompat.Builder(appContext, "new_transaction")
                         .setShortLabel(appContext.getString(R.string.shortcut_new_transaction_short))
                         .setLongLabel(appContext.getString(R.string.shortcut_new_transaction_long))
-                        .setIcon(IconCompat.createWithResource(appContext, R.drawable.ic_shortcut_new_transaction))
+                        .setIcon(IconCompat.createWithResource(appContext, R.drawable.ic_shortcut_badge_new_transaction))
                         .setIntent(
                             Intent(appContext, MainActivity::class.java).apply {
                                 action = "com.saadhjawwadh.notebook.ADD_TRANSACTION"
@@ -26,7 +26,7 @@ object ShortcutHelper {
                     ShortcutInfoCompat.Builder(appContext, "scan_receipt")
                         .setShortLabel(appContext.getString(R.string.shortcut_scan_receipt_short))
                         .setLongLabel(appContext.getString(R.string.shortcut_scan_receipt_long))
-                        .setIcon(IconCompat.createWithResource(appContext, R.drawable.ic_shortcut_scan_receipt))
+                        .setIcon(IconCompat.createWithResource(appContext, R.drawable.ic_shortcut_badge_scan_receipt))
                         .setIntent(
                             Intent(appContext, MainActivity::class.java).apply {
                                 action = "com.saadhjawwadh.notebook.SCAN_RECEIPT"
@@ -39,7 +39,7 @@ object ShortcutHelper {
                     ShortcutInfoCompat.Builder(appContext, "search")
                         .setShortLabel(appContext.getString(R.string.shortcut_search_short))
                         .setLongLabel(appContext.getString(R.string.shortcut_search_long))
-                        .setIcon(IconCompat.createWithResource(appContext, R.drawable.ic_shortcut_search))
+                        .setIcon(IconCompat.createWithResource(appContext, R.drawable.ic_shortcut_badge_search))
                         .setIntent(
                             Intent(appContext, MainActivity::class.java).apply {
                                 action = "com.saadhjawwadh.notebook.SEARCH"

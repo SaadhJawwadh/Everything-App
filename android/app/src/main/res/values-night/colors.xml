@@ -16,4 +16,12 @@
     <color name="widget_accent">#EFB8C8</color>
     <color name="widget_income">#4CAF50</color>
     <color name="widget_expense">#F28B82</color>
+
+    <!-- Static Brand Tokens for useDynamicColor == false -->
+    <color name="widget_brand_background">#141218</color>
+    <color name="widget_brand_subcard">#211F26</color>
+    <color name="widget_brand_primary">#D0BCFF</color>
+    <color name="widget_brand_on_primary">#381E72</color>
+    <color name="widget_brand_secondary_container">#4A4458</color>
+    <color name="widget_brand_on_secondary_container">#E8DEF8</color>
 </resources>

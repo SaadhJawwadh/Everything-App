@@ -193,17 +193,23 @@ class _WavySliderTrackShape extends SliderTrackShape with BaseSliderTrackShape {
       ..strokeWidth = 6.0
       ..strokeCap = StrokeCap.round;
 
+    final bool isRtl = textDirection == TextDirection.rtl;
+
     // Draw inactive flat track
-    context.canvas.drawLine(
-      Offset(thumbCenter.dx, trackRect.center.dy),
-      Offset(trackRect.right, trackRect.center.dy),
-      inactivePaint,
-    );
+    final double inactiveStartX = isRtl ? trackRect.left : thumbCenter.dx;
+    final double inactiveEndX = isRtl ? thumbCenter.dx : trackRect.right;
+    if (inactiveEndX > inactiveStartX) {
+      context.canvas.drawLine(
+        Offset(inactiveStartX, trackRect.center.dy),
+        Offset(inactiveEndX, trackRect.center.dy),
+        inactivePaint,
+      );
+    }
 
     // Draw active sinusoidal wavy track
     final Path wavePath = Path();
-    final double startX = trackRect.left;
-    final double endX = thumbCenter.dx;
+    final double startX = isRtl ? thumbCenter.dx : trackRect.left;
+    final double endX = isRtl ? trackRect.right : thumbCenter.dx;
 
     if (endX <= startX) return;
 
@@ -213,7 +219,7 @@ class _WavySliderTrackShape extends SliderTrackShape with BaseSliderTrackShape {
     final double phase = waveAnimation * 2 * math.pi;
 
     for (double x = startX; x <= endX; x += 2.0) {
-      final double relativeX = x - startX;
+      final double relativeX = isRtl ? (endX - x) : (x - startX);
       final double y = trackRect.center.dy +
           amplitude * math.sin((relativeX / wavelength) * 2 * math.pi - phase);
       wavePath.lineTo(x, y);

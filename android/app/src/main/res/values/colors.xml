@@ -14,6 +14,14 @@
     <color name="widget_divider">#E7E0EC</color>
     <color name="widget_border">#E7E0EC</color>
     <color name="widget_accent">#7D5260</color>
-    <color name="widget_income">#1B873F</color>
+    <color name="widget_income">#137333</color>
     <color name="widget_expense">#B3261E</color>
+
+    <!-- Static Brand Tokens for useDynamicColor == false -->
+    <color name="widget_brand_background">#FDFCFF</color>
+    <color name="widget_brand_subcard">#F3F2F8</color>
+    <color name="widget_brand_primary">#6750A4</color>
+    <color name="widget_brand_on_primary">#FFFFFF</color>
+    <color name="widget_brand_secondary_container">#E8DEF8</color>
+    <color name="widget_brand_on_secondary_container">#1D192B</color>
 </resources>

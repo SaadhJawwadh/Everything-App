@@ -71,8 +71,8 @@ class CategoryConstants {
     ],
     transfer: [
       'transfer to own account', 'transfer to own', 'self transfer', 'internal transfer',
-      'to savings', 'from savings', 'transfer to combank', 'credit card payment',
-      'card payment settlement', 'settlement of card', 'transfer to self', 'transfer to saadh'
+      'to savings', 'from savings', 'credit card payment',
+      'card payment settlement', 'settlement of card', 'transfer to self'
     ],
   };
 

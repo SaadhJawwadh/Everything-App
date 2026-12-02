@@ -46,7 +46,7 @@ class HomeTipCard extends StatelessWidget {
         icon: Icons.keyboard_command_key_rounded,
         title: 'Hardware Keyboard Shortcuts',
         description:
-            'Use Ctrl/Cmd + K for Search, Ctrl/Cmd + N for New Note, Ctrl/Cmd + E for New Expense, or Ctrl/Cmd + / for the full shortcut cheat-sheet.',
+            'Use Ctrl/Cmd + F / K for Search, Ctrl/Cmd + N for New Note, Ctrl/Cmd + T / E for New Expense, or Ctrl/Cmd + / for the full shortcut cheat-sheet.',
         actionLabel: 'View Shortcuts',
         onAction: () => KeyboardShortcutsDialog.show(context),
       ),

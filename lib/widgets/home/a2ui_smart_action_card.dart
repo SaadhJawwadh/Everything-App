@@ -142,7 +142,11 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
     setState(() => _isSaving = true);
     AppHaptics.mediumImpact();
 
+    final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final finProvider = Provider.of<FinancialManagerProvider?>(context, listen: false);
+    final noteProvider = Provider.of<NoteProvider?>(context, listen: false);
+    final splitProvider = Provider.of<SplitBillProvider?>(context, listen: false);
 
     try {
       if (type == 'transaction') {
@@ -163,11 +167,10 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
         );
 
         final created = await TransactionRepository.instance.createTransaction(tx);
-        if (mounted) {
-          final finProvider = Provider.of<FinancialManagerProvider>(context, listen: false);
+        if (finProvider != null) {
           unawaited(finProvider.loadTransactions());
-          FinancialManagerScreen.refreshNotifier.value++;
         }
+        FinancialManagerScreen.refreshNotifier.value++;
 
         final currencySymbol = AppConstants.getCurrencyInfo(settings.currency).symbol;
         final formattedAmt = '$currencySymbol ${NumberFormat('#,##0.##').format(amount)}';
@@ -184,6 +187,7 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
                     label: 'Undo',
                     onPressed: () async {
                       await TransactionRepository.instance.deleteTransaction(created.id!);
+                      await finProvider?.loadTransactions();
                       FinancialManagerScreen.refreshNotifier.value++;
                     },
                   )
@@ -193,9 +197,8 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
         widget.onActionExecuted?.call();
       } else if (type == 'todo') {
         final taskText = (action['taskText'] as String?) ?? '';
-        final noteProvider = Provider.of<NoteProvider>(context, listen: false);
         final savedNote = await WidgetHelper.quickAddTask(taskText: taskText);
-        if (mounted) {
+        if (noteProvider != null) {
           unawaited(noteProvider.refreshNotes());
         }
         messenger.clearSnackBars();
@@ -206,8 +209,10 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
                 ? SnackBarAction(
                     label: 'Open',
                     onPressed: () {
-                      if (!mounted) return;
-                      AppRouter.push(context, NoteEditorScreen(note: savedNote));
+                      if (!navigator.mounted) return;
+                      navigator.push(
+                        AppRouter.pageRoute(NoteEditorScreen(note: savedNote)),
+                      );
                     },
                   )
                 : null,
@@ -217,9 +222,8 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
       } else if (type == 'note') {
         final title = (action['title'] as String?) ?? 'Quick Note';
         final content = (action['content'] as String?) ?? '';
-        final noteProvider = Provider.of<NoteProvider>(context, listen: false);
         final now = DateTime.now();
-        final selectedFolder = noteProvider.selectedFolder;
+        final selectedFolder = noteProvider?.selectedFolder;
         final newNote = Note(
           id: const Uuid().v4(),
           title: title,
@@ -233,7 +237,7 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
               : selectedFolder,
         );
         await NoteRepository.instance.createNote(newNote);
-        if (mounted) {
+        if (noteProvider != null) {
           unawaited(noteProvider.refreshNotes());
         }
         messenger.clearSnackBars();
@@ -244,7 +248,7 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
               label: 'Undo',
               onPressed: () async {
                 await NoteRepository.instance.deleteNote(newNote.id);
-                await noteProvider.refreshNotes();
+                await noteProvider?.refreshNotes();
               },
             ),
           ),
@@ -278,11 +282,11 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
             hasPaid: true,
             paidAt: DateTime.now(),
           ),
-          for (int i = 1; i < count; i++)
+          for (int i = 1; i < safeCount; i++)
             SplitParticipantModel(
               id: const Uuid().v4(),
               billId: billId,
-              contactName: count == 2 ? 'Friend' : 'Friend $i',
+              contactName: safeCount == 2 ? 'Friend' : 'Friend $i',
               shareAmount: share,
               hasPaid: false,
             ),
@@ -301,13 +305,13 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
           participants: participants,
         );
 
-        if (mounted) {
-          final splitProvider = Provider.of<SplitBillProvider>(context, listen: false);
-          final finProvider = Provider.of<FinancialManagerProvider>(context, listen: false);
+        if (splitProvider != null) {
           await splitProvider.createBill(bill);
-          unawaited(finProvider.loadTransactions());
-          FinancialManagerScreen.refreshNotifier.value++;
         }
+        if (finProvider != null) {
+          unawaited(finProvider.loadTransactions());
+        }
+        FinancialManagerScreen.refreshNotifier.value++;
 
         final currencySymbol = AppConstants.getCurrencyInfo(settings.currency).symbol;
         final formattedShare = '$currencySymbol ${NumberFormat('#,##0.##').format(share)}';
@@ -318,13 +322,13 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
             action: SnackBarAction(
               label: 'Undo',
               onPressed: () async {
-                if (mounted) {
-                  await Provider.of<SplitBillProvider>(context, listen: false)
-                      .deleteBill(billId);
+                if (splitProvider != null) {
+                  await splitProvider.deleteBill(billId);
                 }
                 if (tx.id != null) {
                   await TransactionRepository.instance.deleteTransaction(tx.id!);
                 }
+                await finProvider?.loadTransactions();
                 FinancialManagerScreen.refreshNotifier.value++;
               },
             ),
@@ -374,7 +378,11 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
             initialDate: DateTime.now(),
           ));
     } else if (type == 'todo') {
-      await QuickAddTodoSheet.show(context, 'ALL_NOTES');
+      await QuickAddTodoSheet.show(
+        context,
+        'ALL_NOTES',
+        initialText: (action['taskText'] as String?) ?? '',
+      );
     } else if (type == 'note') {
       final content = (action['content'] as String?) ?? '';
       final noteProvider = Provider.of<NoteProvider>(context, listen: false);
@@ -436,7 +444,8 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
       final amount = (action['amount'] as num?)?.toDouble() ?? 0.0;
       final title = (action['title'] as String?) ?? 'Group Expense';
       final count = (action['participantCount'] as int?) ?? 2;
-      final share = amount / count;
+      final safeCount = count < 1 ? 1 : count;
+      final share = amount / safeCount;
 
       leadingIcon = Icons.call_split_rounded;
       accentColor = colorScheme.tertiary;

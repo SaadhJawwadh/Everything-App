@@ -238,9 +238,15 @@ class NoteApp extends StatelessWidget {
               return appConfig.currentLocale;
             }
             if (deviceLocale != null) {
-              Intl.defaultLocale = deviceLocale.languageCode;
+              for (final supported in supportedLocales) {
+                if (supported.languageCode == deviceLocale.languageCode) {
+                  Intl.defaultLocale = supported.languageCode;
+                  return supported;
+                }
+              }
             }
-            return deviceLocale;
+            Intl.defaultLocale = 'en';
+            return const Locale('en');
           },
         );
       },

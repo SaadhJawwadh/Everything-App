@@ -9,6 +9,7 @@ import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_dialog.dart';
+import '../../../../utils/app_constants.dart';
 import '../../../../data/database_helper.dart';
 import '../../../../data/transaction_category.dart';
 import 'package:note_taking_app/features/notes/providers/note_provider.dart';
@@ -17,6 +18,9 @@ import '../../../../services/backup_service.dart';
 import '../../../../services/backup_vault_key_service.dart';
 import '../../../finances/providers/financial_manager_provider.dart';
 import '../../../finances/providers/savings_goal_provider.dart';
+import '../../../finances/providers/split_bill_provider.dart';
+import '../../../health/providers/period_tracker_provider.dart';
+import '../../../../core/ui/expressive_shape_morph_indicator.dart';
 import '../../../../utils/widget_helper.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../providers/settings_provider.dart';
@@ -257,23 +261,7 @@ class SettingsDialogs {
 
   static void showCurrencyPicker(BuildContext context, SettingsProvider settings) {
     final l10n = AppLocalizations.of(context);
-    final currencies = [
-      {'code': 'LKR', 'symbol': 'Rs.', 'name': 'Sri Lankan Rupee'},
-      {'code': 'INR', 'symbol': '₹', 'name': 'Indian Rupee'},
-      {'code': 'USD', 'symbol': '\$', 'name': 'US Dollar'},
-      {'code': 'EUR', 'symbol': '€', 'name': 'Euro'},
-      {'code': 'GBP', 'symbol': '£', 'name': 'British Pound'},
-      {'code': 'AED', 'symbol': 'د.إ', 'name': 'UAE Dirham'},
-      {'code': 'SAR', 'symbol': '﷼', 'name': 'Saudi Riyal'},
-      {'code': 'CAD', 'symbol': 'C\$', 'name': 'Canadian Dollar'},
-      {'code': 'AUD', 'symbol': 'A\$', 'name': 'Australian Dollar'},
-      {'code': 'SGD', 'symbol': 'S\$', 'name': 'Singapore Dollar'},
-      {'code': 'MYR', 'symbol': 'RM', 'name': 'Malaysian Ringgit'},
-      {'code': 'JPY', 'symbol': '¥', 'name': 'Japanese Yen'},
-      {'code': 'NZD', 'symbol': 'NZ\$', 'name': 'New Zealand Dollar'},
-      {'code': 'CHF', 'symbol': 'CHF', 'name': 'Swiss Franc'},
-      {'code': 'RUB', 'symbol': '₽', 'name': 'Russian Ruble'},
-    ];
+    const currencies = AppConstants.curatedCurrencies;
 
     AppBottomSheet.show(
       context: context,
@@ -287,9 +275,9 @@ class SettingsDialogs {
           physics: const BouncingScrollPhysics(),
           padding: EdgeInsets.zero,
           children: currencies.map((c) {
-            final isSelected = settings.currency == c['symbol'] ||
-                settings.currency == c['code'] ||
-                settings.currencySymbol == c['symbol'];
+            final isSelected = settings.currency == c.symbol ||
+                settings.currency == c.code ||
+                settings.currencySymbol == c.symbol;
             final colorScheme = Theme.of(context).colorScheme;
 
             return Material(
@@ -300,20 +288,20 @@ class SettingsDialogs {
                       ? colorScheme.primary
                       : colorScheme.surfaceContainerHighest,
                   child: Text(
-                    c['symbol']!,
+                    c.symbol,
                     style: TextStyle(
                       color: isSelected ? colorScheme.onPrimary : colorScheme.onSurface,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
-                title: Text('${c['code']} - ${c['name']}'),
+                title: Text('${c.code} - ${c.name}'),
                 trailing: isSelected
                     ? Icon(Icons.check_circle_rounded, color: colorScheme.primary)
                     : null,
                 onTap: () {
                   AppHaptics.selectionClick();
-                  settings.setCurrency(c['symbol']!);
+                  settings.setCurrency(c.code);
                   Navigator.pop(context);
                 },
               ),
@@ -356,7 +344,7 @@ class SettingsDialogs {
           Navigator.of(ctx).pop();
         },
       ),
-    );
+    ).whenComplete(controller.dispose);
   }
 
   static void showNotificationTextDialog(BuildContext context, SettingsProvider settings) {
@@ -393,7 +381,7 @@ class SettingsDialogs {
           Navigator.of(ctx).pop();
         },
       ),
-    );
+    ).whenComplete(controller.dispose);
   }
 
   static void showTimeoutPicker(BuildContext context, SettingsProvider settings) {
@@ -489,7 +477,7 @@ class SettingsDialogs {
 
         AppHaptics.mediumImpact();
         await settings.setAutoBackupPath(selectedDirectory);
-        settings.updateLastAutoBackupTime(DateTime.now());
+        await settings.setLastAutoBackupTime(DateTime.now().toIso8601String());
 
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -516,6 +504,7 @@ class SettingsDialogs {
   }
 
   static void showDatabaseSnapshotsSheet(BuildContext context) {
+    final snapshotsFuture = DatabaseHelper.instance.getAvailableSnapshots();
     AppBottomSheet.show(
       context: context,
       title: 'Database Snapshots & Local Recovery',
@@ -525,13 +514,13 @@ class SettingsDialogs {
           final colorScheme = theme.colorScheme;
 
           return FutureBuilder<List<DatabaseSnapshotInfo>>(
-            future: DatabaseHelper.instance.getAvailableSnapshots(),
+            future: snapshotsFuture,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Center(
                   child: Padding(
                     padding: EdgeInsets.all(AppLayout.spaceXL),
-                    child: CircularProgressIndicator(),
+                    child: ExpressiveShapeMorphIndicator(size: 36),
                   ),
                 );
               }
@@ -682,6 +671,8 @@ class SettingsDialogs {
                                     final noteProv = Provider.of<NoteProvider>(ctx, listen: false);
                                     final finProv = Provider.of<FinancialManagerProvider>(ctx, listen: false);
                                     final goalsProv = Provider.of<SavingsGoalProvider>(ctx, listen: false);
+                                    final splitProv = Provider.of<SplitBillProvider>(ctx, listen: false);
+                                    final periodProv = Provider.of<PeriodTrackerProvider>(ctx, listen: false);
                                     final navigator = Navigator.of(ctx);
                                     final messenger = ScaffoldMessenger.of(ctx);
 
@@ -691,6 +682,8 @@ class SettingsDialogs {
                                         await noteProv.refreshNotes();
                                         await finProv.refresh();
                                         await goalsProv.loadGoals();
+                                        await splitProv.loadSplitBills();
+                                        await periodProv.loadData();
                                       } catch (_) {}
                                       navigator.pop();
                                       messenger.showSnackBar(
@@ -889,7 +882,10 @@ class SettingsDialogs {
           );
         },
       ),
-    );
+    ).whenComplete(() {
+      acc1Controller.dispose();
+      acc2Controller.dispose();
+    });
   }
 
   static String getThemeLabel(ThemeMode mode) {
@@ -986,6 +982,7 @@ class SettingsDialogs {
   static void showPinWidgetSheet(BuildContext context, [String? initialWidgetType]) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
 
     bool showFinances = true;
     try {
@@ -998,8 +995,9 @@ class SettingsDialogs {
     final widgets = [
       (
         type: 'todo',
-        name: 'Tasks & Notes',
-        desc: 'Interactive checklist with 1-tap completion, list picker, and quick task capture.',
+        name: l10n?.pinWidgetTasksTitle ?? 'Tasks & Notes',
+        desc: l10n?.pinWidgetTasksDesc ??
+            'Interactive checklist with 1-tap completion, list picker, and quick task capture.',
         icon: Icons.checklist_rtl_rounded,
         color: colorScheme.primary,
         gridSize: '4x1 • 2x2 • 4x3',
@@ -1007,8 +1005,9 @@ class SettingsDialogs {
       if (showFinances)
         (
           type: 'finance',
-          name: 'Finances',
-          desc: 'Daily and monthly cash flow, dual account balances, and spending pace sparkline.',
+          name: l10n?.pinWidgetFinancesTitle ?? 'Finances',
+          desc: l10n?.pinWidgetFinancesDesc ??
+              'Daily and monthly cash flow, dual account balances, and spending pace sparkline.',
           icon: Icons.account_balance_wallet_outlined,
           color: colorScheme.secondary,
           gridSize: '4x1 • 2x2 • 4x2',
@@ -1017,14 +1016,15 @@ class SettingsDialogs {
 
     AppBottomSheet.show(
       context: context,
-      title: 'Pin to Home Screen',
+      title: l10n?.pinToHomeScreen ?? 'Pin to Home Screen',
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Add adaptive home screen widgets directly to your launcher with 1-tap pinning.',
+              l10n?.pinToHomeScreenSubtitle ??
+                  'Add adaptive home screen widgets directly to your launcher with 1-tap pinning.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -1104,15 +1104,17 @@ class SettingsDialogs {
                               SnackBar(
                                 content: Text(
                                   pinned
-                                      ? 'Pin request sent to your launcher'
-                                      : 'Launcher pinning not supported. Add from your home screen widget menu.',
+                                      ? (l10n?.pinWidgetSent ??
+                                          'Pin request sent to your launcher')
+                                      : (l10n?.pinWidgetUnsupported ??
+                                          'Launcher pinning not supported. Add from your home screen widget menu.'),
                                 ),
                                 behavior: SnackBarBehavior.floating,
                               ),
                             );
                           }
                         },
-                        child: const Text('Pin'),
+                        child: Text(l10n?.pinAction ?? 'Pin'),
                       ),
                     ],
                   ),

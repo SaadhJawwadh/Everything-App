@@ -1031,4 +1031,35 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get financesDisabledShortcutHint =>
       'Aktiviere den Finanzmanager in den Einstellungen, um diese Verknüpfung zu nutzen';
+
+  @override
+  String get pinToHomeScreen => 'Zum Startbildschirm hinzufügen';
+
+  @override
+  String get pinToHomeScreenSubtitle =>
+      'Adaptive Startbildschirm-Widgets direkt per Fingertipp anheften.';
+
+  @override
+  String get pinWidgetTasksTitle => 'Aufgaben & Notizen';
+
+  @override
+  String get pinWidgetTasksDesc =>
+      'Interaktive Checkliste mit 1-Tipp-Erledigung, Listenauswahl und Schnellerfassung.';
+
+  @override
+  String get pinWidgetFinancesTitle => 'Finanzen';
+
+  @override
+  String get pinWidgetFinancesDesc =>
+      'Täglicher und monatlicher Cashflow, Kontostände und Ausgabenverlauf.';
+
+  @override
+  String get pinAction => 'Anheften';
+
+  @override
+  String get pinWidgetSent => 'Anfrage zum Anheften gesendet';
+
+  @override
+  String get pinWidgetUnsupported =>
+      'Direktes Anheften nicht unterstützt. Über das Widget-Menü des Startbildschirms hinzufügen.';
 }

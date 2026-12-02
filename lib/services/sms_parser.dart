@@ -2,6 +2,7 @@ import 'dart:isolate';
 import '../data/transaction_model.dart';
 import '../data/transaction_category.dart';
 import '../data/category_constants.dart';
+import '../data/category_definition.dart';
 import '../data/custom_sms_rule.dart';
 import 'sms_constants.dart';
 import 'native_core_bridge.dart';
@@ -119,12 +120,16 @@ class SmsParser {
     List<CustomSmsRule>? customSmsRules,
     String? preferredCurrency,
     Map<String, String>? categoryAccountRouting,
+    List<CategoryDefinition>? categoryDefinitions,
   }) {
     if (body.trim().isEmpty) return null;
     // Fast O(N) pre-filter: financial transactions always contain numerical amounts/dates
     if (!NativeCoreBridge.instance.containsDigits(body)) return null;
 
     final isReversal = SmsConstants.reversalRegex.hasMatch(body);
+    final isCancellation = SmsConstants.cancellationRegex.hasMatch(body);
+    if (isCancellation && !isReversal) return null;
+
     final senderLower = address.toLowerCase().trim();
     final bodyLower = body.toLowerCase();
 
@@ -176,9 +181,9 @@ class SmsParser {
     final isSelfTransfer = SmsConstants.selfTransferRegex.hasMatch(body) || (matchingRule != null && matchingRule.type == RuleTransactionType.transfer);
 
     final isCredit = matchesIncomeRule || (!matchesExpenseRule && (isInwardTransfer || isExplicitCredit));
-    final isDebit = matchesExpenseRule || (!isCredit && isBank && SmsConstants.debitRegex.hasMatch(body));
-    final hasInstalment = isBank && SmsConstants.instalmentRegex.hasMatch(body);
-    final isTransfer = isBank && SmsConstants.transferRegex.hasMatch(body);
+    final isDebit = matchesExpenseRule || (!isCredit && isKnownSender && SmsConstants.debitRegex.hasMatch(body));
+    final hasInstalment = isKnownSender && SmsConstants.instalmentRegex.hasMatch(body);
+    final isTransfer = isKnownSender && SmsConstants.transferRegex.hasMatch(body);
 
     if (!isKnownSender && !isDebit && !isCredit && !hasInstalment && !isTransfer) return null;
 
@@ -191,7 +196,7 @@ class SmsParser {
     // 1. Try preferred currency specific pattern first if available
     if (preferredCurrency != null && preferredCurrency.trim().isNotEmpty) {
       final preferredRegex = SmsConstants.buildPreferredAmountRegex(preferredCurrency);
-      final preferredMatch = preferredRegex.firstMatch(amountSearchBody) ?? preferredRegex.firstMatch(body);
+      final preferredMatch = preferredRegex.firstMatch(amountSearchBody);
       if (preferredMatch != null) {
         final raw = preferredMatch.group(1) ?? preferredMatch.group(2);
         if (raw != null) {
@@ -202,7 +207,7 @@ class SmsParser {
 
     // 2. Try general multi-currency amount regex
     if (amount == null) {
-      final amountMatch = SmsConstants.amountRegex.firstMatch(amountSearchBody) ?? SmsConstants.amountRegex.firstMatch(body);
+      final amountMatch = SmsConstants.amountRegex.firstMatch(amountSearchBody);
       if (amountMatch != null) {
         final raw = amountMatch.group(1) ?? amountMatch.group(2);
         if (raw != null) {
@@ -213,7 +218,7 @@ class SmsParser {
 
     // 3. Fallback to bare amount regex ("of 1,500.00")
     if (amount == null) {
-      final bareMatch = SmsConstants.bareAmountRegex.firstMatch(amountSearchBody) ?? SmsConstants.bareAmountRegex.firstMatch(body);
+      final bareMatch = SmsConstants.bareAmountRegex.firstMatch(amountSearchBody);
       if (bareMatch != null) {
         amount = parseAmountString(bareMatch.group(1)!);
       }
@@ -240,7 +245,9 @@ class SmsParser {
     } else if (isSelfTransfer || (matchingRule != null && matchingRule.type == RuleTransactionType.transfer)) {
       category = CategoryConstants.transfer;
     } else {
-      category = TransactionCategory.fromDescriptionCached('$description $body');
+      category = (categoryDefinitions != null && categoryDefinitions.isNotEmpty)
+          ? TransactionCategory.fromDescriptionWithDefinitions('$description $body', categoryDefinitions)
+          : TransactionCategory.fromDescriptionCached('$description $body');
     }
 
     final date = resolveMessageDate(messageDate);
@@ -454,6 +461,7 @@ class SmsParser {
     List<CustomSmsRule>? customSmsRules,
     String? preferredCurrency,
     Map<String, String>? categoryAccountRouting,
+    List<CategoryDefinition> categoryDefinitions = const [],
   }) async {
     if (batch.isEmpty) return [];
     return Isolate.run(() {
@@ -471,6 +479,7 @@ class SmsParser {
           customSmsRules: customSmsRules,
           preferredCurrency: preferredCurrency,
           categoryAccountRouting: categoryAccountRouting,
+          categoryDefinitions: categoryDefinitions,
         );
         if (tx != null && tx.description.isNotEmpty) {
           tx = tx.copy(

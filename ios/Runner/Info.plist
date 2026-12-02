@@ -45,14 +45,52 @@
 		<true/>
 		<key>UIApplicationSupportsIndirectInputEvents</key>
 		<true/>
+		<key>NSFaceIDUsageDescription</key>
+		<string>Authenticate with Face ID to unlock Everything App, private notes, finances, and backup keys.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Select photos from your library to attach to notes or scan receipts.</string>
 		<key>NSPhotoLibraryAddUsageDescription</key>
-		<string>We need access to your gallery to attach images to notes.</string>
+		<string>Save rendered Story Cards to your photo library.</string>
 		<key>NSCameraUsageDescription</key>
-		<string>The camera is used to scan a nearby device's pairing QR code.</string>
-		<key>NSMicrophoneUsageDescription</key>
-		<string>The microphone is used to dictate notes with your voice.</string>
-		<key>NSSpeechRecognitionUsageDescription</key>
-		<string>Speech recognition converts your voice into note text, on device.</string>
+		<string>Use the camera to scan pairing QR codes and paper receipts.</string>
+		<key>AppGroupId</key>
+		<string>group.com.saadhjawwadh.notebook</string>
+		<key>UIBackgroundModes</key>
+		<array>
+			<string>fetch</string>
+			<string>processing</string>
+		</array>
+		<key>BGTaskSchedulerPermittedIdentifiers</key>
+		<array>
+			<string>com.saadhjawwadh.notebook.autoBackup</string>
+			<string>com.saadhjawwadh.notebook.p2pBackgroundSync</string>
+			<string>com.saadhjawwadh.notebook.widgetRefresh</string>
+		</array>
+		<key>CFBundleURLTypes</key>
+		<array>
+			<dict>
+				<key>CFBundleTypeRole</key>
+				<string>Editor</string>
+				<key>CFBundleURLName</key>
+				<string>com.saadhjawwadh.notebook</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>everythingapp</string>
+					<string>ShareMedia-$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+				</array>
+			</dict>
+		</array>
+		<key>CFBundleLocalizations</key>
+		<array>
+			<string>en</string>
+			<string>ru</string>
+			<string>zh</string>
+			<string>pt</string>
+			<string>es</string>
+			<string>fr</string>
+			<string>de</string>
+			<string>ta</string>
+		</array>
 		<key>NSLocalNetworkUsageDescription</key>
 		<string>Everything App uses your local network to discover and sync notes and finances directly between your paired devices.</string>
 		<key>NSBonjourServices</key>

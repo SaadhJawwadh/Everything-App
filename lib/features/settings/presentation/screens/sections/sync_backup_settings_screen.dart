@@ -7,7 +7,9 @@ import 'package:provider/provider.dart';
 import '../../../../../core/services/app_haptics.dart';
 import '../../../../../core/theme/app_layout.dart';
 import '../../../../../core/ui/app_bottom_sheet.dart';
+import '../../../../../core/ui/app_dialog.dart';
 import '../../../../../core/ui/expressive_sliver_app_bar.dart';
+import '../../../../../core/ui/module_lock_gate.dart';
 import '../../../../../services/backup_service.dart';
 import '../../../../../services/backup_vault_key_service.dart';
 import '../../../../../core/routes/app_router.dart';
@@ -20,6 +22,18 @@ import '../settings_dialogs.dart';
 
 class SyncBackupSettingsScreen extends StatelessWidget {
   const SyncBackupSettingsScreen({super.key});
+
+  Future<bool> _confirmLockedModuleAccess(
+    BuildContext context,
+    SettingsProvider settings,
+    String reason,
+  ) async {
+    final hasLockedModule =
+        ModuleLockGate.isModuleCurrentlyLocked(settings, 'finances') ||
+        ModuleLockGate.isModuleCurrentlyLocked(settings, 'health');
+    if (!hasLockedModule) return true;
+    return confirmRecoveryKeyAuth(reason);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +86,16 @@ class SyncBackupSettingsScreen extends StatelessWidget {
                           title: l10n?.exportBackup ?? 'Export Backup',
                           subtitle: l10n?.exportBackupSubtitle ?? 'Save notes and ledgers to an encrypted file',
                           showArrow: true,
-                          onTap: () => BackupService.exportBackup(context),
+                          onTap: () async {
+                            final ok = await _confirmLockedModuleAccess(
+                              context,
+                              settings,
+                              l10n?.appLockAuthReason ?? 'Authenticate to export your backup',
+                            );
+                            if (ok && context.mounted) {
+                              await BackupService.exportBackup(context);
+                            }
+                          },
                         ),
                         SettingsTile(
                           icon: Icons.upload_outlined,
@@ -80,7 +103,16 @@ class SyncBackupSettingsScreen extends StatelessWidget {
                           title: l10n?.importBackup ?? 'Import Backup',
                           subtitle: l10n?.importBackupSubtitle ?? 'Restore from an encrypted JSON backup file',
                           showArrow: true,
-                          onTap: () => BackupService.importBackup(context),
+                          onTap: () async {
+                            final ok = await _confirmLockedModuleAccess(
+                              context,
+                              settings,
+                              l10n?.appLockAuthReason ?? 'Authenticate to import a backup',
+                            );
+                            if (ok && context.mounted) {
+                              await BackupService.importBackup(context);
+                            }
+                          },
                         ),
                         SettingsTile(
                           icon: Icons.restore_rounded,
@@ -88,7 +120,16 @@ class SyncBackupSettingsScreen extends StatelessWidget {
                           title: l10n?.snapshotsAndRecovery ?? 'Snapshots & Recovery',
                           subtitle: l10n?.snapshotsAndRecoverySubtitle ?? 'Inspect or restore rolling pre-migration & pre-sync snapshots',
                           showArrow: true,
-                          onTap: () => SettingsDialogs.showDatabaseSnapshotsSheet(context),
+                          onTap: () async {
+                            final ok = await _confirmLockedModuleAccess(
+                              context,
+                              settings,
+                              l10n?.appLockAuthReason ?? 'Authenticate to access database snapshots',
+                            );
+                            if (ok && context.mounted) {
+                              SettingsDialogs.showDatabaseSnapshotsSheet(context);
+                            }
+                          },
                         ),
                       ],
                     ),
@@ -107,7 +148,6 @@ class SyncBackupSettingsScreen extends StatelessWidget {
                             value: settings.autoBackupEnabled,
                             onChanged: (value) async {
                               await settings.setAutoBackupEnabled(value);
-                              await syncAutoBackupSchedule();
                             },
                           ),
                           AnimatedSize(
@@ -230,65 +270,84 @@ class SyncBackupSettingsScreen extends StatelessWidget {
     await AppBottomSheet.show(
       context: context,
       title: l10n?.autoBackupRecoveryKey ?? 'Auto-Backup Recovery Key',
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Save this key securely outside this phone to decrypt automated backups if you switch or wipe devices.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom + AppLayout.spaceM,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Save this key securely outside this phone to decrypt automated backups if you switch or wipe devices.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+            const SizedBox(height: AppLayout.spaceM),
+            if (currentKey != null) ...[
+              FilledButton.icon(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: currentKey));
+                  AppHaptics.mediumImpact();
+                  if (context.mounted) {
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Recovery key copied to clipboard'),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                },
+                icon: const Icon(Icons.copy_rounded),
+                label: const Text('Copy Recovery Key'),
+              ),
+              const SizedBox(height: AppLayout.spaceL),
+            ],
+            TextField(
+              controller: importController,
+              decoration: InputDecoration(
+                labelText: 'Import Recovery Key (New Device)',
+                hintText: 'Paste saved key...',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppLayout.radiusM),
                 ),
-          ),
-          const SizedBox(height: AppLayout.spaceM),
-          if (currentKey != null) ...[
-            FilledButton.icon(
+              ),
+            ),
+            const SizedBox(height: AppLayout.spaceM),
+            OutlinedButton.icon(
               onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: currentKey));
-                AppHaptics.mediumImpact();
+                final confirmed = await AppDialog.show<bool>(
+                  context: context,
+                  builder: (dialogCtx) => AppDialog(
+                    title: 'Replace Active Recovery Key?',
+                    content: const Text(
+                      'Importing a recovery key replaces your current vault key. Make sure you pasted the exact key.',
+                    ),
+                    confirmLabel: 'Import Key',
+                    isDestructive: true,
+                    onConfirm: () => Navigator.of(dialogCtx).pop(true),
+                  ),
+                );
+                if (confirmed != true || !context.mounted) return;
+                final ok = await BackupVaultKeyService.instance.importVaultKey(importController.text);
                 if (context.mounted) {
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Recovery key copied to clipboard'),
+                    SnackBar(
+                      content: Text(ok ? 'Recovery key imported' : 'Invalid recovery key (must be at least 16 characters)'),
                       behavior: SnackBarBehavior.floating,
                     ),
                   );
                 }
               },
-              icon: const Icon(Icons.copy_rounded),
-              label: const Text('Copy Recovery Key'),
+              icon: const Icon(Icons.key_rounded),
+              label: const Text('Import Key'),
             ),
-            const SizedBox(height: AppLayout.spaceL),
           ],
-          TextField(
-            controller: importController,
-            decoration: InputDecoration(
-              labelText: 'Import Recovery Key (New Device)',
-              hintText: 'Paste saved key...',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppLayout.radiusM),
-              ),
-            ),
-          ),
-          const SizedBox(height: AppLayout.spaceM),
-          OutlinedButton.icon(
-            onPressed: () async {
-              final ok = await BackupVaultKeyService.instance.importVaultKey(importController.text);
-              if (context.mounted) {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(ok ? 'Recovery key imported' : 'Invalid recovery key (must be at least 16 characters)'),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              }
-            },
-            icon: const Icon(Icons.key_rounded),
-            label: const Text('Import Key'),
-          ),
-        ],
+        ),
       ),
     );
     importController.dispose();

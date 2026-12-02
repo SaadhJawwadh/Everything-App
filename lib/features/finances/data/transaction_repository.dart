@@ -344,21 +344,37 @@ class TransactionRepository {
   Future<int> permanentlyDeleteTransaction(int id) async {
     final db = await _db;
     final txn = await readTransaction(id);
+    final now = DateTime.now().toIso8601String();
     if (txn != null && txn.smsId != null && txn.smsId!.isNotEmpty) {
       await db.insert(
         TableNames.deletedTransactionSmsIds,
         {
           'smsId': txn.smsId,
-          'deletedAt': DateTime.now().toIso8601String(),
+          'deletedAt': now,
         },
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
+    }
+    if (txn != null && txn.uuid != null && txn.uuid!.isNotEmpty) {
+      try {
+        await db.insert(
+          TableNames.deletedTransactionUuids,
+          {
+            'uuid': txn.uuid,
+            'deletedAt': now,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      } catch (_) {}
     }
     final count = await db.delete(TableNames.transactions, where: '${TransactionFields.id} = ?', whereArgs: [id]);
     if (count > 0) {
       await db.update(
         TableNames.splitBills,
-        {SplitBillFields.transactionId: null},
+        {
+          SplitBillFields.transactionId: null,
+          SplitBillFields.transactionUuid: null,
+        },
         where: '${SplitBillFields.transactionId} = ?',
         whereArgs: [id],
       );
@@ -388,6 +404,16 @@ class TransactionRepository {
             TableNames.deletedTransactionSmsIds,
             {
               'smsId': t.smsId,
+              'deletedAt': now,
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+        if (t.uuid != null && t.uuid!.isNotEmpty) {
+          batch.insert(
+            TableNames.deletedTransactionUuids,
+            {
+              'uuid': t.uuid,
               'deletedAt': now,
             },
             conflictAlgorithm: ConflictAlgorithm.replace,
@@ -425,6 +451,17 @@ class TransactionRepository {
             TableNames.deletedTransactionSmsIds,
             {
               'smsId': smsId,
+              'deletedAt': now,
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+        final uuid = row[TransactionFields.uuid] as String?;
+        if (uuid != null && uuid.isNotEmpty) {
+          batch.insert(
+            TableNames.deletedTransactionUuids,
+            {
+              'uuid': uuid,
               'deletedAt': now,
             },
             conflictAlgorithm: ConflictAlgorithm.replace,
@@ -744,8 +781,11 @@ class TransactionRepository {
 
         final isSameAmount = (a.amount - b.amount).abs() < 0.01;
         final isSameType = a.isExpense == b.isExpense;
+        final isSameContext = (a.smsId != null && b.smsId != null) ||
+            (a.account == b.account &&
+                a.description.trim().toLowerCase() == b.description.trim().toLowerCase());
 
-        if (isSameAmount && isSameType) {
+        if (isSameAmount && isSameType && isSameContext) {
           toDeleteIds.add(b.id!);
         }
       }

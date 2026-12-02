@@ -91,16 +91,17 @@ class _AccountTransferSheetState extends State<AccountTransferSheet> {
     final toName = _toAccount == AccountType.daily ? account1Name : account2Name;
 
     final fromBalance = _fromAccount == AccountType.daily
-        ? financeProvider.dailyCashFlow
-        : financeProvider.savingsVaultCashFlow;
+        ? financeProvider.dailyBalance
+        : financeProvider.savingsVaultBalance;
     final toBalance = _toAccount == AccountType.daily
-        ? financeProvider.dailyCashFlow
-        : financeProvider.savingsVaultCashFlow;
+        ? financeProvider.dailyBalance
+        : financeProvider.savingsVaultBalance;
 
     final amount = double.tryParse(_amountController.text) ?? 0.0;
     final isOverBalance = amount > 0 && (fromBalance - amount) < 0;
 
     return SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       physics: const BouncingScrollPhysics(),
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom + 8,
@@ -388,8 +389,17 @@ class _AccountTransferSheetState extends State<AccountTransferSheet> {
           const SizedBox(height: 20),
 
           // ── Confirm CTA ──
+          if (!settings.enableSavingsVault)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                'Enable Savings Vault in Finances Settings to transfer between accounts.',
+                style: tt.bodySmall?.copyWith(color: cs.error),
+                textAlign: TextAlign.center,
+              ),
+            ),
           FilledButton.icon(
-            onPressed: _isSubmitting || amount <= 0
+            onPressed: _isSubmitting || amount <= 0 || !settings.enableSavingsVault
                 ? null
                 : () async {
                     if (amount <= 0) {

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:note_taking_app/services/sync_crypto_service.dart';
 
@@ -28,6 +29,29 @@ void main() {
 
       final decrypted = crypto.decryptPayload(encrypted!, '999999');
       expect(decrypted, isNull);
+    });
+
+    test('rejects ciphertext downgrade from v3 EtM to v2/v1 unauthenticated CBC by default', () {
+      final encrypted = crypto.encryptPayload(testPayload, testSecret);
+      expect(encrypted, isNotNull);
+      final envelope = json.decode(utf8.decode(base64.decode(encrypted!))) as Map<String, dynamic>;
+      envelope.remove('mac');
+
+      envelope['v'] = 2;
+      final downgradedV2 = base64.encode(utf8.encode(json.encode(envelope)));
+      expect(crypto.decryptPayload(downgradedV2, testSecret), isNull);
+
+      envelope['v'] = 1;
+      final downgradedV1 = base64.encode(utf8.encode(json.encode(envelope)));
+      expect(crypto.decryptPayload(downgradedV1, testSecret), isNull);
+
+      // Explicitly allowing legacy unauthenticated mode still allows v2 migration
+      envelope['v'] = 2;
+      final allowedV2 = base64.encode(utf8.encode(json.encode(envelope)));
+      expect(
+        crypto.decryptPayload(allowedV2, testSecret, allowLegacyUnauthenticated: true),
+        equals(testPayload),
+      );
     });
   });
 }

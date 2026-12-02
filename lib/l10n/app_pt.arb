@@ -304,5 +304,14 @@
   "lockAppNow": "Bloquear app agora",
   "hideWidgetDataWhenLocked": "Ocultar conteúdo do widget quando bloqueado",
   "hideWidgetDataWhenLockedSubtitle": "Mascarar saldos financeiros com •••• e ocultar tarefas nos widgets quando bloqueado",
-  "financesDisabledShortcutHint": "Ative o Gerenciador Financeiro nas Configurações para usar este atalho"
+  "financesDisabledShortcutHint": "Ative o Gerenciador Financeiro nas Configurações para usar este atalho",
+  "pinToHomeScreen": "Fixar na tela inicial",
+  "pinToHomeScreenSubtitle": "Adicione widgets adaptativos diretamente à tela inicial com 1 toque.",
+  "pinWidgetTasksTitle": "Tarefas e notas",
+  "pinWidgetTasksDesc": "Checklist interativo com conclusão em 1 toque, seletor de listas e captura rápida.",
+  "pinWidgetFinancesTitle": "Finanças",
+  "pinWidgetFinancesDesc": "Fluxo diário e mensal, saldos de contas e gráfico de ritmo de gastos.",
+  "pinAction": "Fixar",
+  "pinWidgetSent": "Solicitação enviada ao launcher",
+  "pinWidgetUnsupported": "Fixação direta indisponível. Adicione pelo menu de widgets da tela inicial."
 }

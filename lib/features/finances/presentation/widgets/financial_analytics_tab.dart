@@ -66,7 +66,11 @@ class _FinancialAnalyticsTabState extends State<FinancialAnalyticsTab> {
       _activeDeckIndex = widget.initialDeckIndex;
     }
     if (!identical(widget.transactions, oldWidget.transactions) ||
-        !identical(widget.settings.categoryBudgets, _lastBudgets)) {
+        !identical(widget.settings.categoryBudgets, _lastBudgets) ||
+        !identical(
+          widget.currentMonthCategoryExpenses,
+          oldWidget.currentMonthCategoryExpenses,
+        )) {
       _recomputeMetrics();
     }
   }
@@ -125,39 +129,6 @@ class _FinancialAnalyticsTabState extends State<FinancialAnalyticsTab> {
     final colorScheme = theme.colorScheme;
     final textTheme = theme.textTheme;
 
-    if (widget.transactions.isEmpty) {
-      return SliverFillRemaining(
-        hasScrollBody: false,
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.track_changes_rounded,
-                size: 64,
-                color: colorScheme.outlineVariant,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'No financial data yet',
-                style: textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colorScheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Log transactions to view spending breakdowns & set category budgets.',
-                style: textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
     final forecast = _forecast ??
         SpendingForecastService.calculateMonthlyForecast(
           transactions: widget.transactions,
@@ -174,67 +145,100 @@ class _FinancialAnalyticsTabState extends State<FinancialAnalyticsTab> {
           // ── 1. Sub-Segmented Deep-Dive Toggle ───────────────────────
           _buildPillToggle(colorScheme, textTheme),
           const SizedBox(height: 12),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  _activeDeckIndex == 0
-                      ? 'Expense distribution'
-                      : _activeDeckIndex == 1
-                          ? 'Monthly budget limits'
-                          : 'Savings goals & vault',
-                  style: textTheme.titleSmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
+          if (_activeDeckIndex == 0 && widget.transactions.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 16),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.track_changes_rounded,
+                    size: 64,
+                    color: colorScheme.outlineVariant,
                   ),
-                ),
-                Text(
-                  _activeDeckIndex == 0
-                      ? '${categoryExpenses.length} Categories'
-                      : _activeDeckIndex == 1
-                          ? 'Target Limits'
-                          : 'Goal Pockets',
-                  style: textTheme.labelMedium?.copyWith(
-                    color: colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          // Animated View Switching (flat 1-level cards, zero outer card cage)
-          AnimatedSize(
-            duration: AppLayout.shouldReduceMotion(context)
-                ? Duration.zero
-                : AppLayout.animModal,
-            curve: Curves.easeInOutCubic,
-            child: _activeDeckIndex == 0
-                ? AppCard(
-                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-                    child: _buildDetailedBreakdown(
-                      categoryExpenses,
-                      totalExpense,
-                      colorScheme,
-                      textTheme,
+                  const SizedBox(height: 16),
+                  Text(
+                    'No financial data yet',
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.onSurface,
                     ),
-                  )
-                : _activeDeckIndex == 1
-                    ? _buildBudgetsSection(
-                        forecast,
-                        _resolveCurrentMonthBudgetExpenses(),
-                        colorScheme,
-                        textTheme,
-                      )
-                    : _buildSavingsSection(
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Log transactions to view spending breakdowns & set category budgets.',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    _activeDeckIndex == 0
+                        ? 'Expense distribution'
+                        : _activeDeckIndex == 1
+                            ? 'Monthly budget limits'
+                            : 'Savings goals & vault',
+                    style: textTheme.titleSmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    _activeDeckIndex == 0
+                        ? '${categoryExpenses.length} Categories'
+                        : _activeDeckIndex == 1
+                            ? 'Target Limits'
+                            : 'Goal Pockets',
+                    style: textTheme.labelMedium?.copyWith(
+                      color: colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            // Animated View Switching (flat 1-level cards, zero outer card cage)
+            AnimatedSize(
+              duration: AppLayout.shouldReduceMotion(context)
+                  ? Duration.zero
+                  : AppLayout.animModal,
+              curve: Curves.easeInOutCubic,
+              child: _activeDeckIndex == 0
+                  ? AppCard(
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                      child: _buildDetailedBreakdown(
+                        categoryExpenses,
+                        totalExpense,
                         colorScheme,
                         textTheme,
                       ),
-          ),
+                    )
+                  : _activeDeckIndex == 1
+                      ? _buildBudgetsSection(
+                          forecast,
+                          _resolveCurrentMonthBudgetExpenses(),
+                          colorScheme,
+                          textTheme,
+                        )
+                      : _buildSavingsSection(
+                          colorScheme,
+                          textTheme,
+                        ),
+            ),
+          ],
         ]),
       ),
     );

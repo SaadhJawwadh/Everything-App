@@ -1,9 +1,11 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../core/services/app_share_helper.dart';
 import '../../../../screens/app_lock_screen.dart';
 
 /// Platform and media operations for Story Cards:
@@ -23,7 +25,7 @@ class StoryCardMediaService {
   Future<String?> saveImageToGallery(Uint8List bytes, {String? filename}) async {
     final name = filename ?? 'story_${DateTime.now().millisecondsSinceEpoch}.png';
 
-    if (Platform.isAndroid) {
+    if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
       try {
         final result = await _mediaChannel.invokeMapMethod<String, dynamic>(
           'saveImageToGallery',
@@ -68,7 +70,7 @@ class StoryCardMediaService {
     final name = filename ?? 'story_clip_${DateTime.now().millisecondsSinceEpoch}.png';
     bool imageCopied = false;
 
-    if (Platform.isAndroid) {
+    if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
       try {
         final res = await _mediaChannel.invokeMethod<bool>(
           'copyImageToClipboard',
@@ -114,6 +116,7 @@ class StoryCardMediaService {
     Uint8List bytes, {
     required String title,
     String? filename,
+    BuildContext? context,
   }) async {
     final name = filename ?? 'story_share_${DateTime.now().millisecondsSinceEpoch}.png';
     try {
@@ -127,6 +130,7 @@ class StoryCardMediaService {
         () => Share.shareXFiles(
           [XFile(file.path, mimeType: 'image/png')],
           text: title.isNotEmpty ? title : 'Story Note',
+          sharePositionOrigin: AppShareHelper.shareOriginFromContext(context),
         ),
       );
       return result.status == ShareResultStatus.success;
@@ -140,6 +144,7 @@ class StoryCardMediaService {
   Future<bool> shareMultipleImageFiles(
     List<File> files, {
     required String title,
+    BuildContext? context,
   }) async {
     if (files.isEmpty) return false;
     try {
@@ -149,6 +154,7 @@ class StoryCardMediaService {
         final result = await Share.shareXFiles(
           files.map((f) => XFile(f.path, mimeType: 'image/png')).toList(),
           text: title.isNotEmpty ? title : 'Story Note',
+          sharePositionOrigin: AppShareHelper.shareOriginFromContext(context),
         );
         return result.status == ShareResultStatus.success;
       });

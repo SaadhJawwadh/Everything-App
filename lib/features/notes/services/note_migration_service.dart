@@ -571,13 +571,24 @@ class NoteMigrationService {
   static Future<int> undoImport(List<String> noteIds) async {
     if (noteIds.isEmpty) return 0;
     final db = await DatabaseHelper.instance.database;
-    final placeholders = List.filled(noteIds.length, '?').join(',');
     final nowIso = DateTime.now().toIso8601String();
+    var totalCount = 0;
 
-    final count = await db.rawUpdate(
-      'UPDATE ${TableNames.notes} SET deletedAt = ? WHERE id IN ($placeholders) AND deletedAt IS NULL',
-      [nowIso, ...noteIds],
-    );
-    return count;
+    // Chunk deletes below SQLite's bind-parameter limit so large Keep archives never overflow.
+    const chunkSize = 400;
+    await db.transaction((txn) async {
+      for (var i = 0; i < noteIds.length; i += chunkSize) {
+        final chunk = noteIds.sublist(
+          i,
+          (i + chunkSize) > noteIds.length ? noteIds.length : i + chunkSize,
+        );
+        final placeholders = List.filled(chunk.length, '?').join(',');
+        totalCount += await txn.rawUpdate(
+          'UPDATE ${TableNames.notes} SET deletedAt = ? WHERE id IN ($placeholders) AND deletedAt IS NULL',
+          [nowIso, ...chunk],
+        );
+      }
+    });
+    return totalCount;
   }
 }

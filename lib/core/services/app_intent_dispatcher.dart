@@ -22,6 +22,7 @@ import '../../features/notes/presentation/screens/note_editor_screen.dart';
 import '../../features/notes/providers/note_provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../screens/app_lock_screen.dart';
+import '../../features/settings/presentation/screens/sections/finances_settings_screen.dart';
 import '../../features/settings/providers/settings_provider.dart';
 import '../../features/sync/presentation/screens/p2p_sync_screen.dart';
 import '../../utils/quill_checklist_helper.dart';
@@ -305,14 +306,20 @@ class AppIntentDispatcher {
         }
       } else if (action == 'view_trends' ||
           action == 'view_budgets' ||
-          action == 'view_ledger') {
+          action == 'view_ledger' ||
+          action == 'view_split_bills') {
         if (!settings.showFinancialManager) {
           showFinancesDisabledHint();
           return;
         }
         switchToFinancesIfAvailable();
-        FinancialManagerScreen.tabRedirectNotifier.value =
-            action == 'view_budgets' ? 'Budgets' : 'Ledger';
+        FinancialManagerScreen.tabRedirectNotifier.value = switch (action) {
+          'view_budgets' => 'Budgets',
+          'view_split_bills' => 'Split Bills',
+          _ => 'Ledger',
+        };
+      } else if (action == 'open_finance_settings') {
+        await AppRouter.push(context, const FinancesSettingsScreen());
       } else if (action == 'new_note') {
         await AppRouter.push(context, NoteEditorScreen(
               initialSharedText: extras['content'] ?? extras['title'],

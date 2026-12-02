@@ -14,17 +14,20 @@ import '../../utils/widget_helper.dart';
 class QuickAddTodoSheet extends StatefulWidget {
   final String activeNoteId;
   final String? initialNoteTitle;
+  final String? initialText;
 
   const QuickAddTodoSheet({
     super.key,
     required this.activeNoteId,
     this.initialNoteTitle,
+    this.initialText,
   });
 
   static Future<void> show(
     BuildContext context,
     String activeNoteId, {
     String? initialNoteTitle,
+    String? initialText,
   }) {
     return AppBottomSheet.show(
       context: context,
@@ -33,6 +36,7 @@ class QuickAddTodoSheet extends StatefulWidget {
       child: QuickAddTodoSheet(
         activeNoteId: activeNoteId,
         initialNoteTitle: initialNoteTitle,
+        initialText: initialText,
       ),
     );
   }
@@ -55,6 +59,11 @@ class _QuickAddTodoSheetState extends State<QuickAddTodoSheet> {
     final initialTitle = widget.initialNoteTitle?.trim() ?? '';
     _targetTitle =
         initialTitle.isNotEmpty ? 'Add Task: $initialTitle' : 'Quick Add Task';
+    final initialText = widget.initialText?.trim() ?? '';
+    if (initialText.isNotEmpty) {
+      _textController.text = initialText;
+      _hasText = true;
+    }
     _textController.addListener(_onTextChanged);
     if (initialTitle.isEmpty) {
       _loadNoteTitle();
@@ -93,6 +102,7 @@ class _QuickAddTodoSheetState extends State<QuickAddTodoSheet> {
 
     setState(() => _isSubmitting = true);
     final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
     final noteProvider = Provider.of<NoteProvider>(context, listen: false);
     final successBar = AppSnackBar.build(
       context,
@@ -100,14 +110,16 @@ class _QuickAddTodoSheetState extends State<QuickAddTodoSheet> {
       type: SnackBarType.success,
       duration: const Duration(seconds: 2),
     );
+    final errorBar = AppSnackBar.build(
+      context,
+      message: 'Could not save task. Please try again.',
+      type: SnackBarType.error,
+      duration: const Duration(seconds: 3),
+    );
 
     AppHaptics.mediumImpact();
 
-    if (!keepOpen) {
-      Navigator.of(context).pop();
-    }
-
-    await WidgetHelper.quickAddTask(
+    final savedNote = await WidgetHelper.quickAddTask(
       noteId: widget.activeNoteId == 'ALL_NOTES' ? null : widget.activeNoteId,
       taskText: text,
     );
@@ -120,16 +132,25 @@ class _QuickAddTodoSheetState extends State<QuickAddTodoSheet> {
         setState(() {
           _isSubmitting = false;
           _hasText = false;
-          _addedConfirmation = 'Added: $text';
+          _addedConfirmation = savedNote != null ? 'Added: $text' : null;
         });
         _focusNode.requestFocus();
+      }
+      if (savedNote == null) {
+        messenger
+          ..clearSnackBars()
+          ..showSnackBar(errorBar);
       }
       return;
     }
 
+    if (mounted) {
+      navigator.pop();
+    }
+
     messenger
       ..clearSnackBars()
-      ..showSnackBar(successBar);
+      ..showSnackBar(savedNote != null ? successBar : errorBar);
   }
 
   @override

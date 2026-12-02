@@ -57,12 +57,21 @@ $text
 
   @override
   Future<List<String>> suggestTags(String noteContent, List<String> existingTags) async {
-    final existingTagsList = existingTags.join(', ');
-    final prompt = """
+    final normalizedExisting =
+        existingTags.map((t) => t.trim()).where((t) => t.isNotEmpty && t.toLowerCase() != 'all').toList();
+    final prompt = normalizedExisting.isEmpty
+        ? """
+You are an intelligent tagging assistant. Suggest 1 to 3 concise, relevant topic tags (single words or short 2-word labels) for the note content below.
+Respond with ONLY a comma-separated list of tag names. If nothing fits, respond with nothing.
+
+Note content:
+$noteContent
+"""
+        : """
 You are an intelligent tagging assistant. Analyze the note content below and select 1 to 3 relevant tags from the provided existing tags list.
 
 STRICT GUARDRAILS:
-1. ONLY select tags that exist in this exact list: [$existingTagsList].
+1. ONLY select tags that exist in this exact list: [${normalizedExisting.join(', ')}].
 2. The selected tag MUST represent the main topic of the note.
 3. Do NOT match tags based on random word prefixes or common English words (for example, do NOT match "Event Summary" just because the word "even" appears).
 4. If no tags in the list match the topic with high confidence, respond with nothing.
@@ -76,22 +85,29 @@ $noteContent
     if (response != null && response.trim().isNotEmpty) {
       final cleanedTags = response
           .split(',')
-          .map((tag) => tag.trim().toLowerCase().replaceAll('#', ''))
-          .map((tag) => tag.replaceAll(RegExp(r'[^a-z0-9_-]'), ''))
-          .where((tag) => tag.length >= 2 && tag != 'all')
+          .map((tag) => tag.trim().replaceAll('#', ''))
+          .map((tag) => tag.replaceAll(RegExp(r'[^a-zA-Z0-9_\s-]'), '').trim())
+          .where((tag) => tag.length >= 2 && tag.toLowerCase() != 'all')
           .toList();
 
-      final result = <String>[];
-      for (final tag in cleanedTags) {
-        final matchedExisting = existingTags.firstWhere(
-          (existing) => existing.trim().toLowerCase() == tag,
-          orElse: () => '',
-        );
-        if (matchedExisting.isNotEmpty) {
-          result.add(matchedExisting.trim());
+      if (normalizedExisting.isEmpty) {
+        if (cleanedTags.isNotEmpty) {
+          return cleanedTags.take(3).toList();
         }
+      } else {
+        final result = <String>[];
+        for (final tag in cleanedTags) {
+          final tagLower = tag.toLowerCase();
+          final matchedExisting = normalizedExisting.firstWhere(
+            (existing) => existing.toLowerCase() == tagLower,
+            orElse: () => '',
+          );
+          if (matchedExisting.isNotEmpty && !result.contains(matchedExisting)) {
+            result.add(matchedExisting);
+          }
+        }
+        if (result.isNotEmpty) return result;
       }
-      if (result.isNotEmpty) return result;
     }
 
     return OfflineAiFallbackService.suggestTags(noteContent, existingTags);
@@ -183,6 +199,8 @@ Respond with ONLY the refined description (max 30 characters). No punctuation at
     String instruction;
     switch (mode.toLowerCase()) {
       case 'polish':
+      case 'proofread':
+      case 'improve':
         instruction = "Correct any grammar, spelling, punctuation, and style issues in the text. Respond with ONLY the corrected text, with no explanations, introduction, or quotes.";
         break;
       case 'shorten':
@@ -214,6 +232,8 @@ $text
 
     switch (mode.toLowerCase()) {
       case 'polish':
+      case 'proofread':
+      case 'improve':
       case 'professional':
       case 'casual':
         return OfflineAiFallbackService.proofreadAndPolish(text);

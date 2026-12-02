@@ -9,6 +9,7 @@ import 'package:note_taking_app/services/backup_service.dart';
 import 'package:note_taking_app/services/native_core_bridge.dart';
 import 'package:note_taking_app/services/p2p_relay_sync_service.dart';
 import 'package:note_taking_app/services/p2p_sync_service.dart';
+import 'package:note_taking_app/services/sync_crypto_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -252,15 +253,6 @@ void main() {
 }
 
 Future<String> _encryptTestPayload(String pairCode, String jsonStr) async {
-  // Mirror SyncCryptoService v2 envelope format so test uses exact production decrypt path
-  final keyBytes = NativeCoreBridge.instance.derivePbkdf2Sha256(
-    secret: Uint8List.fromList(utf8.encode(pairCode.trim())),
-    salt: Uint8List.fromList(utf8.encode('EverythingApp_P2P_Sync_Salt_v2')),
-    iterations: 10000,
-  );
-  final iv = enc.IV.fromSecureRandom(16);
-  final encrypter = enc.Encrypter(enc.AES(enc.Key(keyBytes), mode: enc.AESMode.cbc));
-  final encrypted = encrypter.encrypt(jsonStr, iv: iv);
-  final wrapper = {'v': 2, 'iv': iv.base64, 'data': encrypted.base64};
-  return base64.encode(utf8.encode(json.encode(wrapper)));
+  // Use production v3 Encrypt-then-MAC SyncCryptoService path.
+  return (await SyncCryptoService.instance.encryptPayloadAsync(jsonStr, pairCode))!;
 }

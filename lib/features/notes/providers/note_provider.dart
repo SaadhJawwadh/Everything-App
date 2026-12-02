@@ -21,7 +21,6 @@ class NoteProvider extends ChangeNotifier {
   Map<String, int> _tagColors = {};
 
   final int _pageSize = 20;
-  int _currentPage = 0;
   bool _isLoadingMore = false;
   bool _hasMoreNotes = true;
   String _sortMode = 'modified'; // modified | created | title | color
@@ -117,6 +116,7 @@ class NoteProvider extends ChangeNotifier {
     if (cleaned.isEmpty || cleaned == 'All Notes' || cleaned == 'Notes' || cleaned == 'All folders') return;
     if (!_folders.contains(cleaned) && !_emptyFolders.contains(cleaned)) {
       _emptyFolders.add(cleaned);
+      _cachedSortedFolders = null;
     }
     setFolder(cleaned);
   }
@@ -233,7 +233,6 @@ class NoteProvider extends ChangeNotifier {
 
       _tagColors = colors;
       _notes = fetchedNotes;
-      _currentPage = fetchedNotes.isEmpty ? 0 : ((fetchedNotes.length - 1) ~/ _pageSize);
       _hasMoreNotes = fetchedNotes.length >= targetLimit;
       if (_searchQuery.isEmpty || !_hasMoreNotes || _selectedTags.contains('Trash')) {
         _dbSearchResults = null;
@@ -352,8 +351,9 @@ class NoteProvider extends ChangeNotifier {
           return titleMatch || tagMatch;
         }
         final previewMatch = (note.previewText?.toLowerCase() ?? '').contains(_searchQuery);
+        final searchTextMatch = (note.searchText?.toLowerCase() ?? '').contains(_searchQuery);
         final contentMatch = !note.content.startsWith('[') && note.content.toLowerCase().contains(_searchQuery);
-        return titleMatch || tagMatch || previewMatch || contentMatch;
+        return titleMatch || tagMatch || previewMatch || searchTextMatch || contentMatch;
       });
     }
 
@@ -415,10 +415,10 @@ class NoteProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _currentPage++;
+      final currentOffset = _notes.length;
       final moreNotes = await _noteRepository.readAllNotes(
         limit: _pageSize,
-        offset: _currentPage * _pageSize,
+        offset: currentOffset,
         tags: _selectedTags.isEmpty ? null : _selectedTags.toList(),
         isArchived: _selectedTags.contains('Archived'),
         isTrashed: _selectedTags.contains('Trash'),

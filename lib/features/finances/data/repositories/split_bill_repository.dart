@@ -53,17 +53,22 @@ class SplitBillRepository {
     List<String> billIds,
   ) async {
     if (billIds.isEmpty) return {};
-    final placeholders = List.filled(billIds.length, '?').join(',');
-    final participantMaps = await db.query(
-      TableNames.splitParticipants,
-      where: '${SplitParticipantFields.billId} IN ($placeholders)',
-      whereArgs: billIds,
-    );
-
     final result = <String, List<SplitParticipantModel>>{};
-    for (final pMap in participantMaps) {
-      final p = SplitParticipantModel.fromMap(pMap);
-      result.putIfAbsent(p.billId, () => []).add(p);
+    for (int i = 0; i < billIds.length; i += 500) {
+      final chunk = billIds.sublist(
+        i,
+        i + 500 > billIds.length ? billIds.length : i + 500,
+      );
+      final placeholders = List.filled(chunk.length, '?').join(',');
+      final participantMaps = await db.query(
+        TableNames.splitParticipants,
+        where: '${SplitParticipantFields.billId} IN ($placeholders)',
+        whereArgs: chunk,
+      );
+      for (final pMap in participantMaps) {
+        final p = SplitParticipantModel.fromMap(pMap);
+        result.putIfAbsent(p.billId, () => []).add(p);
+      }
     }
     return result;
   }
@@ -107,19 +112,46 @@ class SplitBillRepository {
     return SplitBillModel.fromMap(billMaps.first, participants: participants);
   }
 
+  Future<String?> _resolveTransactionUuid(DatabaseExecutor txn, int txId) async {
+    final rows = await txn.query(
+      TableNames.transactions,
+      columns: [TransactionFields.uuid],
+      where: '${TransactionFields.id} = ?',
+      whereArgs: [txId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final uuid = rows.first[TransactionFields.uuid] as String?;
+    return (uuid != null && uuid.isNotEmpty) ? uuid : null;
+  }
+
   Future<void> insertSplitBill(SplitBillModel bill) async {
     final db = await _dbHelper.database;
     await db.transaction((txn) async {
+      final nowIso = DateTime.now().toIso8601String();
+      final billMap = bill.toMap();
+      billMap[SplitBillFields.updatedAt] ??= nowIso;
+      if (billMap[SplitBillFields.transactionUuid] == null && bill.transactionId != null) {
+        billMap[SplitBillFields.transactionUuid] =
+            await _resolveTransactionUuid(txn, bill.transactionId!);
+      }
       await txn.insert(
         TableNames.splitBills,
-        bill.toMap(),
+        billMap,
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
 
       for (final p in bill.participants) {
+        final pMap = p.toMap();
+        pMap[SplitParticipantFields.updatedAt] ??= nowIso;
+        if (pMap[SplitParticipantFields.settlementTransactionUuid] == null &&
+            p.settlementTransactionId != null) {
+          pMap[SplitParticipantFields.settlementTransactionUuid] =
+              await _resolveTransactionUuid(txn, p.settlementTransactionId!);
+        }
         await txn.insert(
           TableNames.splitParticipants,
-          p.toMap(),
+          pMap,
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
 
@@ -138,9 +170,18 @@ class SplitBillRepository {
   Future<void> updateSplitBill(SplitBillModel bill) async {
     final db = await _dbHelper.database;
     await db.transaction((txn) async {
+      final now = DateTime.now().toIso8601String();
+      final billMap = bill.toMap();
+      billMap[SplitBillFields.updatedAt] = now;
+      if (bill.transactionId != null && bill.isPayerUser) {
+        billMap[SplitBillFields.transactionUuid] ??=
+            await _resolveTransactionUuid(txn, bill.transactionId!);
+      } else if (!bill.isPayerUser && bill.transactionId != null) {
+        billMap[SplitBillFields.transactionUuid] = null;
+      }
       await txn.update(
         TableNames.splitBills,
-        bill.toMap(),
+        billMap,
         where: '${SplitBillFields.id} = ?',
         whereArgs: [bill.id],
       );
@@ -153,9 +194,16 @@ class SplitBillRepository {
       );
 
       for (final p in bill.participants) {
+        final pMap = p.toMap();
+        pMap[SplitParticipantFields.updatedAt] = now;
+        if (pMap[SplitParticipantFields.settlementTransactionUuid] == null &&
+            p.settlementTransactionId != null) {
+          pMap[SplitParticipantFields.settlementTransactionUuid] =
+              await _resolveTransactionUuid(txn, p.settlementTransactionId!);
+        }
         await txn.insert(
           TableNames.splitParticipants,
-          p.toMap(),
+          pMap,
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
 
@@ -166,7 +214,6 @@ class SplitBillRepository {
 
       // Propagate changes to linked ledger transaction if present
       if (bill.transactionId != null) {
-        final now = DateTime.now().toIso8601String();
         if (bill.isPayerUser) {
           await txn.update(
             TableNames.transactions,
@@ -196,7 +243,11 @@ class SplitBillRepository {
           );
           await txn.update(
             TableNames.splitBills,
-            {SplitBillFields.transactionId: null},
+            {
+              SplitBillFields.transactionId: null,
+              SplitBillFields.transactionUuid: null,
+              SplitBillFields.updatedAt: now,
+            },
             where: '${SplitBillFields.id} = ?',
             whereArgs: [bill.id],
           );
@@ -226,12 +277,18 @@ class SplitBillRepository {
         }
       }
 
+      final settlementTxUuid = (hasPaid && settlementTransactionId != null)
+          ? await _resolveTransactionUuid(txn, settlementTransactionId)
+          : null;
+
       await txn.update(
         TableNames.splitParticipants,
         {
           SplitParticipantFields.hasPaid: hasPaid ? 1 : 0,
           SplitParticipantFields.paidAt: hasPaid ? now : null,
           SplitParticipantFields.settlementTransactionId: hasPaid ? settlementTransactionId : null,
+          SplitParticipantFields.settlementTransactionUuid: hasPaid ? settlementTxUuid : null,
+          SplitParticipantFields.updatedAt: now,
         },
         where: '${SplitParticipantFields.id} = ?',
         whereArgs: [participantId],
@@ -261,7 +318,10 @@ class SplitBillRepository {
           final derivedStatus = bill.computeDerivedStatus();
           await txn.update(
             TableNames.splitBills,
-            {SplitBillFields.status: derivedStatus.name},
+            {
+              SplitBillFields.status: derivedStatus.name,
+              SplitBillFields.updatedAt: now,
+            },
             where: '${SplitBillFields.id} = ?',
             whereArgs: [billId],
           );
@@ -280,6 +340,9 @@ class SplitBillRepository {
     int? removedTxId;
     await db.transaction((txn) async {
       final now = DateTime.now().toIso8601String();
+      final settlementTxUuid = (hasPaid && settlementTransactionId != null)
+          ? await _resolveTransactionUuid(txn, settlementTransactionId)
+          : null;
       final youRows = await txn.query(
         TableNames.splitParticipants,
         where: '${SplitParticipantFields.billId} = ? AND LOWER(TRIM(${SplitParticipantFields.contactName})) = ?',
@@ -297,12 +360,14 @@ class SplitBillRepository {
             SplitParticipantFields.hasPaid: hasPaid ? 1 : 0,
             SplitParticipantFields.paidAt: hasPaid ? now : null,
             SplitParticipantFields.settlementTransactionId: hasPaid ? settlementTransactionId : null,
+            SplitParticipantFields.settlementTransactionUuid: hasPaid ? settlementTxUuid : null,
+            SplitParticipantFields.updatedAt: now,
           },
           where: '${SplitParticipantFields.id} = ?',
           whereArgs: [pId],
         );
       } else if (hasPaid) {
-        // Fallback: insert a 'You' participant row if missing
+        // Fallback: insert a 'You' participant row with remainder share if missing
         final billMap = await txn.query(
           TableNames.splitBills,
           where: '${SplitBillFields.id} = ?',
@@ -315,8 +380,12 @@ class SplitBillRepository {
             where: '${SplitParticipantFields.billId} = ?',
             whereArgs: [billId],
           );
-          final divisor = (existingParts.length + 1);
-          final shareAmt = divisor > 0 ? (totalAmt / divisor) : totalAmt;
+          final othersSum = existingParts.fold<double>(
+            0.0,
+            (sum, m) => sum + ((m[SplitParticipantFields.shareAmount] as num?)?.toDouble() ?? 0.0),
+          );
+          final remainder = totalAmt - othersSum;
+          final shareAmt = remainder > 0 ? remainder : 0.0;
           final pId = '${billId}_you';
           await txn.insert(
             TableNames.splitParticipants,
@@ -328,6 +397,8 @@ class SplitBillRepository {
               SplitParticipantFields.hasPaid: 1,
               SplitParticipantFields.paidAt: now,
               SplitParticipantFields.settlementTransactionId: settlementTransactionId,
+              SplitParticipantFields.settlementTransactionUuid: settlementTxUuid,
+              SplitParticipantFields.updatedAt: now,
             },
             conflictAlgorithm: ConflictAlgorithm.replace,
           );
@@ -351,7 +422,10 @@ class SplitBillRepository {
         final derivedStatus = bill.computeDerivedStatus();
         await txn.update(
           TableNames.splitBills,
-          {SplitBillFields.status: derivedStatus.name},
+          {
+            SplitBillFields.status: derivedStatus.name,
+            SplitBillFields.updatedAt: now,
+          },
           where: '${SplitBillFields.id} = ?',
           whereArgs: [billId],
         );
@@ -368,20 +442,25 @@ class SplitBillRepository {
     await db.transaction((txn) async {
       final now = DateTime.now().toIso8601String();
       final normalized = contactName.trim().toLowerCase();
+      final settlementTxUuid = settlementTransactionId != null
+          ? await _resolveTransactionUuid(txn, settlementTransactionId)
+          : null;
 
       // 1. Mark as paid in all active bills where the user is the payer
       await txn.rawUpdate('''
         UPDATE ${TableNames.splitParticipants}
         SET ${SplitParticipantFields.hasPaid} = 1,
             ${SplitParticipantFields.paidAt} = ?,
-            ${SplitParticipantFields.settlementTransactionId} = ?
+            ${SplitParticipantFields.settlementTransactionId} = ?,
+            ${SplitParticipantFields.settlementTransactionUuid} = ?,
+            ${SplitParticipantFields.updatedAt} = ?
         WHERE LOWER(TRIM(${SplitParticipantFields.contactName})) = ?
           AND ${SplitParticipantFields.hasPaid} = 0
           AND ${SplitParticipantFields.billId} IN (
             SELECT ${SplitBillFields.id} FROM ${TableNames.splitBills}
             WHERE ${SplitBillFields.isPayerUser} = 1 AND ${SplitBillFields.deletedAt} IS NULL
           )
-      ''', [now, settlementTransactionId, normalized]);
+      ''', [now, settlementTransactionId, settlementTxUuid, now, normalized]);
 
       // 2. Scope friend-payer updates strictly to active bills where friend is payer
       final friendBills = await txn.query(
@@ -399,16 +478,21 @@ class SplitBillRepository {
         );
 
         if (youPart.isNotEmpty) {
-          await txn.update(
-            TableNames.splitParticipants,
-            {
-              SplitParticipantFields.hasPaid: 1,
-              SplitParticipantFields.paidAt: now,
-              SplitParticipantFields.settlementTransactionId: settlementTransactionId,
-            },
-            where: '${SplitParticipantFields.id} = ?',
-            whereArgs: [youPart.first[SplitParticipantFields.id]],
-          );
+          final alreadyPaid = (youPart.first[SplitParticipantFields.hasPaid] as num?)?.toInt() == 1;
+          if (!alreadyPaid) {
+            await txn.update(
+              TableNames.splitParticipants,
+              {
+                SplitParticipantFields.hasPaid: 1,
+                SplitParticipantFields.paidAt: now,
+                SplitParticipantFields.settlementTransactionId: settlementTransactionId,
+                SplitParticipantFields.settlementTransactionUuid: settlementTxUuid,
+                SplitParticipantFields.updatedAt: now,
+              },
+              where: '${SplitParticipantFields.id} = ?',
+              whereArgs: [youPart.first[SplitParticipantFields.id]],
+            );
+          }
         } else {
           final billTotal = (bMap[SplitBillFields.totalAmount] as num).toDouble();
           final otherParts = await txn.query(
@@ -428,13 +512,18 @@ class SplitBillRepository {
               SplitParticipantFields.hasPaid: 1,
               SplitParticipantFields.paidAt: now,
               SplitParticipantFields.settlementTransactionId: settlementTransactionId,
+              SplitParticipantFields.settlementTransactionUuid: settlementTxUuid,
+              SplitParticipantFields.updatedAt: now,
             },
           );
         }
 
         await txn.update(
           TableNames.splitBills,
-          {SplitBillFields.status: SplitStatus.settled.name},
+          {
+            SplitBillFields.status: SplitStatus.settled.name,
+            SplitBillFields.updatedAt: now,
+          },
           where: '${SplitBillFields.id} = ?',
           whereArgs: [billId],
         );
@@ -470,7 +559,10 @@ class SplitBillRepository {
           final derivedStatus = bill.computeDerivedStatus();
           await txn.update(
             TableNames.splitBills,
-            {SplitBillFields.status: derivedStatus.name},
+            {
+              SplitBillFields.status: derivedStatus.name,
+              SplitBillFields.updatedAt: now,
+            },
             where: '${SplitBillFields.id} = ?',
             whereArgs: [billId],
           );
@@ -529,6 +621,7 @@ class SplitBillRepository {
         rowsToReopen.add(firstRow);
       }
 
+      final now = DateTime.now().toIso8601String();
       for (final r in rowsToReopen) {
         final pId = r[SplitParticipantFields.id] as String;
         final txId = r[SplitParticipantFields.settlementTransactionId] as int?;
@@ -541,6 +634,8 @@ class SplitBillRepository {
             SplitParticipantFields.hasPaid: 0,
             SplitParticipantFields.paidAt: null,
             SplitParticipantFields.settlementTransactionId: null,
+            SplitParticipantFields.settlementTransactionUuid: null,
+            SplitParticipantFields.updatedAt: now,
           },
           where: '${SplitParticipantFields.id} = ?',
           whereArgs: [pId],
@@ -569,7 +664,10 @@ class SplitBillRepository {
           final derivedStatus = bill.computeDerivedStatus();
           await txn.update(
             TableNames.splitBills,
-            {SplitBillFields.status: derivedStatus.name},
+            {
+              SplitBillFields.status: derivedStatus.name,
+              SplitBillFields.updatedAt: now,
+            },
             where: '${SplitBillFields.id} = ?',
             whereArgs: [billId],
           );
@@ -585,7 +683,10 @@ class SplitBillRepository {
       final now = DateTime.now().toIso8601String();
       await txn.update(
         TableNames.splitBills,
-        {SplitBillFields.deletedAt: now},
+        {
+          SplitBillFields.deletedAt: now,
+          SplitBillFields.updatedAt: now,
+        },
         where: '${SplitBillFields.id} = ?',
         whereArgs: [id],
       );
@@ -608,6 +709,40 @@ class SplitBillRepository {
           whereArgs: [txId],
         );
       }
+
+      // Soft-delete single-bill settlement transactions (not shared with other active bills)
+      final settlementRows = await txn.query(
+        TableNames.splitParticipants,
+        columns: [SplitParticipantFields.settlementTransactionId],
+        where: '${SplitParticipantFields.billId} = ? AND ${SplitParticipantFields.settlementTransactionId} IS NOT NULL',
+        whereArgs: [id],
+      );
+      final settleTxIds = settlementRows
+          .map((r) => r[SplitParticipantFields.settlementTransactionId] as int?)
+          .whereType<int>()
+          .toSet();
+      for (final sTxId in settleTxIds) {
+        final activeRefs = await txn.rawQuery('''
+          SELECT COUNT(*) AS cnt
+          FROM ${TableNames.splitParticipants} p
+          JOIN ${TableNames.splitBills} b ON p.${SplitParticipantFields.billId} = b.${SplitBillFields.id}
+          WHERE p.${SplitParticipantFields.settlementTransactionId} = ?
+            AND b.${SplitBillFields.id} != ?
+            AND b.${SplitBillFields.deletedAt} IS NULL
+        ''', [sTxId, id]);
+        final count = (activeRefs.first['cnt'] as num?)?.toInt() ?? 0;
+        if (count == 0) {
+          await txn.update(
+            TableNames.transactions,
+            {
+              TransactionFields.deletedAt: now,
+              TransactionFields.dateModified: now,
+            },
+            where: '${TransactionFields.id} = ?',
+            whereArgs: [sTxId],
+          );
+        }
+      }
     });
   }
 
@@ -617,7 +752,10 @@ class SplitBillRepository {
     await db.transaction((txn) async {
       await txn.update(
         TableNames.splitBills,
-        {SplitBillFields.deletedAt: null},
+        {
+          SplitBillFields.deletedAt: null,
+          SplitBillFields.updatedAt: now,
+        },
         where: '${SplitBillFields.id} = ?',
         whereArgs: [id],
       );
@@ -638,6 +776,29 @@ class SplitBillRepository {
           },
           where: '${TransactionFields.id} = ?',
           whereArgs: [txId],
+        );
+      }
+
+      // Restore linked settlement transactions for this bill
+      final settlementRows = await txn.query(
+        TableNames.splitParticipants,
+        columns: [SplitParticipantFields.settlementTransactionId],
+        where: '${SplitParticipantFields.billId} = ? AND ${SplitParticipantFields.settlementTransactionId} IS NOT NULL',
+        whereArgs: [id],
+      );
+      final settleTxIds = settlementRows
+          .map((r) => r[SplitParticipantFields.settlementTransactionId] as int?)
+          .whereType<int>()
+          .toSet();
+      for (final sTxId in settleTxIds) {
+        await txn.update(
+          TableNames.transactions,
+          {
+            TransactionFields.deletedAt: null,
+            TransactionFields.dateModified: now,
+          },
+          where: '${TransactionFields.id} = ?',
+          whereArgs: [sTxId],
         );
       }
     });
@@ -682,6 +843,33 @@ class SplitBillRepository {
   }) async {
     if (name.trim().isEmpty || name.trim().toLowerCase() == 'you') return;
     final cleanName = name.trim();
+    final nowStr = DateTime.now().toIso8601String();
+
+    final existing = await db.query(
+      TableNames.splitContacts,
+      where: 'LOWER(TRIM(${SplitContactFields.name})) = ?',
+      whereArgs: [cleanName.toLowerCase()],
+      limit: 1,
+    );
+    if (existing.isNotEmpty) {
+      final updates = <String, Object?>{
+        SplitContactFields.lastUsed: nowStr,
+      };
+      if (phoneNumber != null && phoneNumber.trim().isNotEmpty) {
+        updates[SplitContactFields.phoneNumber] = phoneNumber.trim();
+      }
+      if (colorValue != null) {
+        updates[SplitContactFields.colorValue] = colorValue;
+      }
+      await db.update(
+        TableNames.splitContacts,
+        updates,
+        where: '${SplitContactFields.name} = ?',
+        whereArgs: [existing.first[SplitContactFields.name]],
+      );
+      return;
+    }
+
     final defaultColors = [
       Colors.indigo.toARGB32(),
       Colors.teal.toARGB32(),
@@ -697,9 +885,11 @@ class SplitBillRepository {
       TableNames.splitContacts,
       {
         SplitContactFields.name: cleanName,
-        SplitContactFields.phoneNumber: phoneNumber,
+        SplitContactFields.phoneNumber: (phoneNumber != null && phoneNumber.trim().isNotEmpty)
+            ? phoneNumber.trim()
+            : null,
         SplitContactFields.colorValue: color,
-        SplitContactFields.lastUsed: DateTime.now().toIso8601String(),
+        SplitContactFields.lastUsed: nowStr,
       },
       conflictAlgorithm: ConflictAlgorithm.replace,
     );

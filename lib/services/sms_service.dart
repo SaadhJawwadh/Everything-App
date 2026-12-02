@@ -41,6 +41,12 @@ class SmsSyncProgress {
 }
 
 class SmsService {
+  static bool get isSupported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  static bool get _isNativeAndroidSupported =>
+      !kIsWeb && Platform.isAndroid && defaultTargetPlatform == TargetPlatform.android;
+
   static final Telephony telephony = Telephony.instance;
 
   static bool _isSyncingLock = false;
@@ -188,6 +194,7 @@ class SmsService {
   }
 
   static Future<void> init() async {
+    if (!_isNativeAndroidSupported) return;
     try {
       await reloadSmsContacts();
       await TransactionCategory.reload();
@@ -201,6 +208,7 @@ class SmsService {
   }
 
   static Future<bool> requestPermissions() async {
+    if (!isSupported || (!kIsWeb && Platform.isIOS)) return false;
     try {
       final status = await Permission.sms.request();
       final granted = status.isGranted;
@@ -216,6 +224,7 @@ class SmsService {
   }
 
   static Future<bool> hasPermission() async {
+    if (!isSupported || (!kIsWeb && Platform.isIOS)) return false;
     try {
       final smsStatus = await Permission.sms.status;
       return smsStatus.isGranted;
@@ -231,6 +240,7 @@ class SmsService {
     void Function(int scanned, int total, int found)? onProgress,
     void Function(int alreadyImported)? onAlreadyImported,
   }) async {
+    if (!isSupported || (!kIsWeb && Platform.isIOS)) return 0;
     if (!await hasPermission()) {
       return 0;
     }
@@ -254,6 +264,10 @@ class SmsService {
         messages = secMessages;
       }
     }
+
+    messages = messages
+        .where((m) => !SmsParser.resolveMessageDate(m.date).isBefore(from))
+        .toList();
 
     int count = 0;
     int alreadyImported = 0;
@@ -300,6 +314,7 @@ class SmsService {
           customSmsRules: _customSmsRules,
           preferredCurrency: preferredCurrency,
           categoryAccountRouting: _categoryAccountRouting,
+          categoryDefinitions: TransactionCategory.cachedDefinitions,
         );
       }
 
@@ -454,6 +469,7 @@ class SmsService {
   }
 
   static Future<void> _startTelephonyListening() async {
+    if (!_isNativeAndroidSupported) return;
     if (_isListeningToTelephony) return;
     try {
       if (!await hasPermission()) {
@@ -529,7 +545,7 @@ class SmsService {
       categoryAccountRouting: _categoryAccountRouting,
     );
 
-    if (transaction != null && useAi) {
+    if (transaction != null && useAi && transaction.category != SmsConstants.reversalSentinel) {
       try {
         if (!skipCategoryReload) {
           await TransactionCategory.reload();
@@ -649,6 +665,8 @@ class SmsService {
           address: address,
           allowedSenderIds: allowedSenderIds,
           blockedSenderIds: blockedSenderIds,
+          preferredCurrency: preferredCurrency,
+          customSmsRules: customSmsRules,
         )) {
       if (!skipCategoryReload) {
         await TransactionCategory.reload();
@@ -703,6 +721,7 @@ class SmsService {
     bool bypassTombstones = false,
     void Function(int scanned, int total, int found)? onProgress,
   }) async {
+    if (!isSupported || (!kIsWeb && Platform.isIOS)) return 0;
     if (_isSyncingLock) {
       debugPrint('[SmsService] Sync already active. Skipping trigger: $trigger');
       return 0;
@@ -812,12 +831,16 @@ class SmsService {
   static Duration calculateDailySyncDelay(String timeStr) {
     try {
       final parts = timeStr.split(':');
+      if (parts.length != 2) return const Duration(hours: 24);
       final hour = int.parse(parts[0]);
       final minute = int.parse(parts[1]);
+      if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+        return const Duration(hours: 24);
+      }
 
       final now = DateTime.now();
       var target = DateTime(now.year, now.month, now.day, hour, minute);
-      if (target.isBefore(now)) {
+      if (!target.isAfter(now.add(const Duration(seconds: 30)))) {
         target = target.add(const Duration(days: 1));
       }
       return target.difference(now);
@@ -828,7 +851,7 @@ class SmsService {
   }
 
   static Future<void> syncDailySyncSchedule() async {
-    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
+    if (!_isNativeAndroidSupported) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final enabled = prefs.getBool('dailySyncEnabled') ?? false;
@@ -928,6 +951,7 @@ class SmsService {
 
   /// Attempts to locate the original raw SMS body from the device inbox using transaction.smsId.
   static Future<String?> getOriginalSmsBody(TransactionModel transaction) async {
+    if (!isSupported || (!kIsWeb && Platform.isIOS)) return null;
     if (transaction.smsId == null) return null;
     try {
       final parts = transaction.smsId!.split('_');

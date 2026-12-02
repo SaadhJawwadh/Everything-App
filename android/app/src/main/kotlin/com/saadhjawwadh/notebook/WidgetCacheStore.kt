@@ -277,11 +277,62 @@ object WidgetCacheStore {
         return editor.commit()
     }
 
-    // Home screen widgets always display live data (matching Google Keep / WhatsApp),
-    // while in-app navigation remains protected by App Lock and per-module locks.
-    fun isTodoLocked(context: Context): Boolean = false
+    fun isHideWidgetDataWhenLocked(context: Context): Boolean {
+        val store = prefs(context)
+        return if (store.contains(KEY_HIDE_WIDGET_DATA_WHEN_LOCKED)) {
+            store.getBoolean(KEY_HIDE_WIDGET_DATA_WHEN_LOCKED, false)
+        } else {
+            flutterPrefs(context).getBoolean("flutter.hideWidgetDataWhenLocked", false)
+        }
+    }
 
-    fun isFinanceLocked(context: Context): Boolean = false
+    fun isLockFinances(context: Context): Boolean {
+        val store = prefs(context)
+        return if (store.contains(KEY_LOCK_FINANCES)) {
+            store.getBoolean(KEY_LOCK_FINANCES, false)
+        } else {
+            flutterPrefs(context).getBoolean("flutter.lockFinances", false)
+        }
+    }
+
+    // Widgets show live data by default unless the user opts in to hideWidgetDataWhenLocked.
+    fun isTodoLocked(context: Context): Boolean =
+        isHideWidgetDataWhenLocked(context) && isAppLockEnabled(context)
+
+    fun isFinanceLocked(context: Context): Boolean =
+        isHideWidgetDataWhenLocked(context) &&
+            (isAppLockEnabled(context) || isLockFinances(context))
+
+    fun applyCalendarRollover(rawJson: JSONObject): JSONObject {
+        return try {
+            val todayStr = java.time.LocalDate.now().toString()
+            val monthStr = java.time.YearMonth.now().toString()
+            val snapshotDate = rawJson.optString("snapshotDate", "")
+            val snapshotMonth = rawJson.optString("snapshotMonth", "")
+            val symbol = rawJson.optString("currencySymbol", "$").ifBlank { "$" }
+
+            if (snapshotMonth.isNotEmpty() && snapshotMonth != monthStr) {
+                rawJson.put("spentToday", "$symbol 0")
+                rawJson.put("spentMonth", "$symbol 0")
+                rawJson.put("netMonth", "$symbol 0")
+                rawJson.put("netPositive", true)
+                rawJson.put("netBalance", 0.0)
+                rawJson.put("totalExpense", 0.0)
+                rawJson.put("totalIncome", 0.0)
+                rawJson.put("forecastAmount", "")
+                rawJson.put("forecastPace", "on_track")
+                rawJson.put("budgetPercent", -1)
+                rawJson.put("topCategory", "")
+                rawJson.put("sparklinePoints", JSONArray())
+                rawJson.put("hasEnoughSparklineData", false)
+            } else if (snapshotDate.isNotEmpty() && snapshotDate != todayStr) {
+                rawJson.put("spentToday", "$symbol 0")
+            }
+            rawJson
+        } catch (_: Exception) {
+            rawJson
+        }
+    }
 
     @Synchronized
     fun isFinancialManagerEnabled(context: Context): Boolean {
@@ -342,7 +393,12 @@ object WidgetCacheStore {
 
         val stagedTodo = fPrefs.getString(STAGING_TODO_KEY, null)
         if (stagedTodo != null) {
-            cacheEditor.putString(KEY_TODO_NOTES, stagedTodo)
+            val resolvedTodo = if (hasPendingTodoMutations(context)) {
+                mergePendingTodoMutationsOntoSnapshot(context, stagedTodo)
+            } else {
+                stagedTodo
+            }
+            cacheEditor.putString(KEY_TODO_NOTES, resolvedTodo)
             fEditor.remove(STAGING_TODO_KEY)
             drainedStaging = true
             cacheDirty = true
@@ -528,11 +584,209 @@ object WidgetCacheStore {
         return newIsDone
     }
 
+    fun hasPendingTodoMutations(context: Context): Boolean {
+        val hasToggles = try {
+            JSONArray(getPendingTogglesJson(context)).length() > 0
+        } catch (_: Exception) {
+            false
+        }
+        if (hasToggles) return true
+        return try {
+            JSONArray(getPendingQuickAddsJson(context)).length() > 0
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    @Synchronized
+    fun mergePendingTodoMutationsOntoSnapshot(
+        context: Context,
+        rawSnapshotJson: String
+    ): String {
+        return try {
+            val notesArr = JSONArray(rawSnapshotJson)
+            applyQuickAddsToNotesArray(notesArr, getPendingQuickAddsJson(context))
+            applyTogglesToNotesArray(notesArr, getPendingTogglesJson(context))
+            notesArr.toString()
+        } catch (_: Exception) {
+            rawSnapshotJson
+        }
+    }
+
+    private fun applyQuickAddsToNotesArray(notesArr: JSONArray, quickAddsJson: String) {
+        try {
+            val quickAdds = JSONArray(quickAddsJson)
+            for (i in 0 until quickAdds.length()) {
+                val entry = quickAdds.optJSONObject(i) ?: continue
+                val text = entry.optString("text", "").trim()
+                if (text.isEmpty()) continue
+                val requestedId = entry.optString("noteId", "")
+                val requestedTitle = entry.optString("targetNoteTitle", "").trim()
+                insertTaskIntoNotesArray(notesArr, requestedId, requestedTitle, text)
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun applyTogglesToNotesArray(notesArr: JSONArray, togglesJson: String) {
+        try {
+            val toggles = JSONArray(togglesJson)
+            for (i in 0 until toggles.length()) {
+                val toggle = toggles.optJSONObject(i) ?: continue
+                val noteId = toggle.optString("noteId", "")
+                val lineIndex = toggle.optInt("lineIndex", -1)
+                val text = toggle.optString("text", "").trim()
+                val isDone = toggle.optBoolean("isDone", true)
+
+                for (nIdx in 0 until notesArr.length()) {
+                    val noteObj = notesArr.optJSONObject(nIdx) ?: continue
+                    if (noteObj.optString("id") != noteId) continue
+                    val itemsArr = noteObj.optJSONArray("items") ?: continue
+                    var matchedIdx = -1
+                    if (lineIndex >= 0) {
+                        for (j in 0 until itemsArr.length()) {
+                            if (itemsArr.optJSONObject(j)?.optInt("lineIndex", -1) == lineIndex) {
+                                matchedIdx = j
+                                break
+                            }
+                        }
+                    }
+                    if (matchedIdx < 0 && text.isNotEmpty()) {
+                        for (j in 0 until itemsArr.length()) {
+                            if (itemsArr.optJSONObject(j)?.optString("text", "")?.trim() == text) {
+                                matchedIdx = j
+                                break
+                            }
+                        }
+                    }
+                    if (matchedIdx >= 0) {
+                        val itemObj = itemsArr.getJSONObject(matchedIdx)
+                        val prevDone = itemObj.optBoolean("isDone", false)
+                        if (prevDone != isDone) {
+                            itemObj.put("isDone", isDone)
+                            if (noteObj.has("checkedCount") && noteObj.has("totalCount")) {
+                                val delta = if (isDone) 1 else -1
+                                val total = noteObj.optInt("totalCount", itemsArr.length())
+                                val checked = (noteObj.optInt("checkedCount", 0) + delta).coerceIn(0, total)
+                                noteObj.put("checkedCount", checked)
+                                noteObj.put("pendingCount", (total - checked).coerceAtLeast(0))
+                            }
+                        }
+                    }
+                    break
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun insertTaskIntoNotesArray(
+        notesArr: JSONArray,
+        requestedNoteId: String,
+        requestedTitle: String?,
+        cleanedText: String
+    ): String {
+        var targetIdx = -1
+        if (requestedNoteId.isNotBlank() &&
+            requestedNoteId != "ALL_NOTES" &&
+            requestedNoteId != SYNTHETIC_NEW_TASKS_NOTE_ID
+        ) {
+            for (i in 0 until notesArr.length()) {
+                if (notesArr.getJSONObject(i).optString("id") == requestedNoteId) {
+                    targetIdx = i
+                    break
+                }
+            }
+        }
+
+        if (targetIdx < 0 && !requestedTitle.isNullOrBlank()) {
+            val titleLower = requestedTitle.trim().lowercase()
+            for (i in 0 until notesArr.length()) {
+                if (notesArr.getJSONObject(i).optString("title", "").trim().lowercase() == titleLower) {
+                    targetIdx = i
+                    break
+                }
+            }
+        }
+
+        if (targetIdx < 0 && requestedTitle.isNullOrBlank()) {
+            val defaultTitles = setOf("my tasks", "quick tasks", "todo", "tasks")
+            for (i in 0 until notesArr.length()) {
+                val titleLower = notesArr.getJSONObject(i).optString("title", "").trim().lowercase()
+                if (titleLower in defaultTitles) {
+                    targetIdx = i
+                    break
+                }
+            }
+        }
+
+        if (targetIdx < 0 && requestedTitle.isNullOrBlank() && notesArr.length() > 0) {
+            targetIdx = 0
+        }
+
+        val noteObj = if (targetIdx >= 0) {
+            notesArr.getJSONObject(targetIdx)
+        } else {
+            JSONObject().apply {
+                put("id", SYNTHETIC_NEW_TASKS_NOTE_ID)
+                put("title", requestedTitle?.takeIf { it.isNotBlank() } ?: "My Tasks")
+                put("pendingCount", 0)
+                put("checkedCount", 0)
+                put("totalCount", 0)
+                put("items", JSONArray())
+            }.also { notesArr.put(it) }
+        }
+
+        val resolvedNoteId = noteObj.optString("id", SYNTHETIC_NEW_TASKS_NOTE_ID)
+        val itemsArr = noteObj.optJSONArray("items") ?: JSONArray().also {
+            noteObj.put("items", it)
+        }
+
+        val newItemObj = JSONObject().apply {
+            put("lineIndex", -1)
+            put("text", cleanedText)
+            put("isDone", false)
+        }
+        itemsArr.put(newItemObj)
+
+        val prevTotal = if (noteObj.has("totalCount")) {
+            noteObj.optInt("totalCount", itemsArr.length() - 1)
+        } else {
+            itemsArr.length() - 1
+        }
+        val prevPending = if (noteObj.has("pendingCount")) {
+            noteObj.optInt("pendingCount", itemsArr.length() - 1)
+        } else {
+            itemsArr.length() - 1
+        }
+        noteObj.put("totalCount", prevTotal + 1)
+        noteObj.put("pendingCount", prevPending + 1)
+        return resolvedNoteId
+    }
+
+    /**
+     * Optimistically updates only the cached widget display snapshot for AppFunctions tasks
+     * without appending to pending_quick_adds_json (the AppFunctions inbox queue drains it).
+     */
+    @Synchronized
+    fun previewOptimisticTask(
+        context: Context,
+        taskText: String,
+        targetNoteTitle: String? = null
+    ) {
+        val cleaned = taskText.trim()
+        if (cleaned.isEmpty()) return
+        try {
+            val notesArr = JSONArray(getTodoNotesJson(context))
+            insertTaskIntoNotesArray(notesArr, "", targetNoteTitle, cleaned)
+            setTodoNotesJson(context, notesArr.toString())
+        } catch (_: Exception) {}
+    }
+
     @Synchronized
     fun addTodoItemOptimistically(
         context: Context,
         requestedNoteId: String,
-        taskText: String
+        taskText: String,
+        requestedNoteTitle: String? = null
     ): String {
         val cleaned = taskText.trim()
         if (cleaned.isEmpty()) return ""
@@ -540,70 +794,12 @@ object WidgetCacheStore {
         var resolvedNoteId = ""
         try {
             val notesArr = JSONArray(getTodoNotesJson(context))
-            var targetIdx = -1
-
-            if (requestedNoteId.isNotBlank() && requestedNoteId != "ALL_NOTES") {
-                for (i in 0 until notesArr.length()) {
-                    if (notesArr.getJSONObject(i).optString("id") == requestedNoteId) {
-                        targetIdx = i
-                        break
-                    }
-                }
-            }
-
-            if (targetIdx < 0) {
-                val defaultTitles = setOf("my tasks", "quick tasks", "todo", "tasks")
-                for (i in 0 until notesArr.length()) {
-                    val titleLower = notesArr.getJSONObject(i).optString("title", "").trim().lowercase()
-                    if (titleLower in defaultTitles) {
-                        targetIdx = i
-                        break
-                    }
-                }
-            }
-
-            if (targetIdx < 0 && notesArr.length() > 0) {
-                targetIdx = 0
-            }
-
-            val noteObj = if (targetIdx >= 0) {
-                notesArr.getJSONObject(targetIdx)
-            } else {
-                JSONObject().apply {
-                    put("id", SYNTHETIC_NEW_TASKS_NOTE_ID)
-                    put("title", "My Tasks")
-                    put("pendingCount", 0)
-                    put("checkedCount", 0)
-                    put("totalCount", 0)
-                    put("items", JSONArray())
-                }.also { notesArr.put(it) }
-            }
-
-            resolvedNoteId = noteObj.optString("id", SYNTHETIC_NEW_TASKS_NOTE_ID)
-            val itemsArr = noteObj.optJSONArray("items") ?: JSONArray().also {
-                noteObj.put("items", it)
-            }
-
-            val newItemObj = JSONObject().apply {
-                put("lineIndex", -1)
-                put("text", cleaned)
-                put("isDone", false)
-            }
-            itemsArr.put(newItemObj)
-
-            val prevTotal = if (noteObj.has("totalCount")) {
-                noteObj.optInt("totalCount", itemsArr.length() - 1)
-            } else {
-                itemsArr.length() - 1
-            }
-            val prevPending = if (noteObj.has("pendingCount")) {
-                noteObj.optInt("pendingCount", itemsArr.length() - 1)
-            } else {
-                itemsArr.length() - 1
-            }
-            noteObj.put("totalCount", prevTotal + 1)
-            noteObj.put("pendingCount", prevPending + 1)
-
+            resolvedNoteId = insertTaskIntoNotesArray(
+                notesArr,
+                requestedNoteId,
+                requestedNoteTitle,
+                cleaned
+            )
             setTodoNotesJson(context, notesArr.toString())
         } catch (_: Exception) {
             if (resolvedNoteId.isEmpty()) {
@@ -620,6 +816,9 @@ object WidgetCacheStore {
             val quickAddObj = JSONObject().apply {
                 put("id", java.util.UUID.randomUUID().toString())
                 put("noteId", resolvedNoteId)
+                if (!requestedNoteTitle.isNullOrBlank()) {
+                    put("targetNoteTitle", requestedNoteTitle.trim())
+                }
                 put("text", cleaned)
                 put("timestamp", System.currentTimeMillis())
             }

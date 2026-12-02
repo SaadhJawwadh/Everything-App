@@ -90,21 +90,27 @@ class SpendingForecastService {
       }
     }
 
-    // Filter transactions for current month only
-    double currentMonthSpent = 0.0;
+    // Filter transactions for current month (budgeted-only pacing when budgets configured)
+    double totalMonthSpent = 0.0;
+    double budgetedMonthSpent = 0.0;
     final categorySpent = <String, double>{};
 
     for (final tx in transactions) {
       if (tx.isExpense && tx.category.toLowerCase() != 'transfer' && tx.date.year == year && tx.date.month == month) {
-        currentMonthSpent += tx.amount;
+        totalMonthSpent += tx.amount;
+        if (activeBudgets.containsKey(tx.category)) {
+          budgetedMonthSpent += tx.amount;
+        }
         categorySpent[tx.category] = (categorySpent[tx.category] ?? 0.0) + tx.amount;
       }
     }
+    final currentMonthSpent = totalBudget > 0 ? budgetedMonthSpent : totalMonthSpent;
 
     // Calculate historical daily burn rate from prior months for early-month smoothing
     final priorMonthTotals = <String, double>{};
     for (final tx in transactions) {
       if (tx.isExpense && tx.category.toLowerCase() != 'transfer' && (tx.date.year != year || tx.date.month != month)) {
+        if (totalBudget > 0 && !activeBudgets.containsKey(tx.category)) continue;
         final k = '${tx.date.year}-${tx.date.month}';
         priorMonthTotals[k] = (priorMonthTotals[k] ?? 0.0) + tx.amount;
       }
@@ -173,7 +179,11 @@ class SpendingForecastService {
       } else {
         status = SpendingPaceStatus.overPace;
         final projectedOver = (projectedMonthEndSpend - totalBudget);
-        paceMessage = 'Pacing fast! At current rate, projected to exceed budget by ${projectedOver.toStringAsFixed(0)}.';
+        if (projectedOver > 0.5) {
+          paceMessage = 'Pacing fast! At current rate, projected to exceed budget by ${projectedOver.toStringAsFixed(0)}.';
+        } else {
+          paceMessage = 'Spending pace is running ahead of the monthly timeline ($remainingDays day${remainingDays == 1 ? '' : 's'} remaining).';
+        }
       }
     }
 

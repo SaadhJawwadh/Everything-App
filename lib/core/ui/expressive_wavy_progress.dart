@@ -60,15 +60,23 @@ class _ExpressiveWavyLinearProgressState
     final primary = widget.color ?? colorScheme.primary;
     final bg = widget.backgroundColor ?? colorScheme.surfaceContainerHighest;
 
-    return RepaintBoundary(
-      child: CustomPaint(
-        size: Size(double.infinity, widget.height + 6.0),
-        painter: _WavyProgressPainter(
-          progress: widget.value,
-          animation: _controller,
-          color: primary,
-          backgroundColor: bg,
-          strokeWidth: widget.height,
+    final int? percent = widget.value != null
+        ? (widget.value!.clamp(0.0, 1.0) * 100).round()
+        : null;
+
+    return Semantics(
+      label: 'Progress indicator',
+      value: percent != null ? '$percent%' : 'In progress',
+      child: RepaintBoundary(
+        child: CustomPaint(
+          size: Size(double.infinity, widget.height + 6.0),
+          painter: _WavyProgressPainter(
+            progress: widget.value,
+            animation: _controller,
+            color: primary,
+            backgroundColor: bg,
+            strokeWidth: widget.height,
+          ),
         ),
       ),
     );

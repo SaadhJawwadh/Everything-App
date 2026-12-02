@@ -39,14 +39,9 @@ class WhatsNewSheet extends StatelessWidget {
         bgColor: theme.colorScheme.primaryContainer.withValues(alpha: isDark ? 0.3 : 0.4),
         items: [
           _WhatsNewItem(
-            icon: Icons.widgets_outlined,
-            title: "Material You home widgets",
-            desc: "Streamlined Tasks & Notes and Finances widgets with instant Home screen quick-add (+ Add another) and denser 3+ task rows.",
-          ),
-          _WhatsNewItem(
-            icon: Icons.lock_open_rounded,
-            title: "Always-visible widgets",
-            desc: "Home widgets stay live even when App Lock is enabled, while opening the app remains protected.",
+            icon: Icons.security_rounded,
+            title: "Hardened security & P2P sync",
+            desc: "Encrypt-then-MAC backup & P2P crypto, safer SQLite concurrency, and resilient multi-network device merging.",
             actionLabel: "Open Security Settings",
             onAction: () {
               Navigator.pop(context);
@@ -54,9 +49,14 @@ class WhatsNewSheet extends StatelessWidget {
             },
           ),
           _WhatsNewItem(
-            icon: Icons.style_outlined,
-            title: "Poster Story Cards & Web Companion",
-            desc: "Bold chromatic Story Card themes with poster typography, plus a PIN-protected local Wi-Fi browser companion.",
+            icon: Icons.widgets_outlined,
+            title: "Upgraded Home widgets & 8 languages",
+            desc: "Responsive Material You widgets, instant quick-add, Android 16 AppFunctions, and complete 8-locale parity.",
+          ),
+          _WhatsNewItem(
+            icon: Icons.keyboard_command_key_rounded,
+            title: "Faster search, shortcuts & iOS readiness",
+            desc: "Added Ctrl/Cmd + K search and Ctrl/Cmd + E expense shortcuts alongside iOS WidgetKit & AppIntents readiness.",
           ),
         ],
       ),
@@ -67,9 +67,9 @@ class WhatsNewSheet extends StatelessWidget {
         bgColor: theme.colorScheme.tertiaryContainer.withValues(alpha: isDark ? 0.3 : 0.4),
         items: [
           _WhatsNewItem(
-            icon: Icons.bolt_rounded,
-            title: "Faster ledger, cleaner cards & 8 languages",
-            desc: "Transactions open above the fold, tabular numerals keep figures aligned, and all widgets are translated across 8 languages.",
+            icon: Icons.auto_awesome_rounded,
+            title: "Polished M3 Expressive UI & accessibility",
+            desc: "High-contrast SnackBar icons, RTL wavy slider tracks, Semantics labels, 48dp touch targets, and expanded Settings Search.",
           ),
         ],
       ),
@@ -81,8 +81,8 @@ class WhatsNewSheet extends StatelessWidget {
         items: [
           _WhatsNewItem(
             icon: Icons.verified_user_rounded,
-            title: "Reliable saves, Story Cards & App Lock",
-            desc: "Fixed multi-slide Story Card Share All & Save All exports and unclipped 9:16 previews, preserved manual edits and image notes, and resolved PIN/App Lock resume conflicts.",
+            title: "Reliability, finance & note editor fixes",
+            desc: "Resolved notification currency symbols, Unicode search highlights, cross-platform share/SMS guards, and atomic ledger saves.",
           ),
         ],
       ),

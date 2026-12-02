@@ -84,19 +84,25 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
     }
   }
 
+  void _setActiveTab(String rawTab, {int? analyticsSubView}) {
+    final normalizedTab = rawTab == 'Ledger'
+        ? 'Ledger'
+        : rawTab == 'Split Bills'
+            ? 'Split Bills'
+            : 'Budgets';
+    setState(() {
+      _selectedTab = normalizedTab;
+      if (analyticsSubView != null) {
+        _analyticsSubView = analyticsSubView;
+      }
+    });
+    FinancialManagerScreen.activeTabNotifier.value = _selectedTab;
+  }
+
   void _handleTabRedirect() {
     final newTab = FinancialManagerScreen.tabRedirectNotifier.value;
     if (newTab != null && mounted) {
-      setState(() {
-        if (newTab == 'Ledger') {
-          _selectedTab = 'Ledger';
-        } else if (newTab == 'Split Bills') {
-          _selectedTab = 'Split Bills';
-        } else {
-          _selectedTab = 'Budgets';
-        }
-      });
-      FinancialManagerScreen.activeTabNotifier.value = _selectedTab;
+      _setActiveTab(newTab);
       FinancialManagerScreen.tabRedirectNotifier.value = null; // consume
     }
   }
@@ -568,16 +574,10 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
                     currency: currency,
                     forecast: forecast,
                     onTapDetailsWithPage: (page) {
-                      setState(() {
-                        _selectedTab = 'Budgets';
-                        _analyticsSubView = (page == 2) ? 1 : 0;
-                      });
+                      _setActiveTab('Budgets', analyticsSubView: (page == 2) ? 1 : 0);
                     },
                     onTapDetails: () {
-                      setState(() {
-                        _selectedTab = 'Budgets';
-                        _analyticsSubView = 0;
-                      });
+                      _setActiveTab('Budgets', analyticsSubView: 0);
                     },
                   );
                 },
@@ -714,10 +714,7 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
           if (finProvider.isSelectionMode) {
             finProvider.clearSelection();
           }
-          setState(() {
-            _selectedTab = newSelection.first;
-          });
-          FinancialManagerScreen.activeTabNotifier.value = newSelection.first;
+          _setActiveTab(newSelection.first);
           if (_scrollController.hasClients && _scrollController.offset > 0) {
             _scrollController.jumpTo(0.0);
           }

@@ -45,11 +45,19 @@ class TransactionCategory {
 
   static List<String> get allNames => _cache.isNotEmpty ? _cache.map((c) => c.name).toList() : all;
 
-  static String fromDescriptionCached(String description) {
-    if (_cache.isEmpty) return fromDescription(description);
+  static List<CategoryDefinition> get cachedDefinitions => List.unmodifiable(_cache);
+
+  static String fromDescriptionCached(String description) =>
+      fromDescriptionWithDefinitions(description, _cache);
+
+  static String fromDescriptionWithDefinitions(
+    String description,
+    List<CategoryDefinition> definitions,
+  ) {
+    if (definitions.isEmpty) return fromDescription(description);
     final desc = description.toLowerCase();
     final compounds = <(String, String)>[];
-    for (final cat in _cache) {
+    for (final cat in definitions) {
       for (final kw in cat.keywords) {
         if (kw.contains(' ')) compounds.add((kw, cat.name));
       }
@@ -58,7 +66,7 @@ class TransactionCategory {
     for (final (kw, name) in compounds) {
       if (_matches(desc, kw)) return name;
     }
-    for (final cat in _cache) {
+    for (final cat in definitions) {
       for (final kw in cat.keywords) {
         if (!kw.contains(' ') && _matches(desc, kw)) return cat.name;
       }

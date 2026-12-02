@@ -49,6 +49,7 @@ class NoteEditorScreen extends StatefulWidget {
   final String? initialFolder;
   final int? targetLineIndex;
   final String? targetChecklistText;
+  final bool refreshOnPop;
 
   const NoteEditorScreen({
     super.key,
@@ -60,6 +61,7 @@ class NoteEditorScreen extends StatefulWidget {
     this.initialFolder,
     this.targetLineIndex,
     this.targetChecklistText,
+    this.refreshOnPop = true,
   });
 
   @override
@@ -88,6 +90,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
   bool _isSaving = false;
   bool _pendingSave = false;
   Future<void>? _activeSaveFuture;
+  bool _isPopping = false;
+  bool _isDeleting = false;
   bool _isImageSelected = false;
   List<String> _noteUrls = [];
   DateTime? _reminderAt;
@@ -356,7 +360,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
       if (!listEquals(urls, _noteUrls)) {
         if (mounted) setState(() => _noteUrls = urls);
       }
-      saveNote();
+      saveNote(isAutoSave: true);
     });
   }
 
@@ -444,6 +448,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
   }
 
   void _showTagPicker() {
+    if (_isNoteInTrash) return;
     NoteTagPickerSheet.show(
       context,
       currentTags: tags,
@@ -459,34 +464,34 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
           _updateColorFromTags();
         });
         _debounce?.cancel();
-        unawaited(saveNote());
+        unawaited(saveNote(isAutoSave: true));
       },
       onTagCreated: (newTag, colorVal) {
         setState(() {
+          if (colorVal != 0) {
+            _tagColors[newTag] = colorVal;
+          }
           if (!tags.contains(newTag)) {
             tags.add(newTag);
-            _updateColorFromTags();
           }
           if (!_allTags.contains(newTag)) {
             _allTags.add(newTag);
           }
-          if (colorVal != 0) {
-            _tagColors[newTag] = colorVal;
-          }
+          _updateColorFromTags();
         });
         _debounce?.cancel();
-        unawaited(saveNote());
+        unawaited(saveNote(isAutoSave: true));
       },
     );
   }
 
   Future<void> _pickImage(ImageSource source) async {
+    if (_isNoteInTrash) return;
     final imagePath = await NoteMediaCoordinator.pickAndSaveImage(source);
     if (imagePath != null && mounted) {
       final (index, length) = _getNormalizedSelectionRange();
       _quillController.replaceText(
           index, length, BlockEmbed.image(imagePath), null);
-      Navigator.pop(context);
     }
   }
 
@@ -549,8 +554,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     );
   }
 
-  Future<void> saveNote() async {
-    if (_isNoteInTrash) return;
+  Future<void> saveNote({bool isAutoSave = false}) async {
+    if (_isNoteInTrash || _isDeleting) return;
     if (_isSaving) {
       _pendingSave = true;
       if (_activeSaveFuture != null) {
@@ -559,7 +564,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
       return;
     }
     _isSaving = true;
-    final future = _runSaveLoop();
+    final future = _runSaveLoop(isAutoSave: isAutoSave);
     _activeSaveFuture = future;
     try {
       await future;
@@ -571,10 +576,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     }
   }
 
-  Future<void> _runSaveLoop() async {
+  Future<void> _runSaveLoop({bool isAutoSave = false}) async {
     do {
       _pendingSave = false;
-      if (!mounted || _isNoteInTrash) break;
+      if (!mounted || _isNoteInTrash || _isDeleting) break;
       final settings = Provider.of<SettingsProvider>(context, listen: false);
       final (nextHasChanges, nextIsSaved, nextReminder, savedNote) =
           await NoteEditorActions.persistNote(
@@ -596,6 +601,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
         reminderAt: _reminderAt,
         lastScheduledReminder: _lastScheduledReminder,
         isNoteLocked: _isNoteLocked,
+        isAutoSave: isAutoSave,
       );
       _hasChanges = nextHasChanges;
       isNoteSaved = nextIsSaved;
@@ -644,18 +650,20 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
   }
 
   Future<void> _pickReminder() async {
+    if (_isNoteInTrash) return;
     final picked = await NoteEditorActions.pickReminder(context, _reminderAt);
     if (picked == null || !mounted) return;
     setState(() => _reminderAt = picked);
     _debounce?.cancel();
-    unawaited(saveNote());
+    unawaited(saveNote(isAutoSave: true));
   }
 
   void _clearReminder() {
+    if (_isNoteInTrash) return;
     AppHaptics.selectionClick();
     setState(() => _reminderAt = null);
     _debounce?.cancel();
-    unawaited(saveNote());
+    unawaited(saveNote(isAutoSave: true));
   }
 
   void _performSearch(String query) {
@@ -720,15 +728,17 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     }
   }
 
-  Future<void> _showTableInsertionDialog() =>
-      NoteEditorActions.showTableInsertionDialog(context, _quillController);
+  Future<void> _showTableInsertionDialog() {
+    if (_isNoteInTrash) return Future.value();
+    return NoteEditorActions.showTableInsertionDialog(context, _quillController);
+  }
 
   void _showNoteDetailsSheet() => NoteEditorActions.showNoteDetailsSheet(
         context: context,
         quillController: _quillController,
         folder: _folder,
-        createdAt: widget.note?.dateCreated,
-        updatedAt: widget.note?.dateModified,
+        createdAt: _lastSavedNote?.dateCreated ?? widget.note?.dateCreated ?? _dateCreated,
+        updatedAt: _lastSavedNote?.dateModified ?? widget.note?.dateModified,
       );
 
   void _showShareExportSheet() => NoteEditorActions.showShareExportSheet(
@@ -752,20 +762,22 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
       );
 
   Future<void> _pickFolder() async {
+    if (_isNoteInTrash) return;
     final chosen = await NoteEditorActions.pickFolder(context, _folder);
     if (chosen == null || !mounted) return;
     setState(() => _folder = chosen);
     _debounce?.cancel();
-    unawaited(saveNote());
+    unawaited(saveNote(isAutoSave: true));
   }
 
   Future<void> _toggleNoteLock() async {
+    if (_isNoteInTrash) return;
     final nextLocked =
         await NoteEditorActions.toggleNoteLock(context, _isNoteLocked);
     if (nextLocked == null || !mounted) return;
     setState(() => _isNoteLocked = nextLocked);
     _debounce?.cancel();
-    unawaited(saveNote());
+    unawaited(saveNote(isAutoSave: true));
   }
 
   Future<void> _restoreNoteFromTrash() async {
@@ -786,11 +798,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     );
   }
 
-  Future<void> _deleteNote() => NoteEditorActions.confirmAndDeleteNote(
-        context: context,
-        noteId: _noteId,
-        isNoteInTrash: _isNoteInTrash,
-      );
+  Future<void> _deleteNote() async {
+    _debounce?.cancel();
+    setState(() => _isDeleting = true);
+    final deleted = await NoteEditorActions.confirmAndDeleteNote(
+      context: context,
+      noteId: _noteId,
+      isNoteInTrash: _isNoteInTrash,
+    );
+    if (!deleted && mounted) {
+      setState(() => _isDeleting = false);
+    }
+  }
 
   void _showAiOptionsSheet() {
     final settings = Provider.of<SettingsProvider>(context, listen: false);
@@ -874,16 +893,39 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     final isKeyboardOpen = _isKeyboardOpen;
     final reduceMotion = AppLayout.shouldReduceMotion(context);
 
+    final isIos = defaultTargetPlatform == TargetPlatform.iOS;
+
     return PopScope(
-      canPop: false,
+      canPop: _isDeleting || isIos,
       onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
+        if (_isPopping || _isDeleting) return;
+        if (didPop) {
+          _isPopping = true;
+          _debounce?.cancel();
+          final noteProvider = widget.refreshOnPop && context.mounted
+              ? context.read<NoteProvider>()
+              : null;
+          if (!_isNoteInTrash) {
+            unawaited(
+              saveNote(isAutoSave: false).then((_) async {
+                if (noteProvider != null) {
+                  await noteProvider.refreshNotes();
+                }
+                await WidgetHelper.updateTodoWidgetData();
+              }),
+            );
+          } else {
+            unawaited(WidgetHelper.updateTodoWidgetData());
+          }
+          return;
+        }
+        _isPopping = true;
         try {
           _debounce?.cancel();
           if (!_isNoteInTrash) {
-            await saveNote();
+            await saveNote(isAutoSave: false);
           }
-          if (context.mounted) {
+          if (widget.refreshOnPop && context.mounted) {
             await context.read<NoteProvider>().refreshNotes();
           }
         } catch (e) {
@@ -978,11 +1020,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
                           onClearReminder: _clearReminder,
                           onPickFolder: _pickFolder,
                           onDeleteTag: (tag) {
+                            if (_isNoteInTrash) return;
                             setState(() {
                               tags.remove(tag);
                               _updateColorFromTags();
                             });
-                            saveNote();
+                            saveNote(isAutoSave: true);
                           },
                           onToggleCompletedCollapse: () {
                             setState(() {

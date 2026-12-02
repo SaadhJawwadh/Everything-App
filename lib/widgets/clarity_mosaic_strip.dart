@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../core/services/app_haptics.dart';
 import '../core/theme/app_layout.dart';
@@ -84,14 +85,18 @@ class ClarityMosaicStrip extends StatelessWidget {
               color: colorScheme.primary,
             ),
             const SizedBox(width: AppLayout.spaceS),
-            Text(
-              '$activeCount of 14 mindful days',
-              style: theme.textTheme.labelMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: colorScheme.onSurface,
+            Flexible(
+              child: Text(
+                '$activeCount of 14 mindful days',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: colorScheme.onSurface,
+                ),
               ),
             ),
-            const Spacer(),
+            const SizedBox(width: AppLayout.spaceS),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: days.map((day) {
@@ -103,7 +108,7 @@ class ClarityMosaicStrip extends StatelessWidget {
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 2.0),
                   child: Tooltip(
-                    message: '${_formatDayLabel(day)}: $activityCount action${activityCount == 1 ? '' : 's'}',
+                    message: '${_formatDayLabel(context, day)}: $activityCount action${activityCount == 1 ? '' : 's'}',
                     child: AnimatedContainer(
                       duration: AppLayout.animModal,
                       width: isToday ? 12 : 9,
@@ -130,34 +135,30 @@ class ClarityMosaicStrip extends StatelessWidget {
               }).toList(),
             ),
             const SizedBox(width: AppLayout.spaceXS),
-            Tooltip(
-              message: 'Hide Days of Clarity',
-              child: InkWell(
-                borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
-                onTap: () {
-                  AppHaptics.lightImpact();
-                  settings?.setShowClarityMosaic(false);
-                  ScaffoldMessenger.of(context).clearSnackBars();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: const Text('Days of Clarity hidden. Re-enable anytime in Settings.'),
-                      action: SnackBarAction(
-                        label: 'UNDO',
-                        onPressed: () {
-                          settings?.setShowClarityMosaic(true);
-                        },
-                      ),
+            IconButton(
+              tooltip: 'Hide Days of Clarity',
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              padding: EdgeInsets.zero,
+              onPressed: () {
+                AppHaptics.lightImpact();
+                settings?.setShowClarityMosaic(false);
+                ScaffoldMessenger.of(context).clearSnackBars();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: const Text('Days of Clarity hidden. Re-enable anytime in Settings.'),
+                    action: SnackBarAction(
+                      label: 'UNDO',
+                      onPressed: () {
+                        settings?.setShowClarityMosaic(true);
+                      },
                     ),
-                  );
-                },
-                child: Padding(
-                  padding: const EdgeInsets.all(3.0),
-                  child: Icon(
-                    Icons.close_rounded,
-                    size: 14,
-                    color: colorScheme.onSurfaceVariant.withValues(alpha: isDark ? 0.85 : 0.6),
                   ),
-                ),
+                );
+              },
+              icon: Icon(
+                Icons.close_rounded,
+                size: 16,
+                color: colorScheme.onSurfaceVariant.withValues(alpha: isDark ? 0.85 : 0.6),
               ),
             ),
           ],
@@ -170,8 +171,8 @@ class ClarityMosaicStrip extends StatelessWidget {
     return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
   }
 
-  static String _formatDayLabel(DateTime date) {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return '${months[date.month - 1]} ${date.day}';
+  static String _formatDayLabel(BuildContext context, DateTime date) {
+    final locale = Localizations.maybeLocaleOf(context)?.toLanguageTag();
+    return DateFormat.MMMd(locale).format(date);
   }
 }

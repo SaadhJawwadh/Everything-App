@@ -49,27 +49,29 @@ class ChangelogRelease {
 
 /// Latest release kept in Dart for synchronous rendering.
 final ChangelogRelease kLatestChangelog = ChangelogRelease(
-  version: 'v3.8.4',
-  date: 'November 28, 2026',
+  version: 'v3.9.0',
+  date: 'December 2, 2026',
   isLatest: true,
   categories: [
     ChangelogCategory(
       title: "What's New",
       items: [
-        'Instant Home Screen Quick-Add: Tapping + on the Tasks & Notes widget opens a lightweight Material You quick-add overlay right over your Home screen with + Add another for rapid multi-item entry.',
+        'Hardened Security & P2P Sync: Upgraded backup and P2P sync cryptography with Encrypt-then-MAC authentication, safer SQLite concurrency, and resilient multi-network peer merging.',
+        'Upgraded Home Widgets & 8 Languages: Improved Material You widget responsiveness, instant quick-add reliability, Android 16 AppFunctions, and complete 8-locale parity.',
+        'Universal Shortcuts & iOS Readiness: Added Ctrl/Cmd + K (Search) and Ctrl/Cmd + E (New Expense) shortcuts alongside iOS WidgetKit, AppIntents, and Shortcuts readiness.',
       ],
     ),
     ChangelogCategory(
       title: 'Improvements',
       items: [
-        'Higher-Density Tasks Widget: Refined task row spacing and added a bottom scroll fade so 3+ tasks fit cleanly at a glance.',
-        'Polished Quick-Add Sheet & Calmer Notes Grid: Added an outlined input box, smart submit states, + Add another, floating confirmation banners, and tighter 3-item checklist previews.',
+        'Polished M3 Expressive UI & Accessibility: Enhanced SnackBar contrast, toolbar IconTheme inheritance, RTL wavy slider painting, progress Semantics, and 48dp touch targets.',
+        'Settings & Onboarding Polish: Expanded Settings Search, fixed module-lock controls, and added QR pairing progress & 5-provider sync refresh in onboarding.',
       ],
     ),
     ChangelogCategory(
       title: 'Fixes',
       items: [
-        'Cold-Start Dark Flash: Matched the Android 12+ launch window background to the app surface so dark-mode launches transition smoothly.',
+        'Reliability, Finance & Note Editor Fixes: Fixed notification currency symbols, clamped Unicode search highlights, guarded cross-platform SMS/share APIs, and hardened atomic ledger & split-bill updates.',
       ],
     ),
   ],

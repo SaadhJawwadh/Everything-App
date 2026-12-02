@@ -50,14 +50,15 @@ class AppearanceSettingsScreen extends StatelessWidget {
                           showArrow: true,
                           onTap: () => SettingsDialogs.showThemePicker(context, settings),
                         ),
-                        SettingsSwitchTile(
-                          icon: Icons.color_lens_outlined,
-                          iconColor: colorScheme.secondary,
-                          title: l10n?.dynamicWallpaperTheme ?? 'Dynamic Wallpaper Theme',
-                          subtitle: l10n?.dynamicWallpaperSubtitle ?? 'Match app colors with device wallpaper (Android 12+)',
-                          value: settings.useDynamicColor,
-                          onChanged: settings.setUseDynamicColor,
-                        ),
+                        if (defaultTargetPlatform != TargetPlatform.iOS)
+                          SettingsSwitchTile(
+                            icon: Icons.color_lens_outlined,
+                            iconColor: colorScheme.secondary,
+                            title: l10n?.dynamicWallpaperTheme ?? 'Dynamic Wallpaper Theme',
+                            subtitle: l10n?.dynamicWallpaperSubtitle ?? 'Match app colors with device wallpaper (Android 12+)',
+                            value: settings.useDynamicColor,
+                            onChanged: settings.setUseDynamicColor,
+                          ),
                       ],
                     ),
                     const SizedBox(height: AppLayout.spaceL),

@@ -61,9 +61,13 @@ class _HomeAppBarState extends State<HomeAppBar> {
 
   void _handleSearchRequest() {
     if (HomeAppBar.searchRequestedNotifier.value && mounted) {
+      final currentQuery = context.read<NoteProvider>().searchQuery;
       setState(() {
         _skipNextSearchAnimation = true;
         _isSearching = true;
+        if (currentQuery.isNotEmpty && _searchController.text != currentQuery) {
+          _searchController.text = currentQuery;
+        }
       });
       HomeAppBar.searchRequestedNotifier.value = false;
     }
@@ -80,6 +84,21 @@ class _HomeAppBarState extends State<HomeAppBar> {
   @override
   Widget build(BuildContext context) {
     final noteProvider = context.watch<NoteProvider>();
+    if (_isSearching &&
+        noteProvider.searchQuery.isEmpty &&
+        _searchController.text.isNotEmpty &&
+        !(_debounceTimer?.isActive ?? false)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (context.read<NoteProvider>().searchQuery.isEmpty && _isSearching) {
+          setState(() {
+            _skipNextSearchAnimation = true;
+            _isSearching = false;
+            _searchController.clear();
+          });
+        }
+      });
+    }
     final noteViewMode = context.select<SettingsProvider, NoteViewMode>((s) => s.noteViewMode);
     final statusBarHeight = MediaQuery.paddingOf(context).top;
 
@@ -271,13 +290,6 @@ class _HomeAppBarState extends State<HomeAppBar> {
               setState(() {});
             },
           ),
-        IconButton(
-          icon: const Icon(Icons.search_rounded),
-          tooltip: l10n?.search ?? 'Search',
-          onPressed: () {
-            FocusScope.of(context).unfocus();
-          },
-        ),
         const SizedBox(width: 4),
       ],
     );
@@ -316,7 +328,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
           }
         },
       ),
-    );
+    ).whenComplete(controller.dispose);
   }
 
   void _showFolderPicker(BuildContext context, NoteProvider noteProvider) {

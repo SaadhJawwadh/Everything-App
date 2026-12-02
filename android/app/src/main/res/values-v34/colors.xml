@@ -14,6 +14,6 @@
     <color name="widget_divider">@android:color/system_outline_variant_light</color>
     <color name="widget_border">@android:color/system_outline_variant_light</color>
     <color name="widget_accent">@android:color/system_tertiary_light</color>
-    <color name="widget_income">#1B873F</color>
+    <color name="widget_income">#137333</color>
     <color name="widget_expense">#B3261E</color>
 </resources>

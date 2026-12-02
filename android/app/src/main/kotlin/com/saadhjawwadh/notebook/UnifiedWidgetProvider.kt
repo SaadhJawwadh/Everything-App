@@ -7,10 +7,11 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
-import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -87,50 +88,105 @@ class UnifiedWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int,
             options: Bundle? = null
         ) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val compactHeightViews = buildUnifiedViews(
+                    context = context,
+                    appWidgetId = appWidgetId,
+                    hideMonthSpent = false,
+                    hideTask2 = true
+                )
+                val tallViews = buildUnifiedViews(
+                    context = context,
+                    appWidgetId = appWidgetId,
+                    hideMonthSpent = false,
+                    hideTask2 = false
+                )
+                val sizeMap = mapOf(
+                    SizeF(240f, 110f) to compactHeightViews,
+                    SizeF(240f, 155f) to tallViews
+                )
+                appWidgetManager.updateAppWidget(appWidgetId, RemoteViews(sizeMap))
+            } else {
+                val opts = options ?: appWidgetManager.getAppWidgetOptions(appWidgetId)
+                val minWidth = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+                val minHeight = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+                val isCompact = (minWidth in 1..220) || (minHeight in 1..90)
+                val hideTask2 = isCompact || (minHeight in 1..145)
+                val views = buildUnifiedViews(
+                    context = context,
+                    appWidgetId = appWidgetId,
+                    hideMonthSpent = isCompact,
+                    hideTask2 = hideTask2
+                )
+                appWidgetManager.updateAppWidget(appWidgetId, views)
+            }
+        }
+
+        private fun buildUnifiedViews(
+            context: Context,
+            appWidgetId: Int,
+            hideMonthSpent: Boolean,
+            hideTask2: Boolean
+        ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.unified_widget_layout)
 
-            val opts = options ?: appWidgetManager.getAppWidgetOptions(appWidgetId)
-            val minWidth = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-            val minHeight = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
-            val isCompact = (minWidth in 1..220) || (minHeight in 1..90)
-
-            // 1. Finance Domain (respecting module toggle)
+            // 1. Finance Domain (respecting module toggle & privacy lock)
             val isFinanceEnabled = WidgetCacheStore.isFinancialManagerEnabled(context)
-            val incomeColor = ContextCompat.getColor(context, R.color.widget_income)
-            val expenseColor = ContextCompat.getColor(context, R.color.widget_expense)
-            val mutedColor = ContextCompat.getColor(context, R.color.widget_text_secondary)
+            val isFinanceLocked = isFinanceEnabled && WidgetCacheStore.isFinanceLocked(context)
 
             if (!isFinanceEnabled) {
+                views.setViewVisibility(R.id.unified_net_balance_positive, View.GONE)
+                views.setViewVisibility(R.id.unified_net_balance_negative, View.GONE)
+                views.setViewVisibility(R.id.unified_net_balance_muted, View.VISIBLE)
                 views.setTextViewText(
-                    R.id.unified_net_balance,
+                    R.id.unified_net_balance_muted,
                     context.getString(R.string.widget_finances_disabled)
                 )
-                views.setTextColor(R.id.unified_net_balance, mutedColor)
-                views.setTextViewText(R.id.unified_today_spent, "--")
+                views.setTextViewText(
+                    R.id.unified_today_spent,
+                    context.getString(R.string.widget_finances_disabled_tap)
+                )
+                views.setViewVisibility(R.id.unified_month_spent, View.GONE)
+            } else if (isFinanceLocked) {
+                views.setViewVisibility(R.id.unified_net_balance_positive, View.GONE)
+                views.setViewVisibility(R.id.unified_net_balance_negative, View.GONE)
+                views.setViewVisibility(R.id.unified_net_balance_muted, View.VISIBLE)
+                views.setTextViewText(R.id.unified_net_balance_muted, "••••")
+                views.setTextViewText(
+                    R.id.unified_today_spent,
+                    context.getString(R.string.widget_locked_title)
+                )
                 views.setViewVisibility(R.id.unified_month_spent, View.GONE)
             } else {
+                views.setViewVisibility(R.id.unified_net_balance_muted, View.GONE)
                 var spentToday = "--"
                 var spentMonth = "--"
                 var netMonth = "--"
                 var netPositive = true
                 try {
-                    val finJson = JSONObject(WidgetCacheStore.getFinanceSnapshotJson(context))
+                    val finJson = WidgetCacheStore.applyCalendarRollover(
+                        JSONObject(WidgetCacheStore.getFinanceSnapshotJson(context))
+                    )
                     spentToday = finJson.optString("spentToday", "--").ifBlank { "--" }
                     spentMonth = finJson.optString("spentMonth", "--").ifBlank { "--" }
                     netMonth = finJson.optString("netMonth", "--").ifBlank { "--" }
                     netPositive = finJson.optBoolean("netPositive", true)
                 } catch (_: Exception) {}
 
-                views.setTextViewText(R.id.unified_net_balance, netMonth)
-                views.setTextColor(
-                    R.id.unified_net_balance,
-                    if (netPositive) incomeColor else expenseColor
-                )
+                if (netPositive) {
+                    views.setViewVisibility(R.id.unified_net_balance_positive, View.VISIBLE)
+                    views.setViewVisibility(R.id.unified_net_balance_negative, View.GONE)
+                    views.setTextViewText(R.id.unified_net_balance_positive, netMonth)
+                } else {
+                    views.setViewVisibility(R.id.unified_net_balance_positive, View.GONE)
+                    views.setViewVisibility(R.id.unified_net_balance_negative, View.VISIBLE)
+                    views.setTextViewText(R.id.unified_net_balance_negative, netMonth)
+                }
                 views.setTextViewText(
                     R.id.unified_today_spent,
                     "${context.getString(R.string.widget_today_label)}: $spentToday"
                 )
-                if (isCompact) {
+                if (hideMonthSpent) {
                     views.setViewVisibility(R.id.unified_month_spent, View.GONE)
                 } else {
                     views.setViewVisibility(R.id.unified_month_spent, View.VISIBLE)
@@ -142,6 +198,7 @@ class UnifiedWidgetProvider : AppWidgetProvider() {
             }
 
             // 2. Notes & Checklist Domain
+            val isTodoLocked = WidgetCacheStore.isTodoLocked(context)
             val activeNoteId = WidgetCacheStore.getActiveNoteId(context, appWidgetId)
             val fallbackTitle = WidgetCacheStore.getActiveNoteTitle(context, appWidgetId)
             val isAllNotesMode = activeNoteId == "ALL_NOTES" || activeNoteId.isEmpty()
@@ -156,65 +213,75 @@ class UnifiedWidgetProvider : AppWidgetProvider() {
             var totalTaskCount = 0
             var checkedTaskCount = 0
 
-            val notesJsonStr = WidgetCacheStore.getTodoNotesJson(context)
-            try {
-                val notesArr = JSONArray(notesJsonStr)
-                for (i in 0 until notesArr.length()) {
-                    val noteObj = notesArr.getJSONObject(i)
-                    val noteId = noteObj.optString("id", "")
-                    if (!isAllNotesMode && noteId != activeNoteId) continue
+            if (!isTodoLocked) {
+                val notesJsonStr = WidgetCacheStore.getTodoNotesJson(context)
+                try {
+                    val notesArr = JSONArray(notesJsonStr)
+                    for (i in 0 until notesArr.length()) {
+                        val noteObj = notesArr.getJSONObject(i)
+                        val noteId = noteObj.optString("id", "")
+                        if (!isAllNotesMode && noteId != activeNoteId) continue
 
-                    if (!isAllNotesMode) {
-                        targetNoteId = activeNoteId
-                        val parsedTitle = noteObj.optString("title", "")
-                        if (parsedTitle.isNotBlank()) activeNoteTitle = parsedTitle
-                    }
+                        if (!isAllNotesMode) {
+                            targetNoteId = activeNoteId
+                            val parsedTitle = noteObj.optString("title", "")
+                            if (parsedTitle.isNotBlank()) activeNoteTitle = parsedTitle
+                        }
 
-                    val items = noteObj.optJSONArray("items")
-                    var arrayTotal = 0
-                    var arrayChecked = 0
-                    if (items != null) {
-                        for (j in 0 until items.length()) {
-                            val item = items.getJSONObject(j)
-                            arrayTotal++
-                            if (item.optBoolean("isDone", false)) {
-                                arrayChecked++
-                            } else if (pendingTasks.size < 2) {
-                                val text = item.optString("text", "").trim()
-                                if (text.isNotEmpty()) {
-                                    pendingTasks.add(
-                                        UnifiedTask(
-                                            noteId = noteId,
-                                            lineIndex = item.optInt("lineIndex", j),
-                                            text = text
+                        val items = noteObj.optJSONArray("items")
+                        var arrayTotal = 0
+                        var arrayChecked = 0
+                        if (items != null) {
+                            for (j in 0 until items.length()) {
+                                val item = items.getJSONObject(j)
+                                arrayTotal++
+                                if (item.optBoolean("isDone", false)) {
+                                    arrayChecked++
+                                } else if (pendingTasks.size < 2) {
+                                    val text = item.optString("text", "").trim()
+                                    if (text.isNotEmpty()) {
+                                        pendingTasks.add(
+                                            UnifiedTask(
+                                                noteId = noteId,
+                                                lineIndex = item.optInt("lineIndex", j),
+                                                text = text
+                                            )
                                         )
-                                    )
-                                    if (targetNoteId.isEmpty()) targetNoteId = noteId
+                                        if (targetNoteId.isEmpty()) targetNoteId = noteId
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    val noteTotal = if (noteObj.has("totalCount")) {
-                        noteObj.optInt("totalCount", arrayTotal)
-                    } else {
-                        arrayTotal
-                    }
-                    val noteChecked = if (noteObj.has("checkedCount")) {
-                        noteObj.optInt("checkedCount", arrayChecked)
-                    } else {
-                        arrayChecked
-                    }
-                    totalTaskCount += noteTotal
-                    checkedTaskCount += noteChecked
+                        val noteTotal = if (noteObj.has("totalCount")) {
+                            noteObj.optInt("totalCount", arrayTotal)
+                        } else {
+                            arrayTotal
+                        }
+                        val noteChecked = if (noteObj.has("checkedCount")) {
+                            noteObj.optInt("checkedCount", arrayChecked)
+                        } else {
+                            arrayChecked
+                        }
+                        totalTaskCount += noteTotal
+                        checkedTaskCount += noteChecked
 
-                    if (!isAllNotesMode) break
-                }
-            } catch (_: Exception) {}
+                        if (!isAllNotesMode) break
+                    }
+                } catch (_: Exception) {}
+            }
 
             views.setTextViewText(R.id.unified_note_title, activeNoteTitle)
 
-            if (pendingTasks.isNotEmpty()) {
+            if (isTodoLocked) {
+                views.setViewVisibility(R.id.unified_task_1_container, View.GONE)
+                views.setViewVisibility(R.id.unified_task_2_container, View.GONE)
+                views.setViewVisibility(R.id.unified_notes_empty, View.VISIBLE)
+                views.setTextViewText(
+                    R.id.unified_notes_empty,
+                    context.getString(R.string.widget_locked_title)
+                )
+            } else if (pendingTasks.isNotEmpty()) {
                 views.setViewVisibility(R.id.unified_notes_empty, View.GONE)
                 views.setViewVisibility(R.id.unified_task_1_container, View.VISIBLE)
                 views.setTextViewText(R.id.unified_task_1_text, pendingTasks[0].text)
@@ -236,7 +303,7 @@ class UnifiedWidgetProvider : AppWidgetProvider() {
                 )
                 views.setOnClickPendingIntent(R.id.unified_task_1_check, toggle1PendingIntent)
 
-                if (pendingTasks.size > 1 && !isCompact) {
+                if (pendingTasks.size > 1 && !hideTask2) {
                     views.setViewVisibility(R.id.unified_task_2_container, View.VISIBLE)
                     views.setTextViewText(R.id.unified_task_2_text, pendingTasks[1].text)
 
@@ -275,7 +342,11 @@ class UnifiedWidgetProvider : AppWidgetProvider() {
 
             // 3. Touch Action PendingIntents
             val ledgerIntent = Intent(context, MainActivity::class.java).apply {
-                action = "com.saadhjawwadh.notebook.VIEW_LEDGER"
+                action = if (isFinanceEnabled) {
+                    "com.saadhjawwadh.notebook.VIEW_LEDGER"
+                } else {
+                    "com.saadhjawwadh.notebook.OPEN_FINANCE_SETTINGS"
+                }
                 data = Uri.parse("widget://unified/$appWidgetId/ledger")
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
@@ -355,7 +426,7 @@ class UnifiedWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.unified_list_selector, pickerPendingIntent)
             views.setOnClickPendingIntent(R.id.unified_note_title, pickerPendingIntent)
 
-            appWidgetManager.updateAppWidget(appWidgetId, views)
+            return views
         }
     }
 }

@@ -13,7 +13,7 @@
     <color name="widget_text_secondary">@android:color/system_neutral2_200</color>
     <color name="widget_divider">@android:color/system_neutral2_700</color>
     <color name="widget_border">@android:color/system_neutral2_700</color>
-    <color name="widget_accent">@android:color/system_accent2_200</color>
+    <color name="widget_accent">@android:color/system_accent3_200</color>
     <color name="widget_income">#4CAF50</color>
     <color name="widget_expense">#F28B82</color>
 </resources>

@@ -239,8 +239,14 @@ class PeriodTrackerProvider extends ChangeNotifier {
 
     final ongoing = getCurrentOngoingPeriod();
     if (ongoing != null) {
-      final updated = ongoing.copyWith(endDate: todayUtc);
-      if (checkOverlap(ongoing.startDate, todayUtc, ongoing.id)) {
+      final startUtc = DateTime.utc(
+        ongoing.startDate.year,
+        ongoing.startDate.month,
+        ongoing.startDate.day,
+      );
+      final effectiveEnd = todayUtc.isBefore(startUtc) ? startUtc : todayUtc;
+      final updated = ongoing.copyWith(endDate: effectiveEnd);
+      if (checkOverlap(ongoing.startDate, effectiveEnd, ongoing.id)) {
         return false;
       }
       await PeriodRepository.instance.updatePeriodLog(updated);

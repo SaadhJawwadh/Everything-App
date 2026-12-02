@@ -3,7 +3,7 @@
     <shortcut
         android:shortcutId="new_note"
         android:enabled="true"
-        android:icon="@drawable/ic_shortcut_new_note"
+        android:icon="@drawable/ic_shortcut_badge_new_note"
         android:shortcutShortLabel="@string/shortcut_new_note_short"
         android:shortcutLongLabel="@string/shortcut_new_note_long">
         <intent
@@ -14,7 +14,7 @@
     <shortcut
         android:shortcutId="sync_devices"
         android:enabled="true"
-        android:icon="@drawable/ic_shortcut_sync"
+        android:icon="@drawable/ic_shortcut_badge_sync"
         android:shortcutShortLabel="@string/shortcut_sync_devices_short"
         android:shortcutLongLabel="@string/shortcut_sync_devices_long">
         <intent

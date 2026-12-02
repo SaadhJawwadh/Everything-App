@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/edge_fade_mask.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../widgets/bouncing_widget.dart';
 import '../../providers/settings_provider.dart';
 import '../widgets/onboarding_slides.dart';
@@ -81,9 +82,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final l10n = AppLocalizations.of(context);
 
-    return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
+    return PopScope(
+      canPop: _currentPage == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _currentPage > 0) {
+          _previousPage();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: theme.colorScheme.surface,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -113,7 +122,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           foregroundColor: theme.colorScheme.onSurfaceVariant,
                         ),
                         child: Text(
-                          _currentPage == _totalPages - 1 ? 'Done' : 'Skip',
+                          _currentPage == _totalPages - 1
+                              ? (l10n?.done ?? 'Done')
+                              : 'Skip',
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
@@ -165,7 +176,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             child: IconButton.outlined(
                               onPressed: _previousPage,
                               icon: const Icon(Icons.arrow_back_rounded),
-                              tooltip: 'Back',
+                              tooltip: l10n?.back ?? 'Back',
                             ),
                           ),
                         ),
@@ -192,41 +203,45 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
 
                       // Primary Action Button (Next / Get Started)
-                      BouncingWidget(
-                        onTap: _nextPage,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 48, minWidth: 100),
-                          child: Container(
-                            alignment: Alignment.center,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppLayout.spaceXL,
-                              vertical: AppLayout.spaceM,
-                            ),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primary,
-                              borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
-                              boxShadow: AppLayout.softShadow(context),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  _currentPage == _totalPages - 1 ? 'Get Started' : 'Next',
-                                  style: TextStyle(
-                                    color: theme.colorScheme.onPrimary,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
+                      Semantics(
+                        button: true,
+                        label: _currentPage == _totalPages - 1 ? 'Get Started' : 'Next',
+                        child: BouncingWidget(
+                          onTap: _nextPage,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 48, minWidth: 100),
+                            child: Container(
+                              alignment: Alignment.center,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppLayout.spaceXL,
+                                vertical: AppLayout.spaceM,
+                              ),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.primary,
+                                borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
+                                boxShadow: AppLayout.softShadow(context),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    _currentPage == _totalPages - 1 ? 'Get Started' : 'Next',
+                                    style: TextStyle(
+                                      color: theme.colorScheme.onPrimary,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: AppLayout.spaceS),
-                                Icon(
-                                  _currentPage == _totalPages - 1
-                                      ? Icons.check_circle_rounded
-                                      : Icons.arrow_forward_rounded,
-                                  color: theme.colorScheme.onPrimary,
-                                  size: 18,
-                                ),
-                              ],
+                                  const SizedBox(width: AppLayout.spaceS),
+                                  Icon(
+                                    _currentPage == _totalPages - 1
+                                        ? Icons.check_circle_rounded
+                                        : Icons.arrow_forward_rounded,
+                                    color: theme.colorScheme.onPrimary,
+                                    size: 18,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -238,6 +253,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

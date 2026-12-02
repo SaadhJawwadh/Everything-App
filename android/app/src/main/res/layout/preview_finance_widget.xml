@@ -192,7 +192,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
-                android:text="On Track"
+                android:text="@string/widget_pace_on_track"
                 android:textColor="@color/widget_income"
                 android:textSize="11sp" />
         </LinearLayout>

@@ -108,13 +108,20 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
               }
             },
           ),
-          const CustomScrollView(
-            slivers: [
-              ExpressiveSliverAppBar(
-                titleText: 'Scan Pair QR Code',
-                showBackButton: true,
-              ),
-            ],
+          const Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: CustomScrollView(
+              shrinkWrap: true,
+              physics: NeverScrollableScrollPhysics(),
+              slivers: [
+                ExpressiveSliverAppBar(
+                  titleText: 'Scan Pair QR Code',
+                  showBackButton: true,
+                ),
+              ],
+            ),
           ),
           Center(
             child: Container(

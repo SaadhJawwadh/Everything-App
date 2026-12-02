@@ -19,10 +19,11 @@
 
         <FrameLayout
             android:id="@+id/todo_item_checkbox_wrapper"
-            android:layout_width="44dp"
-            android:layout_height="40dp"
-            android:minWidth="44dp"
-            android:minHeight="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:minWidth="48dp"
+            android:minHeight="48dp"
+            android:background="@drawable/widget_item_ripple"
             android:clickable="true"
             android:focusable="true">
 
@@ -31,7 +32,7 @@
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:layout_gravity="center"
-                android:contentDescription="@string/widget_new_task"
+                android:contentDescription="@string/widget_mark_task_complete"
                 android:src="@drawable/ic_checkbox_unchecked" />
         </FrameLayout>
 
@@ -39,8 +40,9 @@
             android:id="@+id/todo_item_text_container"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:minHeight="40dp"
+            android:minHeight="48dp"
             android:layout_weight="1"
+            android:background="@drawable/widget_item_ripple"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_vertical"

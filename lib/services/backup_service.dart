@@ -14,6 +14,7 @@ export 'package:workmanager/workmanager.dart' show ExistingPeriodicWorkPolicy;
 import '../data/database_helper.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
+import '../core/services/app_share_helper.dart';
 import '../screens/app_lock_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:note_taking_app/features/settings/providers/settings_provider.dart';
@@ -39,6 +40,7 @@ import '../core/ui/app_dialog.dart';
 
 const kAutoBackupTaskName = 'com.saadhjawwadh.notebook.autoBackup';
 const kP2pBackgroundSyncTaskName = 'com.saadhjawwadh.notebook.p2pBackgroundSync';
+const kDailyFinanceAlertsTaskName = 'com.saadhjawwadh.notebook.dailyFinanceAlerts';
 
 @pragma('vm:entry-point')
 void callbackDispatcher() {
@@ -52,6 +54,10 @@ void callbackDispatcher() {
         final ok = await SmsService.performDailyTransactionSync();
         await NotificationService.checkUpcomingBillsAndDigest();
         return ok;
+      }
+      if (task == kDailyFinanceAlertsTaskName) {
+        await NotificationService.checkUpcomingBillsAndDigest();
+        return true;
       }
       if (task == kP2pBackgroundSyncTaskName) {
         await P2pRelaySyncService.instance.drainOfflineRelayMailboxes();
@@ -119,6 +125,10 @@ Future<String> generateBackupJson({Map<String, dynamic>? settingsOverride}) asyn
   try {
     deletedTransactionSmsIds = await db.query('deleted_transaction_sms_ids');
   } catch (_) {}
+  List<Map<String, dynamic>> deletedTransactionUuids = [];
+  try {
+    deletedTransactionUuids = await db.query('deleted_transaction_uuids');
+  } catch (_) {}
   List<Map<String, dynamic>> deletedPeriodLogs = [];
   try {
     deletedPeriodLogs = await db.query('deleted_period_logs');
@@ -154,12 +164,12 @@ Future<String> generateBackupJson({Map<String, dynamic>? settingsOverride}) asyn
       'showFinancialManager': prefs.getBool('showFinancialManager') ?? false,
       'showSplitBills': prefs.getBool('showSplitBills') ?? false,
       'enableSavingsVault': prefs.getBool('enableSavingsVault') ?? true,
-      'account1Name': prefs.getString('account1Name') ?? 'Daily Operating',
-      'account2Name': prefs.getString('account2Name') ?? 'Savings Vault',
+      'account1Name': prefs.getString('account1Name') ?? 'Daily',
+      'account2Name': prefs.getString('account2Name') ?? 'Savings',
       'categoryAccountRouting': routingMap,
       'categoryBudgets': budgetsMap,
       'defaultPaymentInfo': prefs.getString('defaultPaymentInfo') ?? '',
-      'trashAutoPurgeDays': prefs.getInt('trashAutoPurgeDays') ?? 7,
+      'trashAutoPurgeDays': prefs.getInt('trashAutoPurgeDays') ?? 30,
       'currency': prefs.getString('currency') ?? 'LKR',
       'selectedLanguageCode': prefs.getString('selectedLanguageCode') ?? 'system',
       'isPeriodTrackerEnabled': prefs.getBool('isPeriodTrackerEnabled') ?? false,
@@ -175,7 +185,7 @@ Future<String> generateBackupJson({Map<String, dynamic>? settingsOverride}) asyn
       'useDynamicColor': prefs.getBool('useDynamicColor') ?? true,
       'dailySyncEnabled': prefs.getBool('dailySyncEnabled') ?? false,
       'dailySyncTime': prefs.getString('dailySyncTime') ?? '20:00',
-      'smsSyncFrequency': prefs.getString('smsSyncFrequency') ?? 'daily',
+      'smsSyncFrequency': prefs.getString('smsSyncFrequency') ?? '12',
       'showProTips': prefs.getBool('showProTips') ?? true,
       'moveCompletedChecklistsToBottom': prefs.getBool('moveCompletedChecklistsToBottom') ?? false,
       'enableSmsImport': prefs.getBool('enableSmsImport') ?? true,
@@ -211,6 +221,7 @@ Future<String> generateBackupJson({Map<String, dynamic>? settingsOverride}) asyn
     'savingsGoals': savingsGoals,
     'deletedNotes': deletedNotes,
     'deletedTransactionSmsIds': deletedTransactionSmsIds,
+    'deletedTransactionUuids': deletedTransactionUuids,
     'deletedPeriodLogs': deletedPeriodLogs,
     'settings': settingsMap,
     'version': 11,
@@ -370,6 +381,34 @@ Future<void> syncP2pBackgroundSchedule({required bool hasPairedDevices}) async {
     );
   } catch (e) {
     debugPrint('Workmanager syncP2pBackgroundSchedule error: $e');
+  }
+}
+
+/// Schedules an independent daily WorkManager check for upcoming bill reminders
+/// and the optional Sunday weekly digest so they fire even when SMS auto-sync is off.
+Future<void> syncFinanceAlertsSchedule() async {
+  if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
+  if (Platform.environment.containsKey('FLUTTER_TEST')) return;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final enabled = (prefs.getBool('showFinancialManager') ?? false) &&
+        ((prefs.getBool('billRemindersEnabled') ?? true) ||
+            (prefs.getBool('weeklyDigestEnabled') ?? false));
+    if (!enabled) {
+      await Workmanager().cancelByUniqueName(kDailyFinanceAlertsTaskName);
+      return;
+    }
+    await Workmanager().registerPeriodicTask(
+      kDailyFinanceAlertsTaskName,
+      kDailyFinanceAlertsTaskName,
+      frequency: const Duration(hours: 24),
+      constraints: Constraints(
+        networkType: NetworkType.notRequired,
+      ),
+      existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+    );
+  } catch (e) {
+    debugPrint('Workmanager syncFinanceAlertsSchedule error: $e');
   }
 }
 
@@ -577,12 +616,14 @@ class BackupService {
       }
 
       String? dir;
-      try {
-        dir = await AppLockScreen.withLockIgnored(
-          () => FilePicker.platform.getDirectoryPath(),
-        );
-      } catch (_) {
-        dir = null;
+      if (!kIsWeb && !Platform.isIOS) {
+        try {
+          dir = await AppLockScreen.withLockIgnored(
+            () => FilePicker.platform.getDirectoryPath(),
+          );
+        } catch (_) {
+          dir = null;
+        }
       }
 
       final dateStr = DateTime.now().toString().replaceAll(RegExp(r'[: ]'), '_').split('.')[0];
@@ -604,8 +645,15 @@ class BackupService {
         final tempDir = await getTemporaryDirectory();
         final file = File('${tempDir.path}/notebook_backup_$dateStr.json');
         await file.writeAsString(exportPayload);
+        final origin = context.mounted
+            ? AppShareHelper.shareOriginFromContext(context)
+            : AppShareHelper.shareOriginFromContext(null);
         await AppLockScreen.withLockIgnored(
-          () => Share.shareXFiles([XFile(file.path)], text: 'Everything App Backup ($dateStr)'),
+          () => Share.shareXFiles(
+            [XFile(file.path)],
+            text: 'Everything App Backup ($dateStr)',
+            sharePositionOrigin: origin,
+          ),
         );
       }
     } catch (e) {
@@ -674,6 +722,45 @@ class BackupService {
         }
       }
 
+      const knownBackupKeys = {
+        'notes',
+        'tags',
+        'noteTags',
+        'transactions',
+        'categoryDefinitions',
+        'smsContacts',
+        'periodLogs',
+        'recurringRules',
+        'splitBills',
+        'splitParticipants',
+        'splitContacts',
+        'savingsGoals',
+        'deletedNotes',
+        'deletedTransactionSmsIds',
+        'deletedTransactionUuids',
+        'deletedPeriodLogs',
+        'settings',
+        'version',
+      };
+      final hasValidSchema = data.keys.any(knownBackupKeys.contains) &&
+          (data['version'] is int ||
+              data['notes'] is List ||
+              data['transactions'] is List ||
+              data['periodLogs'] is List ||
+              data['settings'] is Map);
+      if (!hasValidSchema) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Invalid backup file: Unrecognized backup format'),
+              backgroundColor: Theme.of(context).colorScheme.error,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+        return;
+      }
+
       if (context.mounted) {
         final confirmed = await AppDialog.show<bool>(
           context: context,
@@ -730,6 +817,22 @@ class BackupService {
     final db = await DatabaseHelper.instance.database;
     
     await db.transaction((txn) async {
+      Future<Set<String>> allowedCols(String table) async {
+        try {
+          final info = await txn.rawQuery('PRAGMA table_info($table)');
+          return info.map((c) => c['name']?.toString()).whereType<String>().toSet();
+        } catch (_) {
+          return {};
+        }
+      }
+
+      Map<String, Object?> filterCols(Map<String, Object?> map, Set<String> cols) {
+        if (cols.isNotEmpty) {
+          map.removeWhere((k, _) => !cols.contains(k));
+        }
+        return map;
+      }
+
       // Clear existing dynamic data to ensure integrity (children before parents for FK safety)
       await txn.delete('note_tags');
       await txn.delete('notes');
@@ -746,33 +849,98 @@ class BackupService {
       try {
         await txn.delete('deleted_notes');
         await txn.delete('deleted_transaction_sms_ids');
+        await txn.delete('deleted_transaction_uuids');
         await txn.delete('deleted_period_logs');
       } catch (_) {}
       // Built-in categories and contacts are kept, but we replace custom ones
       await txn.delete('category_definitions', where: 'isBuiltIn = 0');
       await txn.delete('sms_contacts', where: 'isBuiltIn = 0');
 
+      final txOldToNewId = <int, int>{};
+      final txUuidToNewId = <String, int>{};
+
+      if (data.containsKey('transactions') && data['transactions'] is List) {
+        final allowedTxCols = await allowedCols('transactions');
+        for (final row in data['transactions']) {
+          if (row is! Map) continue;
+          final rawMap = Map<String, Object?>.from(row);
+          final oldIdRaw = rawMap['_id'];
+          final int? oldId = oldIdRaw is int ? oldIdRaw : int.tryParse(oldIdRaw?.toString() ?? '');
+          final map = Map<String, Object?>.from(rawMap)..remove('_id');
+          if (map['isExpense'] is bool) {
+            map['isExpense'] = (map['isExpense'] as bool) ? 1 : 0;
+          }
+          if (map['isAiRefined'] is bool) {
+            map['isAiRefined'] = (map['isAiRefined'] as bool) ? 1 : 0;
+          }
+          if (!map.containsKey('category') || map['category'] == null) {
+            map['category'] = 'Other';
+          }
+          filterCols(map, allowedTxCols);
+          final newId = await txn.insert('transactions', map, conflictAlgorithm: ConflictAlgorithm.replace);
+          if (oldId != null) {
+            txOldToNewId[oldId] = newId;
+          }
+          final uuidStr = map['uuid']?.toString();
+          if (uuidStr != null && uuidStr.isNotEmpty) {
+            txUuidToNewId[uuidStr] = newId;
+          }
+        }
+      }
+
       final batch = txn.batch();
 
-      if (data.containsKey('deletedNotes')) {
+      if (data.containsKey('deletedNotes') && data['deletedNotes'] is List) {
+        final cols = await allowedCols('deleted_notes');
         for (final row in data['deletedNotes']) {
-          batch.insert('deleted_notes', Map<String, Object?>.from(row), conflictAlgorithm: ConflictAlgorithm.replace);
+          if (row is Map) {
+            batch.insert(
+              'deleted_notes',
+              filterCols(Map<String, Object?>.from(row), cols),
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
+          }
         }
       }
-      if (data.containsKey('deletedTransactionSmsIds')) {
+      if (data.containsKey('deletedTransactionSmsIds') && data['deletedTransactionSmsIds'] is List) {
+        final cols = await allowedCols('deleted_transaction_sms_ids');
         for (final row in data['deletedTransactionSmsIds']) {
-          batch.insert('deleted_transaction_sms_ids', Map<String, Object?>.from(row), conflictAlgorithm: ConflictAlgorithm.replace);
+          if (row is Map) {
+            batch.insert(
+              'deleted_transaction_sms_ids',
+              filterCols(Map<String, Object?>.from(row), cols),
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
+          }
         }
       }
-      if (data.containsKey('deletedPeriodLogs')) {
+      if (data.containsKey('deletedTransactionUuids') && data['deletedTransactionUuids'] is List) {
+        final cols = await allowedCols('deleted_transaction_uuids');
+        for (final row in data['deletedTransactionUuids']) {
+          if (row is Map) {
+            batch.insert(
+              'deleted_transaction_uuids',
+              filterCols(Map<String, Object?>.from(row), cols),
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
+          }
+        }
+      }
+      if (data.containsKey('deletedPeriodLogs') && data['deletedPeriodLogs'] is List) {
+        final cols = await allowedCols('deleted_period_logs');
         for (final row in data['deletedPeriodLogs']) {
-          batch.insert('deleted_period_logs', Map<String, Object?>.from(row), conflictAlgorithm: ConflictAlgorithm.replace);
+          if (row is Map) {
+            batch.insert(
+              'deleted_period_logs',
+              filterCols(Map<String, Object?>.from(row), cols),
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
+          }
         }
       }
 
       if (data.containsKey('notes')) {
-        final noteColsInfo = await txn.rawQuery('PRAGMA table_info(notes)');
-        final allowedNoteCols = noteColsInfo.map((c) => c['name']?.toString()).whereType<String>().toSet();
+        final allowedNoteCols = await allowedCols('notes');
         for (final row in data['notes']) {
           final map = Map<String, Object?>.from(row)..remove('tags');
           if (map['isArchived'] is bool) {
@@ -795,26 +963,26 @@ class BackupService {
           if (!map.containsKey('category') || map['category'] == null || (map['category'] as String).isEmpty) {
             map['category'] = 'Notes';
           }
-          if (allowedNoteCols.isNotEmpty) {
-            map.removeWhere((k, _) => !allowedNoteCols.contains(k));
-          }
+          filterCols(map, allowedNoteCols);
           batch.insert('notes', map, conflictAlgorithm: ConflictAlgorithm.replace);
         }
       }
       if (data.containsKey('tags')) {
+        final allowedTagCols = await allowedCols('tags');
         for (final row in data['tags']) {
-          final map = Map<String, Object?>.from(row);
+          final map = filterCols(Map<String, Object?>.from(row), allowedTagCols);
           if (map['name'] != null) {
             batch.insert('tags', map, conflictAlgorithm: ConflictAlgorithm.replace);
           }
         }
       }
       if (data.containsKey('noteTags')) {
+        final allowedNtCols = await allowedCols('note_tags');
         for (final row in data['noteTags']) {
-          final map = Map<String, Object?>.from(row);
+          final map = filterCols(Map<String, Object?>.from(row), allowedNtCols);
           final tagName = map['tag_name'] as String?;
           if (tagName != null && tagName.isNotEmpty) {
-            batch.insert('tags', {'name': tagName}, conflictAlgorithm: ConflictAlgorithm.ignore);
+            batch.insert('tags', {'name': tagName, 'color': 0xFF607D8B}, conflictAlgorithm: ConflictAlgorithm.ignore);
           }
           batch.insert('note_tags', map, conflictAlgorithm: ConflictAlgorithm.replace);
         }
@@ -828,7 +996,7 @@ class BackupService {
               for (final tag in tags) {
                 final tagName = tag.toString().trim();
                 if (tagName.isNotEmpty) {
-                  batch.insert('tags', {'name': tagName}, conflictAlgorithm: ConflictAlgorithm.ignore);
+                  batch.insert('tags', {'name': tagName, 'color': 0xFF607D8B}, conflictAlgorithm: ConflictAlgorithm.ignore);
                   batch.insert('note_tags', {'note_id': id, 'tag_name': tagName}, conflictAlgorithm: ConflictAlgorithm.ignore);
                 }
               }
@@ -836,90 +1004,106 @@ class BackupService {
           }
         }
       }
-      if (data.containsKey('transactions')) {
-        for (final row in data['transactions']) {
-          final map = Map<String, Object?>.from(row)..remove('_id');
-          if (map['isExpense'] is bool) {
-            map['isExpense'] = (map['isExpense'] as bool) ? 1 : 0;
-          }
-          if (map['isAiRefined'] is bool) {
-            map['isAiRefined'] = (map['isAiRefined'] as bool) ? 1 : 0;
-          }
-          if (!map.containsKey('category') || map['category'] == null) {
-            map['category'] = 'Other';
-          }
-          batch.insert('transactions', map, conflictAlgorithm: ConflictAlgorithm.replace);
-        }
-      }
-      if (data.containsKey('recurringRules')) {
+      if (data.containsKey('recurringRules') && data['recurringRules'] is List) {
+        final allowedRuleCols = await allowedCols('recurring_rules');
         for (final row in data['recurringRules']) {
+          if (row is! Map) continue;
           final map = Map<String, Object?>.from(row);
           if (map['isExpense'] is bool) {
             map['isExpense'] = (map['isExpense'] as bool) ? 1 : 0;
           }
+          filterCols(map, allowedRuleCols);
           batch.insert('recurring_rules', map, conflictAlgorithm: ConflictAlgorithm.replace);
         }
       }
-      if (data.containsKey('categoryDefinitions')) {
+      if (data.containsKey('categoryDefinitions') && data['categoryDefinitions'] is List) {
+        final allowedCatCols = await allowedCols('category_definitions');
         for (final row in data['categoryDefinitions']) {
+          if (row is! Map) continue;
           final map = Map<String, Object?>.from(row);
           if (map['isBuiltIn'] is bool) {
             map['isBuiltIn'] = (map['isBuiltIn'] as bool) ? 1 : 0;
           }
+          filterCols(map, allowedCatCols);
           batch.insert('category_definitions', map, conflictAlgorithm: ConflictAlgorithm.replace);
         }
       }
-      if (data.containsKey('smsContacts')) {
+      if (data.containsKey('smsContacts') && data['smsContacts'] is List) {
+        final allowedSmsCols = await allowedCols('sms_contacts');
         for (final row in data['smsContacts']) {
+          if (row is! Map) continue;
           final map = Map<String, Object?>.from(row);
           if (map['isBuiltIn'] is bool) {
             map['isBuiltIn'] = (map['isBuiltIn'] as bool) ? 1 : 0;
           }
-          batch.insert('sms_contacts', map, conflictAlgorithm: ConflictAlgorithm.ignore);
+          if (map['isBlocked'] is bool) {
+            map['isBlocked'] = (map['isBlocked'] as bool) ? 1 : 0;
+          }
+          filterCols(map, allowedSmsCols);
+          batch.insert('sms_contacts', map, conflictAlgorithm: ConflictAlgorithm.replace);
         }
       }
       if (data.containsKey('periodLogs')) {
-        final periodColsInfo = await txn.rawQuery('PRAGMA table_info(period_logs)');
-        final allowedPeriodCols = periodColsInfo.map((c) => c['name']?.toString()).whereType<String>().toSet();
+        final allowedPeriodCols = await allowedCols('period_logs');
         for (final row in data['periodLogs']) {
-          final map = Map<String, Object?>.from(row);
-          if (allowedPeriodCols.isNotEmpty) {
-            map.removeWhere((k, _) => !allowedPeriodCols.contains(k));
-          }
+          final map = filterCols(Map<String, Object?>.from(row), allowedPeriodCols);
           batch.insert('period_logs', map, conflictAlgorithm: ConflictAlgorithm.replace);
         }
       }
       if (data.containsKey('splitBills') && data['splitBills'] is List) {
+        final allowedBillCols = await allowedCols('split_bills');
         for (final row in data['splitBills']) {
           if (row is Map) {
             final map = Map<String, Object?>.from(row);
             if (map['isPayerUser'] is bool) {
               map['isPayerUser'] = (map['isPayerUser'] as bool) ? 1 : 0;
             }
+            final rawTxId = map['transactionId'];
+            final int? oldTxId = rawTxId is int ? rawTxId : int.tryParse(rawTxId?.toString() ?? '');
+            final txUuid = map['transactionUuid']?.toString();
+            map['transactionId'] =
+                (txUuid != null && txUuid.isNotEmpty ? txUuidToNewId[txUuid] : null) ??
+                (oldTxId != null ? txOldToNewId[oldTxId] : null);
+            filterCols(map, allowedBillCols);
             batch.insert('split_bills', map, conflictAlgorithm: ConflictAlgorithm.replace);
           }
         }
       }
       if (data.containsKey('splitParticipants') && data['splitParticipants'] is List) {
+        final allowedPartCols = await allowedCols('split_participants');
         for (final row in data['splitParticipants']) {
           if (row is Map) {
             final map = Map<String, Object?>.from(row);
             if (map['hasPaid'] is bool) {
               map['hasPaid'] = (map['hasPaid'] as bool) ? 1 : 0;
             }
+            final rawSettleId = map['settlementTransactionId'];
+            final int? oldSettleId =
+                rawSettleId is int ? rawSettleId : int.tryParse(rawSettleId?.toString() ?? '');
+            final settleUuid = map['settlementTransactionUuid']?.toString();
+            map['settlementTransactionId'] =
+                (settleUuid != null && settleUuid.isNotEmpty ? txUuidToNewId[settleUuid] : null) ??
+                (oldSettleId != null ? txOldToNewId[oldSettleId] : null);
+            filterCols(map, allowedPartCols);
             batch.insert('split_participants', map, conflictAlgorithm: ConflictAlgorithm.replace);
           }
         }
       }
       if (data.containsKey('splitContacts') && data['splitContacts'] is List) {
+        final allowedContactCols = await allowedCols('split_contacts');
         for (final row in data['splitContacts']) {
           if (row is Map) {
-            batch.insert('split_contacts', Map<String, Object?>.from(row), conflictAlgorithm: ConflictAlgorithm.replace);
+            batch.insert(
+              'split_contacts',
+              filterCols(Map<String, Object?>.from(row), allowedContactCols),
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
           }
         }
       }
       final savingsGoalsList = data['savingsGoals'] ?? data['savings_goals'];
       if (savingsGoalsList is List) {
+        final allowedGoalCols = await allowedCols('savings_goals');
         for (final row in savingsGoalsList) {
           if (row is Map) {
             final map = Map<String, Object?>.from(row);
@@ -927,6 +1111,7 @@ class BackupService {
               map['isCompleted'] = (map['isCompleted'] as bool) ? 1 : 0;
             }
             map['createdAt'] ??= DateTime.now().toIso8601String();
+            filterCols(map, allowedGoalCols);
             batch.insert('savings_goals', map, conflictAlgorithm: ConflictAlgorithm.replace);
           }
         }
@@ -935,11 +1120,6 @@ class BackupService {
       await batch.commit(noResult: true);
     });
 
-    await TransactionCategory.reload();
-    await SmsService.reloadSmsContacts();
-    await WidgetHelper.updateWidgetData();
-    await WidgetHelper.updateTodoWidgetData();
-
     if (context != null && context.mounted) {
       final noteProvider = Provider.of<NoteProvider>(context, listen: false);
       final financeProvider = Provider.of<FinancialManagerProvider>(context, listen: false);
@@ -947,6 +1127,17 @@ class BackupService {
       final savingsGoalProvider = Provider.of<SavingsGoalProvider>(context, listen: false);
       final periodProvider = Provider.of<PeriodTrackerProvider>(context, listen: false);
       final settingsProvider = Provider.of<SettingsProvider>(context, listen: false);
+
+      if (data.containsKey('settings') && data['settings'] is Map) {
+        await settingsProvider.restoreFromBackupMap(
+          Map<String, dynamic>.from(data['settings'] as Map),
+        );
+      }
+
+      await TransactionCategory.reload();
+      await SmsService.reloadSmsContacts();
+      await WidgetHelper.updateWidgetData();
+      await WidgetHelper.updateTodoWidgetData();
 
       try {
         await noteProvider.refreshNotes();
@@ -979,11 +1170,11 @@ class BackupService {
       }
 
       FinancialManagerScreen.refreshNotifier.value = DateTime.now().millisecondsSinceEpoch;
-
-      if (data.containsKey('settings')) {
-        await settingsProvider.restoreFromBackupMap(Map<String, dynamic>.from(data['settings'] as Map));
-      }
     } else {
+      await TransactionCategory.reload();
+      await SmsService.reloadSmsContacts();
+      await WidgetHelper.updateWidgetData();
+      await WidgetHelper.updateTodoWidgetData();
       FinancialManagerScreen.refreshNotifier.value = DateTime.now().millisecondsSinceEpoch;
     }
   }
@@ -1020,12 +1211,14 @@ class BackupService {
       }
 
       String? dir;
-      try {
-        dir = await AppLockScreen.withLockIgnored(
-          () => FilePicker.platform.getDirectoryPath(),
-        );
-      } catch (_) {
-        dir = null;
+      if (!kIsWeb && !Platform.isIOS) {
+        try {
+          dir = await AppLockScreen.withLockIgnored(
+            () => FilePicker.platform.getDirectoryPath(),
+          );
+        } catch (_) {
+          dir = null;
+        }
       }
 
       final dateStr = DateTime.now().toString().replaceAll(RegExp(r'[: ]'), '_').split('.')[0];
@@ -1046,8 +1239,15 @@ class BackupService {
         final tempDir = await getTemporaryDirectory();
         final file = File('${tempDir.path}/transactions_export_$dateStr.csv');
         await file.writeAsString(csvBuffer.toString());
+        final origin = context.mounted
+            ? AppShareHelper.shareOriginFromContext(context)
+            : AppShareHelper.shareOriginFromContext(null);
         await AppLockScreen.withLockIgnored(
-          () => Share.shareXFiles([XFile(file.path)], text: 'Transaction Ledger Export ($dateStr)'),
+          () => Share.shareXFiles(
+            [XFile(file.path)],
+            text: 'Transaction Ledger Export ($dateStr)',
+            sharePositionOrigin: origin,
+          ),
         );
       }
     } catch (e) {
@@ -1070,17 +1270,63 @@ class BackupService {
     return value;
   }
 
-  static List<Map<String, dynamic>> _parseCsvBufferInIsolate(String content) {
+  @visibleForTesting
+  static List<Map<String, dynamic>> parseCsvBufferForTest(
+    String content, {
+    List<String> knownCategories = const [],
+  }) =>
+      _parseCsvBufferInIsolate(content, knownCategories: knownCategories);
+
+  @visibleForTesting
+  static List<String> parseCsvLineForTest(String line) => _parseCsvLine(line);
+
+  static Map<String, int> _resolveCsvColumns(List<String> headerFields) {
+    final map = <String, int>{};
+    for (int i = 0; i < headerFields.length; i++) {
+      final h = headerFields[i].trim().toLowerCase();
+      if (h == 'id' || h == '_id') {
+        map.putIfAbsent('id', () => i);
+      } else if (h.contains('date')) {
+        map.putIfAbsent('date', () => i);
+      } else if (h.contains('amount') || h == 'value') {
+        map.putIfAbsent('amount', () => i);
+      } else if (h == 'type' || h.contains('kind')) {
+        map.putIfAbsent('type', () => i);
+      } else if (h.contains('category')) {
+        map.putIfAbsent('category', () => i);
+      } else if (h.contains('desc') || h.contains('memo') || h.contains('title')) {
+        map.putIfAbsent('description', () => i);
+      } else if (h.contains('sms')) {
+        map.putIfAbsent('smsId', () => i);
+      }
+    }
+    return map;
+  }
+
+  static List<Map<String, dynamic>> _parseCsvBufferInIsolate(
+    String content, {
+    List<String> knownCategories = const [],
+  }) {
     final lines = const LineSplitter().convert(content);
     final results = <Map<String, dynamic>>[];
+    final categories = knownCategories.isNotEmpty ? knownCategories : TransactionCategory.all;
+    final categoryLowerMap = {for (final c in categories) c.toLowerCase(): c};
+
+    Map<String, int>? colMap;
     for (int i = 0; i < lines.length; i++) {
       final line = lines[i].trim();
       if (line.isEmpty) continue;
-      if (i == 0 && (line.toLowerCase().contains('date') || line.toLowerCase().contains('amount'))) {
-        continue;
-      }
 
       final fields = _parseCsvLine(line);
+      if (i == 0 || (colMap == null && results.isEmpty)) {
+        final lower = line.toLowerCase();
+        if (lower.contains('date') ||
+            lower.contains('amount') ||
+            lower.contains('description')) {
+          colMap = _resolveCsvColumns(fields);
+          continue;
+        }
+      }
       if (fields.length < 3) continue;
 
       DateTime? date;
@@ -1088,31 +1334,81 @@ class BackupService {
       bool isExpense = true;
       String category = 'Other';
       String description = 'CSV Imported';
+      String? smsId;
 
-      for (final field in fields) {
-        final trimmed = field.trim();
-        if (amount == null) {
-          final parsedAmt = double.tryParse(trimmed.replaceAll(',', ''));
-          if (parsedAmt != null && parsedAmt > 0) {
-            amount = parsedAmt;
-            continue;
+      if (colMap != null && colMap.containsKey('amount')) {
+        final amtIdx = colMap['amount']!;
+        if (amtIdx < fields.length) {
+          final parsedAmt = double.tryParse(fields[amtIdx].trim().replaceAll(',', ''));
+          if (parsedAmt != null && parsedAmt != 0) {
+            if (parsedAmt < 0) isExpense = true;
+            amount = parsedAmt.abs();
           }
         }
-        if (date == null) {
-          final parsedDate = DateTime.tryParse(trimmed);
-          if (parsedDate != null) {
-            date = parsedDate;
-            continue;
+        final dateIdx = colMap['date'];
+        if (dateIdx != null && dateIdx < fields.length) {
+          date = DateTime.tryParse(fields[dateIdx].trim());
+        }
+        final typeIdx = colMap['type'];
+        if (typeIdx != null && typeIdx < fields.length) {
+          final tLower = fields[typeIdx].trim().toLowerCase();
+          if (tLower == 'income' || tLower == 'credit') {
+            isExpense = false;
+          } else if (tLower == 'expense' || tLower == 'debit') {
+            isExpense = true;
           }
         }
-        if (trimmed.toLowerCase() == 'income' || trimmed.toLowerCase() == 'credit') {
-          isExpense = false;
-        } else if (trimmed.toLowerCase() == 'expense' || trimmed.toLowerCase() == 'debit') {
-          isExpense = true;
-        } else if (category == 'Other' && TransactionCategory.allNames.contains(trimmed)) {
-          category = trimmed;
-        } else if (description == 'CSV Imported' && trimmed.isNotEmpty && double.tryParse(trimmed) == null) {
-          description = trimmed;
+        final catIdx = colMap['category'];
+        if (catIdx != null && catIdx < fields.length) {
+          final rawCat = fields[catIdx].trim();
+          if (rawCat.isNotEmpty) {
+            category = categoryLowerMap[rawCat.toLowerCase()] ?? rawCat;
+          }
+        }
+        final descIdx = colMap['description'];
+        if (descIdx != null && descIdx < fields.length) {
+          final rawDesc = fields[descIdx].trim();
+          if (rawDesc.isNotEmpty) {
+            description = rawDesc;
+          }
+        }
+        final smsIdx = colMap['smsId'];
+        if (smsIdx != null && smsIdx < fields.length) {
+          final rawSms = fields[smsIdx].trim();
+          if (rawSms.isNotEmpty) {
+            smsId = rawSms;
+          }
+        }
+      } else {
+        final idIdx = colMap?['id'];
+        for (int fIdx = 0; fIdx < fields.length; fIdx++) {
+          if (idIdx != null && fIdx == idIdx) continue;
+          final trimmed = fields[fIdx].trim();
+          if (date == null) {
+            final parsedDate = DateTime.tryParse(trimmed);
+            if (parsedDate != null) {
+              date = parsedDate;
+              continue;
+            }
+          }
+          if (amount == null && (trimmed.contains('.') || RegExp(r'^-?[\d,]+(\.\d+)?$').hasMatch(trimmed))) {
+            final parsedAmt = double.tryParse(trimmed.replaceAll(',', ''));
+            if (parsedAmt != null && parsedAmt > 0) {
+              amount = parsedAmt;
+              continue;
+            }
+          }
+          if (trimmed.toLowerCase() == 'income' || trimmed.toLowerCase() == 'credit') {
+            isExpense = false;
+          } else if (trimmed.toLowerCase() == 'expense' || trimmed.toLowerCase() == 'debit') {
+            isExpense = true;
+          } else if (category == 'Other' && categoryLowerMap.containsKey(trimmed.toLowerCase())) {
+            category = categoryLowerMap[trimmed.toLowerCase()]!;
+          } else if (description == 'CSV Imported' &&
+              trimmed.isNotEmpty &&
+              double.tryParse(trimmed.replaceAll(',', '')) == null) {
+            description = trimmed;
+          }
         }
       }
 
@@ -1123,6 +1419,7 @@ class BackupService {
           'date': (date ?? DateTime.now()).toIso8601String(),
           'isExpense': isExpense,
           'category': category,
+          if (smsId != null) 'smsId': smsId,
         });
       }
     }
@@ -1148,12 +1445,12 @@ class BackupService {
       final content = await file.readAsString();
       if (content.trim().isEmpty) return;
 
-      int importedCount = 0;
+      final knownCategories = List<String>.from(TransactionCategory.allNames);
       final repository = TransactionRepository.instance;
 
       final parsedData = kIsWeb
-          ? _parseCsvBufferInIsolate(content)
-          : await Isolate.run(() => _parseCsvBufferInIsolate(content));
+          ? _parseCsvBufferInIsolate(content, knownCategories: knownCategories)
+          : await Isolate.run(() => _parseCsvBufferInIsolate(content, knownCategories: knownCategories));
 
       final models = parsedData
           .map((item) => TransactionModel(
@@ -1162,9 +1459,20 @@ class BackupService {
                 date: DateTime.parse(item['date'] as String),
                 isExpense: item['isExpense'] as bool,
                 category: item['category'] as String,
+                smsId: item['smsId'] as String?,
               ))
           .toList();
-      importedCount = await repository.bulkInsertTransactions(models);
+      final importedCount = await repository.bulkInsertTransactions(models);
+
+      await WidgetHelper.updateWidgetData();
+      FinancialManagerScreen.refreshNotifier.value = DateTime.now().millisecondsSinceEpoch;
+      if (context.mounted) {
+        try {
+          await Provider.of<FinancialManagerProvider>(context, listen: false).refresh();
+        } catch (e) {
+          debugPrint('FinancialManagerProvider refresh error after CSV import: $e');
+        }
+      }
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1194,7 +1502,12 @@ class BackupService {
     for (int i = 0; i < line.length; i++) {
       final char = line[i];
       if (char == '"') {
-        insideQuotes = !insideQuotes;
+        if (insideQuotes && i + 1 < line.length && line[i + 1] == '"') {
+          buffer.write('"');
+          i++;
+        } else {
+          insideQuotes = !insideQuotes;
+        }
       } else if (char == ',' && !insideQuotes) {
         result.add(buffer.toString());
         buffer.clear();

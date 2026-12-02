@@ -68,6 +68,15 @@ class _MinimalChartDeckState extends State<MinimalChartDeck> {
     if (!identical(widget.categoryExpenses, oldWidget.categoryExpenses)) {
       _recomputeSortedCategories();
     }
+    if (_currentPage >= _pageCount) {
+      final targetPage = _pageCount - 1;
+      _currentPage = targetPage;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _pageController.hasClients) {
+          _pageController.jumpToPage(targetPage);
+        }
+      });
+    }
   }
 
   void _recomputeMonthlyCache() {
@@ -96,8 +105,11 @@ class _MinimalChartDeckState extends State<MinimalChartDeck> {
   }
 
   void _handleDetailsTap() {
-    widget.onTapDetailsWithPage?.call(_currentPage);
-    widget.onTapDetails?.call();
+    if (widget.onTapDetailsWithPage != null) {
+      widget.onTapDetailsWithPage!(_currentPage);
+    } else {
+      widget.onTapDetails?.call();
+    }
   }
 
   @override

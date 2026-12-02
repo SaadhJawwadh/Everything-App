@@ -60,4 +60,13 @@
     <string name="widget_quick_add_save">Ajouter</string>
     <string name="widget_quick_add_another">+ Ajouter une autre</string>
     <string name="widget_quick_add_added_fmt">Ajoutée : %1$s</string>
+    <string name="widget_notes_label">Notes rapides</string>
+    <string name="widget_unified_label">Espace unifié</string>
+    <string name="widget_mark_task_complete">Marquer la tâche comme terminée</string>
+    <string name="widget_quick_add_target_fmt">Ajout à : %1$s</string>
+    <string name="widget_preview_daily_tasks">Tâches du jour</string>
+    <string name="widget_preview_left_3">3 restantes</string>
+    <string name="widget_preview_task_1">Vérifier le budget mensuel</string>
+    <string name="widget_preview_task_2">Faire les courses</string>
+    <string name="widget_preview_task_3">Synchroniser via Wi-Fi</string>
 </resources>

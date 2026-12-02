@@ -337,7 +337,12 @@ class _NoteMigrationSheetState extends State<NoteMigrationSheet> {
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: _isLoading ? null : () => setState(() => _parsedNotes = null),
+                    onPressed: _isLoading
+                        ? null
+                        : () => setState(() {
+                              _parsedNotes = null;
+                              _detectedTags.clear();
+                            }),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: const StadiumBorder(),

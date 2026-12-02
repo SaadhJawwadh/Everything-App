@@ -304,5 +304,14 @@
   "lockAppNow": "立即锁定应用",
   "hideWidgetDataWhenLocked": "锁定时隐藏小组件内容",
   "hideWidgetDataWhenLockedSubtitle": "锁定时用 •••• 遮蔽财务余额并隐藏桌面小组件中的任务",
-  "financesDisabledShortcutHint": "请在设置中启用财务管理以使用此快捷方式"
+  "financesDisabledShortcutHint": "请在设置中启用财务管理以使用此快捷方式",
+  "pinToHomeScreen": "固定到主屏幕",
+  "pinToHomeScreenSubtitle": "一键将自适应桌面小组件直接添加到您的启动器。",
+  "pinWidgetTasksTitle": "任务与笔记",
+  "pinWidgetTasksDesc": "支持一键勾选、清单切换和快速添加任务的交互式清单。",
+  "pinWidgetFinancesTitle": "财务",
+  "pinWidgetFinancesDesc": "每日与月度收支、双账户余额及消费趋势折线图。",
+  "pinAction": "固定",
+  "pinWidgetSent": "已向启动器发送固定请求",
+  "pinWidgetUnsupported": "当前启动器不支持直接固定，请从主屏幕小组件菜单中添加。"
 }

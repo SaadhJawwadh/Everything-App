@@ -81,7 +81,8 @@ class TodoWidgetProvider : AppWidgetProvider() {
             val state = loadState(context, appWidgetId)
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val stripViews = buildStripViews(context, appWidgetId, state)
+                val narrowStripViews = buildStripViews(context, appWidgetId, state, isNarrow = true)
+                val wideStripViews = buildStripViews(context, appWidgetId, state, isNarrow = false)
                 val compactViews = buildListViews(
                     context = context,
                     appWidgetId = appWidgetId,
@@ -108,11 +109,11 @@ class TodoWidgetProvider : AppWidgetProvider() {
                 )
 
                 val sizeMap = mapOf(
-                    SizeF(110f, 56f) to stripViews,
-                    SizeF(180f, 56f) to stripViews,
+                    SizeF(140f, 56f) to narrowStripViews,
+                    SizeF(240f, 56f) to wideStripViews,
                     SizeF(140f, 110f) to compactViews,
-                    SizeF(250f, 110f) to standardViews,
-                    SizeF(360f, 280f) to expandedViews
+                    SizeF(240f, 110f) to standardViews,
+                    SizeF(280f, 240f) to expandedViews
                 )
                 appWidgetManager.updateAppWidget(appWidgetId, RemoteViews(sizeMap))
             } else {
@@ -121,7 +122,7 @@ class TodoWidgetProvider : AppWidgetProvider() {
                 val minHeight = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
 
                 val views = when {
-                    minHeight in 1..90 -> buildStripViews(context, appWidgetId, state)
+                    minHeight in 1..90 -> buildStripViews(context, appWidgetId, state, isNarrow = minWidth in 1..209)
                     (minWidth in 1..200) || (minHeight in 1..150) -> buildListViews(
                         context = context,
                         appWidgetId = appWidgetId,
@@ -130,7 +131,7 @@ class TodoWidgetProvider : AppWidgetProvider() {
                         isExpanded = false,
                         state = state
                     )
-                    minWidth >= 340 && minHeight >= 260 -> buildListViews(
+                    minWidth >= 270 && minHeight >= 240 -> buildListViews(
                         context = context,
                         appWidgetId = appWidgetId,
                         layoutRes = R.layout.todo_widget_expanded,
@@ -252,9 +253,22 @@ class TodoWidgetProvider : AppWidgetProvider() {
         private fun buildStripViews(
             context: Context,
             appWidgetId: Int,
-            state: TodoWidgetState
+            state: TodoWidgetState,
+            isNarrow: Boolean = false
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.todo_widget_strip)
+            val unlockIntent = activityIntent(context, appWidgetId, 6, ACTION_VIEW_NOTES)
+
+            if (WidgetCacheStore.isTodoLocked(context)) {
+                views.setViewVisibility(R.id.todo_content_container, View.GONE)
+                views.setViewVisibility(R.id.todo_locked_container, View.VISIBLE)
+                views.setOnClickPendingIntent(android.R.id.background, unlockIntent)
+                views.setOnClickPendingIntent(R.id.todo_locked_container, unlockIntent)
+                return views
+            }
+
+            views.setViewVisibility(R.id.todo_locked_container, View.GONE)
+            views.setViewVisibility(R.id.todo_content_container, View.VISIBLE)
 
             views.setOnClickPendingIntent(
                 R.id.todo_strip_new_note,
@@ -268,16 +282,19 @@ class TodoWidgetProvider : AppWidgetProvider() {
                 R.id.todo_strip_search,
                 activityIntent(context, appWidgetId, 5, ACTION_SEARCH)
             )
-            views.setOnClickPendingIntent(
-                android.R.id.background,
-                activityIntent(context, appWidgetId, 6, ACTION_VIEW_NOTES)
-            )
+            views.setOnClickPendingIntent(android.R.id.background, unlockIntent)
 
-            if (state.pendingCount <= 0) {
+            if (isNarrow) {
+                views.setViewVisibility(R.id.todo_strip_search, View.GONE)
                 views.setViewVisibility(R.id.todo_strip_badge, View.GONE)
             } else {
-                views.setViewVisibility(R.id.todo_strip_badge, View.VISIBLE)
-                views.setTextViewText(R.id.todo_strip_badge, state.pendingCount.toString())
+                views.setViewVisibility(R.id.todo_strip_search, View.VISIBLE)
+                if (state.pendingCount <= 0) {
+                    views.setViewVisibility(R.id.todo_strip_badge, View.GONE)
+                } else {
+                    views.setViewVisibility(R.id.todo_strip_badge, View.VISIBLE)
+                    views.setTextViewText(R.id.todo_strip_badge, state.pendingCount.toString())
+                }
             }
 
             return views
@@ -295,6 +312,13 @@ class TodoWidgetProvider : AppWidgetProvider() {
 
             val unlockPendingIntent = activityIntent(context, appWidgetId, 6, ACTION_VIEW_NOTES)
             views.setOnClickPendingIntent(android.R.id.background, unlockPendingIntent)
+
+            if (WidgetCacheStore.isTodoLocked(context)) {
+                views.setViewVisibility(R.id.todo_content_container, View.GONE)
+                views.setViewVisibility(R.id.todo_locked_container, View.VISIBLE)
+                views.setOnClickPendingIntent(R.id.todo_locked_container, unlockPendingIntent)
+                return views
+            }
 
             views.setViewVisibility(R.id.todo_locked_container, View.GONE)
             views.setViewVisibility(R.id.todo_content_container, View.VISIBLE)

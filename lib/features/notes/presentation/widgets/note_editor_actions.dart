@@ -153,18 +153,29 @@ class NoteEditorActions {
         ),
       );
       final jsonStr = jsonEncode(rowsList);
-      final index = quillController.selection.baseOffset;
-      final length = quillController.selection.extentOffset - index;
+      final sel = quillController.selection;
+      final docLen = quillController.document.length;
+      final int start;
+      final int length;
+      if (sel.isValid) {
+        start = sel.start.clamp(0, docLen > 0 ? docLen - 1 : 0);
+        final end = sel.end.clamp(0, docLen > 0 ? docLen - 1 : 0);
+        length = (end - start).clamp(0, docLen - start);
+      } else {
+        start = 0;
+        length = 0;
+      }
 
       quillController.replaceText(
-        index,
+        start,
         length,
         TableBlockEmbed(jsonStr),
         null,
       );
 
+      final nextOffset = (start + 1).clamp(0, quillController.document.length - 1);
       quillController.updateSelection(
-        TextSelection.collapsed(offset: index + 1),
+        TextSelection.collapsed(offset: nextOffset),
         ChangeSource.local,
       );
     }
@@ -325,7 +336,8 @@ class NoteEditorActions {
   }
 
   /// Confirms and deletes (or moves to Trash) a note, showing an Undo SnackBar.
-  static Future<void> confirmAndDeleteNote({
+  /// Returns true if the note was deleted, false if cancelled.
+  static Future<bool> confirmAndDeleteNote({
     required BuildContext context,
     required String noteId,
     required bool isNoteInTrash,
@@ -379,7 +391,9 @@ class NoteEditorActions {
           ),
         );
       }
+      return true;
     }
+    return false;
   }
 
   /// Checks whether the current cursor position triggers a `/` slash command.
@@ -441,9 +455,17 @@ class NoteEditorActions {
         quillController.formatSelection(Attribute.unchecked);
         break;
       case 'table':
+        final postSel = quillController.selection;
+        final docLen = quillController.document.length;
+        final safeStart = postSel.isValid
+            ? postSel.start.clamp(0, docLen > 0 ? docLen - 1 : 0)
+            : slashLineStart.clamp(0, docLen > 0 ? docLen - 1 : 0);
+        final safeEnd = postSel.isValid
+            ? postSel.end.clamp(0, docLen > 0 ? docLen - 1 : 0)
+            : safeStart;
         insertTableDirect(
           quillController: quillController,
-          selectionRange: selectionRange,
+          selectionRange: (safeStart, (safeEnd - safeStart).clamp(0, docLen - safeStart)),
         );
         break;
       case 'code':
@@ -482,7 +504,11 @@ class NoteEditorActions {
       ),
     );
     final jsonStr = jsonEncode(rowsList);
-    final (index, length) = selectionRange;
+    final (rawIndex, rawLength) = selectionRange;
+    final docLen = quillController.document.length;
+    final maxIdx = docLen > 0 ? docLen - 1 : 0;
+    final index = rawIndex.clamp(0, maxIdx);
+    final length = rawLength.clamp(0, (docLen - index).clamp(0, docLen));
 
     quillController.replaceText(
       index,
@@ -492,7 +518,9 @@ class NoteEditorActions {
     );
 
     quillController.updateSelection(
-      TextSelection.collapsed(offset: index + 1),
+      TextSelection.collapsed(
+        offset: (index + 1).clamp(0, quillController.document.length - 1),
+      ),
       ChangeSource.local,
     );
   }
@@ -552,6 +580,31 @@ class NoteEditorActions {
     }
   }
 
+  /// Reconstructs the full Quill document Delta including collapsed completed checklist items.
+  static Delta buildFullDocumentDelta({
+    required QuillController quillController,
+    required bool moveCompletedChecklistsToBottom,
+    required List<String> completedItems,
+  }) {
+    var delta = quillController.document.toDelta();
+    if (moveCompletedChecklistsToBottom && completedItems.isNotEmpty) {
+      if (delta.length == 1 &&
+          delta.first.data == '\n' &&
+          (delta.first.attributes == null || delta.first.attributes!.isEmpty)) {
+        delta = Delta();
+      }
+      for (final text in completedItems) {
+        if (text.trim().isEmpty) continue;
+        delta = delta.concat(
+          Delta()
+            ..insert(text, {'strike': true})
+            ..insert('\n', {'list': 'checked'}),
+        );
+      }
+    }
+    return delta;
+  }
+
   /// Persists the note to `NoteRepository`, updates the Android widget, and syncs reminders.
   /// Returns `(hasChanges, isNoteSaved, lastScheduledReminder, savedNote)`.
   static Future<(bool, bool, DateTime?, Note?)> persistNote({
@@ -572,23 +625,13 @@ class NoteEditorActions {
     required DateTime? reminderAt,
     required DateTime? lastScheduledReminder,
     required bool isNoteLocked,
+    bool isAutoSave = false,
   }) async {
-    var delta = quillController.document.toDelta();
-    if (moveCompletedChecklistsToBottom && completedItems.isNotEmpty) {
-      if (delta.length == 1 &&
-          delta.first.data == '\n' &&
-          (delta.first.attributes == null || delta.first.attributes!.isEmpty)) {
-        delta = Delta();
-      }
-      for (final text in completedItems) {
-        if (text.trim().isEmpty) continue;
-        delta = delta.concat(
-          Delta()
-            ..insert(text, {'strike': true})
-            ..insert('\n', {'list': 'checked'}),
-        );
-      }
-    }
+    final delta = buildFullDocumentDelta(
+      quillController: quillController,
+      moveCompletedChecklistsToBottom: moveCompletedChecklistsToBottom,
+      completedItems: completedItems,
+    );
     final content = RichTextUtils.deltaToJson(delta);
     final plainText = quillController.document.toPlainText().trim();
     final hasEmbeds = delta.toList().any((op) => op.data is Map);
@@ -600,7 +643,7 @@ class NoteEditorActions {
     final exists = initialNote != null || isNoteSaved;
 
     if (isEmpty) {
-      if (exists) {
+      if (exists && !isAutoSave) {
         await NoteRepository.instance.deleteNote(noteId);
         return (true, false, lastScheduledReminder, null);
       }
@@ -611,8 +654,11 @@ class NoteEditorActions {
     if (initialNote == null) {
       hasChanges = true;
     } else {
+      final canonicalInitialContent = RichTextUtils.deltaToJson(
+        RichTextUtils.contentToDelta(initialNote.content),
+      );
       hasChanges = title != initialNote.title ||
-          content != initialNote.content ||
+          content != canonicalInitialContent ||
           isPinned != initialNote.isPinned ||
           isArchived != initialNote.isArchived ||
           color != initialNote.color ||

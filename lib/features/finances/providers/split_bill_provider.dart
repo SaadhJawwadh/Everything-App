@@ -204,6 +204,7 @@ class SplitBillProvider extends ChangeNotifier {
       await _repository.restoreSplitBill(id);
       FinancialManagerScreen.refreshNotifier.value++;
       await loadSplitBills(showLoading: false);
+      P2pSyncProvider.activeInstance?.triggerEventSync();
     } catch (e) {
       debugPrint('[SplitBillProvider] Error restoring bill: $e');
       await loadSplitBills(showLoading: false);
@@ -250,6 +251,7 @@ class SplitBillProvider extends ChangeNotifier {
       }
       _contactBalances = await _repository.getContactNetBalances();
       notifyListeners();
+      P2pSyncProvider.activeInstance?.triggerEventSync();
       return removedTxId;
     } catch (e) {
       await loadSplitBills(showLoading: false);
@@ -310,6 +312,7 @@ class SplitBillProvider extends ChangeNotifier {
       }
       _contactBalances = await _repository.getContactNetBalances();
       notifyListeners();
+      P2pSyncProvider.activeInstance?.triggerEventSync();
       return removedTxId;
     } catch (e) {
       await loadSplitBills(showLoading: false);
@@ -367,6 +370,7 @@ class SplitBillProvider extends ChangeNotifier {
         settlementTransactionId: settlementTransactionId,
       );
       await loadSplitBills(showLoading: false);
+      P2pSyncProvider.activeInstance?.triggerEventSync();
     } catch (e) {
       await loadSplitBills(showLoading: false);
     }
@@ -412,6 +416,7 @@ class SplitBillProvider extends ChangeNotifier {
         FinancialManagerScreen.refreshNotifier.value++;
       }
       await loadSplitBills(showLoading: false);
+      P2pSyncProvider.activeInstance?.triggerEventSync();
       return removedTxIds;
     } catch (e) {
       await loadSplitBills(showLoading: false);
@@ -420,6 +425,8 @@ class SplitBillProvider extends ChangeNotifier {
   }
 
   void _recalculateMetrics() {
+    _cachedFilteredBills = null;
+    _cachedAvailableGroupTags = null;
     double owedToUser = 0.0;
     double userOwes = 0.0;
     final lowerBalances = <String, double>{};

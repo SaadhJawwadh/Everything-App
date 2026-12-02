@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -82,8 +83,10 @@ class Bip340Schnorr {
     final dBytes = _bigIntToBytes32(d);
     final pxBytes = _bigIntToBytes32(px);
 
-    // Deterministic nonce per BIP-340 (aux_rand = 32 zero bytes -> t = d ^ taggedHash("BIP0340/aux", zeros))
-    final auxHash = _taggedHash('BIP0340/aux', Uint8List(32));
+    // Hedged nonce per BIP-340 (aux_rand = 32 CSPRNG bytes -> t = d ^ taggedHash("BIP0340/aux", aux_rand))
+    final rng = Random.secure();
+    final auxRand = Uint8List.fromList(List<int>.generate(32, (_) => rng.nextInt(256)));
+    final auxHash = _taggedHash('BIP0340/aux', auxRand);
     final t = Uint8List(32);
     for (int i = 0; i < 32; i++) {
       t[i] = dBytes[i] ^ auxHash[i];
@@ -236,11 +239,31 @@ class P2pRelaySyncService {
   final SyncCryptoService _crypto = SyncCryptoService.instance;
   final Map<String, WebSocket> _sockets = {};
   final Map<String, StreamSubscription<dynamic>> _socketSubscriptions = {};
+  final Set<String> _connectingUrls = {};
   final Map<String, List<Completer<Map<String, dynamic>>>> _pendingRpcReplies = {};
-  final Map<String, Map<int, String>> _incomingChunkBuffers = {};
+  final Map<String, ({DateTime createdAt, Map<int, String> chunks})> _incomingChunkBuffers = {};
   final Set<String> _processedMessageIds = {};
   final Set<String> _inFlightMailboxIds = {};
   int _mailboxMergedCounter = 0;
+
+  static bool isHighEntropySecret(String s) => s.trim().length >= 24;
+
+  static String generateHighEntropySecret() {
+    final rng = Random.secure();
+    final bytes = List<int>.generate(32, (_) => rng.nextInt(256));
+    return base64UrlEncode(bytes).replaceAll('=', '');
+  }
+
+  static bool _isAllowedRelayUrl(String url) {
+    final uri = Uri.tryParse(url.trim());
+    if (uri == null || uri.host.isEmpty) return false;
+    if (uri.scheme == 'wss') return true;
+    if (uri.scheme == 'ws') {
+      final host = uri.host.toLowerCase();
+      return host == '127.0.0.1' || host == 'localhost' || host == '::1';
+    }
+    return false;
+  }
 
   bool _isListening = false;
   bool get isListening => _isListening;
@@ -310,9 +333,7 @@ class P2pRelaySyncService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final custom = prefs.getString(customRelayPrefKey)?.trim();
-      if (custom != null &&
-          custom.isNotEmpty &&
-          (custom.startsWith('wss://') || custom.startsWith('ws://'))) {
+      if (custom != null && custom.isNotEmpty && _isAllowedRelayUrl(custom)) {
         urls.add(custom);
       }
     } catch (_) {}
@@ -329,6 +350,9 @@ class P2pRelaySyncService {
     if (trimmed.isEmpty) {
       await prefs.remove(customRelayPrefKey);
     } else {
+      if (!_isAllowedRelayUrl(trimmed)) {
+        throw ArgumentError('Custom relay URL must use wss:// (or ws://localhost for local testing).');
+      }
       await prefs.setString(customRelayPrefKey, trimmed);
     }
     if (_isListening) {
@@ -418,10 +442,16 @@ class P2pRelaySyncService {
   }
 
   Future<void> _connectSingleRelay(String url) async {
+    if (_connectingUrls.contains(url)) return;
+    _connectingUrls.add(url);
     try {
       // ignore: close_sinks
       final ws = await WebSocket.connect(url).timeout(const Duration(seconds: 4));
       ws.pingInterval = const Duration(seconds: 20);
+      final prevSub = _socketSubscriptions.remove(url);
+      final prevWs = _sockets.remove(url);
+      await prevSub?.cancel().catchError((_) {});
+      await prevWs?.close().catchError((_) {});
       _sockets[url] = ws;
       // ignore: cancel_subscriptions
       final sub = ws.listen(
@@ -431,12 +461,16 @@ class P2pRelaySyncService {
           }
         },
         onDone: () {
-          _sockets.remove(url);
-          _socketSubscriptions.remove(url);
+          if (identical(_sockets[url], ws)) {
+            _sockets.remove(url);
+            _socketSubscriptions.remove(url);
+          }
         },
         onError: (_) {
-          _sockets.remove(url);
-          _socketSubscriptions.remove(url);
+          if (identical(_sockets[url], ws)) {
+            _sockets.remove(url);
+            _socketSubscriptions.remove(url);
+          }
         },
         cancelOnError: true,
       );
@@ -444,6 +478,8 @@ class P2pRelaySyncService {
       _subscribeOnSocket(ws);
     } catch (_) {
       // Relay unreachable (e.g. completely offline LAN without internet); silently ignore
+    } finally {
+      _connectingUrls.remove(url);
     }
   }
 
@@ -557,6 +593,30 @@ class P2pRelaySyncService {
       final content = event['content'] as String?;
       if (content == null || content.isEmpty) return;
 
+      // Verify NIP-01 canonical event ID and BIP-340 Schnorr signature before accepting
+      final eventId = event['id'];
+      final pubkey = event['pubkey'];
+      final sig = event['sig'];
+      final createdAt = event['created_at'];
+      final kind = event['kind'];
+      final tags = event['tags'];
+      if (eventId is! String ||
+          pubkey is! String ||
+          sig is! String ||
+          createdAt is! int ||
+          kind is! int ||
+          tags is! List) {
+        return;
+      }
+      final canonicalId = sha256
+          .convert(utf8.encode(json.encode([0, pubkey, createdAt, kind, tags, content])))
+          .toString()
+          .toLowerCase();
+      if (canonicalId != eventId.toLowerCase()) return;
+      if (!Bip340Schnorr.verify(canonicalId, pubkey.toLowerCase(), sig.toLowerCase())) {
+        return;
+      }
+
       final envelope = json.decode(content);
       if (envelope is! Map<String, dynamic>) return;
       if (envelope['app'] != 'everything_p2p_relay_v2') return;
@@ -566,7 +626,7 @@ class P2pRelaySyncService {
       // Allow mailbox_push envelopes up to 24 hours old; keep 60s window for live req/ack
       final maxAgeMs = msgType == 'mailbox_push' ? 86400000 : 60000;
       final ts = envelope['ts'] is int ? envelope['ts'] as int : 0;
-      if (ts > 0 && (DateTime.now().millisecondsSinceEpoch - ts).abs() > maxAgeMs) {
+      if (ts <= 0 || (DateTime.now().millisecondsSinceEpoch - ts).abs() > maxAgeMs) {
         return;
       }
 
@@ -595,9 +655,18 @@ class P2pRelaySyncService {
       if (totalChunks <= 1) {
         fullCiphertext = cipherChunk;
       } else {
-        final buf = _incomingChunkBuffers.putIfAbsent(msgId, () => <int, String>{});
-        buf[chunkIndex] = cipherChunk;
-        fullCiphertext = tryReassembleChunks(buf, totalChunks);
+        final now = DateTime.now();
+        final staleCutoff = now.subtract(const Duration(minutes: 5));
+        _incomingChunkBuffers.removeWhere((_, entry) => entry.createdAt.isBefore(staleCutoff));
+        while (_incomingChunkBuffers.length >= 64 && !_incomingChunkBuffers.containsKey(msgId)) {
+          _incomingChunkBuffers.remove(_incomingChunkBuffers.keys.first);
+        }
+        final entry = _incomingChunkBuffers.putIfAbsent(
+          msgId,
+          () => (createdAt: now, chunks: <int, String>{}),
+        );
+        entry.chunks[chunkIndex] = cipherChunk;
+        fullCiphertext = tryReassembleChunks(entry.chunks, totalChunks);
         if (fullCiphertext != null) {
           _incomingChunkBuffers.remove(msgId);
         }
@@ -640,7 +709,10 @@ class P2pRelaySyncService {
               break;
             }
           }
-          if (decrypted == null) return;
+          if (decrypted == null) {
+            _processedMessageIds.remove(dedupKey);
+            return;
+          }
 
           final payloadMap = json.decode(decrypted) as Map<String, dynamic>;
           final replyMap = onInboundRelayRequest != null
@@ -767,22 +839,29 @@ class P2pRelaySyncService {
         'port': P2pSyncService.httpSyncPort,
       };
     } else if (action == 'bidirectional_sync') {
-      final mergeResult = await SyncMergeService.instance.mergeRemoteData(payloadMap);
-      if (mergeResult.totalMerged > 0) {
-        FinancialManagerScreen.refreshNotifier.value = DateTime.now().millisecondsSinceEpoch;
+      if (!syncService.tryAcquireSyncLock()) {
+        return null;
       }
-      final updatedBackupJson = await generateBackupJson();
-      syncService.notifySyncEvent(
-        SyncResult(
-          success: true,
-          syncedCount: mergeResult.totalMerged,
-          receivedCount: mergeResult.totalMerged,
-          sentCount: 1,
-          transportUsed: 'Cross-Network E2EE Relay',
-          isServerInbound: true,
-        ),
-      );
-      return json.decode(updatedBackupJson) as Map<String, dynamic>;
+      try {
+        final mergeResult = await SyncMergeService.instance.mergeRemoteData(payloadMap);
+        if (mergeResult.totalMerged > 0) {
+          FinancialManagerScreen.refreshNotifier.value = DateTime.now().millisecondsSinceEpoch;
+        }
+        final updatedBackupJson = await generateBackupJson();
+        syncService.notifySyncEvent(
+          SyncResult(
+            success: true,
+            syncedCount: mergeResult.totalMerged,
+            receivedCount: mergeResult.totalMerged,
+            sentCount: 1,
+            transportUsed: 'Cross-Network E2EE Relay',
+            isServerInbound: true,
+          ),
+        );
+        return json.decode(updatedBackupJson) as Map<String, dynamic>;
+      } finally {
+        syncService.releaseSyncLock();
+      }
     }
     return null;
   }

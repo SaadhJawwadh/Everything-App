@@ -412,8 +412,8 @@ class _SplitBillEditorScreenState extends State<SplitBillEditorScreen> {
       totalSplitCount: _totalSplitCount,
       onApply: (grandCalculatedTotal, extraRatio, feePerPerson) {
         setState(() {
-          _amountController.text =
-              grandCalculatedTotal.toStringAsFixed(2).replaceAll('.00', '');
+          final targetCtrls = <TextEditingController>[];
+          final rawCentsList = <double>[];
 
           for (final p in _participantsData) {
             final name = p['name'] as String;
@@ -421,15 +421,46 @@ class _SplitBillEditorScreenState extends State<SplitBillEditorScreen> {
             if (ctrl != null) {
               final sub = double.tryParse(ctrl.text.trim()) ?? 0.0;
               final allocated = sub * (1.0 + extraRatio) + feePerPerson;
-              ctrl.text = allocated.toStringAsFixed(2).replaceAll('.00', '');
+              targetCtrls.add(ctrl);
+              rawCentsList.add(allocated * 100.0);
             }
           }
 
           if (_includeUserShare) {
             final sub = double.tryParse(_userExactAmountController.text.trim()) ?? 0.0;
             final allocated = sub * (1.0 + extraRatio) + feePerPerson;
-            _userExactAmountController.text =
-                allocated.toStringAsFixed(2).replaceAll('.00', '');
+            targetCtrls.add(_userExactAmountController);
+            rawCentsList.add(allocated * 100.0);
+          }
+
+          final int grandTotalCents = (grandCalculatedTotal * 100.0).round();
+          _amountController.text =
+              (grandTotalCents / 100.0).toStringAsFixed(2).replaceAll('.00', '');
+
+          if (targetCtrls.isNotEmpty) {
+            final floored = rawCentsList.map((c) => c.floor()).toList();
+            final sumFloored = floored.fold<int>(0, (a, b) => a + b);
+            int remainingCents = grandTotalCents - sumFloored;
+
+            if (remainingCents > 0) {
+              final order = List<int>.generate(targetCtrls.length, (i) => i)
+                ..sort((a, b) => (rawCentsList[b] - floored[b]).compareTo(rawCentsList[a] - floored[a]));
+              for (int k = 0; k < remainingCents; k++) {
+                floored[order[k % order.length]] += 1;
+              }
+            } else if (remainingCents < 0) {
+              final order = List<int>.generate(targetCtrls.length, (i) => i)
+                ..sort((a, b) => (rawCentsList[a] - floored[a]).compareTo(rawCentsList[b] - floored[b]));
+              for (int k = 0; k < -remainingCents; k++) {
+                final idx = order[k % order.length];
+                if (floored[idx] > 0) floored[idx] -= 1;
+              }
+            }
+
+            for (int i = 0; i < targetCtrls.length; i++) {
+              targetCtrls[i].text =
+                  (floored[i] / 100.0).toStringAsFixed(2).replaceAll('.00', '');
+            }
           }
         });
       },
@@ -642,6 +673,9 @@ class _SplitBillEditorScreenState extends State<SplitBillEditorScreen> {
 
     if (!_isPayerUser) {
       _includeUserShare = true;
+      if (_payerFriendController.text.trim().isNotEmpty) {
+        _ensureFriendPayerInParticipants(_payerFriendController.text.trim());
+      }
     }
 
     if (_splitMode == SplitMode.exact) {
@@ -668,18 +702,47 @@ class _SplitBillEditorScreenState extends State<SplitBillEditorScreen> {
       }
     }
 
+    final existing = _effectiveExistingBill;
+    bool deletePrelinkedTx = false;
+    if (!_isPayerUser && existing == null && widget.prelinkedTransactionId != null) {
+      final decision = await AppDialog.show<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Remove Linked Expense?'),
+          content: const Text(
+            'A friend paid this split bill. Should we remove the prelinked expense from your personal ledger or keep it unlinked?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 'keep'),
+              child: const Text('Keep Expense'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(ctx).colorScheme.error,
+                foregroundColor: Theme.of(ctx).colorScheme.onError,
+              ),
+              onPressed: () => Navigator.pop(ctx, 'remove'),
+              child: const Text('Remove Expense'),
+            ),
+          ],
+        ),
+      );
+      if (decision == null || !mounted) return;
+      deletePrelinkedTx = decision == 'remove';
+    }
+
     final splitProvider = Provider.of<SplitBillProvider>(context, listen: false);
     setState(() => _isSaving = true);
     AppHaptics.mediumImpact();
 
     try {
-      final existing = _effectiveExistingBill;
       final billId = existing?.id ?? const Uuid().v4();
       final participantsList = <SplitParticipantModel>[];
-
-      if (!_isPayerUser && _payerFriendController.text.trim().isNotEmpty) {
-        _ensureFriendPayerInParticipants(_payerFriendController.text.trim());
-      }
 
       if (_splitMode == SplitMode.equal) {
         final int totalCents = (total * 100).round();
@@ -814,9 +877,11 @@ class _SplitBillEditorScreenState extends State<SplitBillEditorScreen> {
           linkedTxId = null;
           FinancialManagerScreen.refreshNotifier.value = DateTime.now().millisecondsSinceEpoch;
         } else if (widget.prelinkedTransactionId != null) {
-          await TransactionRepository.instance.deleteTransaction(widget.prelinkedTransactionId!);
+          if (deletePrelinkedTx) {
+            await TransactionRepository.instance.deleteTransaction(widget.prelinkedTransactionId!);
+            FinancialManagerScreen.refreshNotifier.value = DateTime.now().millisecondsSinceEpoch;
+          }
           linkedTxId = null;
-          FinancialManagerScreen.refreshNotifier.value = DateTime.now().millisecondsSinceEpoch;
         }
       }
 

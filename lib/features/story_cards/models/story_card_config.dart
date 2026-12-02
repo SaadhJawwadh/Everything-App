@@ -51,7 +51,15 @@ class StoryCardConfig {
     );
     cleaned = cleaned.replaceAll(RegExp(r'^#{1,6}\s+', multiLine: true), '');
     cleaned = cleaned.replaceAllMapped(
+      RegExp(r'\[([^\]]+)\]\(([^)]+)\)'),
+      (m) => m.group(1)!,
+    );
+    cleaned = cleaned.replaceAllMapped(
       RegExp(r'\*\*(.+?)\*\*'),
+      (m) => m.group(1)!,
+    );
+    cleaned = cleaned.replaceAllMapped(
+      RegExp(r'`([^`\n]+)`'),
       (m) => m.group(1)!,
     );
     return cleaned;
@@ -71,11 +79,11 @@ class StoryCardConfig {
 
   /// Resolves the display quote text applying the selected [wordLimit].
   String get resolvedText {
-    final trimmed = text.trim();
+    final cleaned = cleanMarkdownForCard(text).trim();
     final maxWords = wordLimit.maxWords;
-    if (maxWords == null || trimmed.isEmpty) return trimmed;
-    final words = trimmed.split(RegExp(r'\s+'));
-    if (words.length <= maxWords) return trimmed;
+    if (maxWords == null || cleaned.isEmpty) return cleaned;
+    final words = cleaned.split(RegExp(r'\s+'));
+    if (words.length <= maxWords) return cleaned;
     return '${words.take(maxWords).join(' ')}...';
   }
 

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_quill/quill_delta.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../../../core/services/app_share_helper.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_snack_bar.dart';
@@ -50,10 +51,15 @@ class NoteShareExportSheet {
                 borderRadius: BorderRadius.circular(AppLayout.radiusM),
               ),
               onTap: () {
+                final origin = AppShareHelper.shareOriginFromContext(context);
                 Navigator.pop(context);
                 if (shareContent.isNotEmpty) {
                   AppLockScreen.withLockIgnored(
-                    () => Share.share(shareContent, subject: title.isEmpty ? 'Note' : title),
+                    () => Share.share(
+                      shareContent,
+                      subject: title.isEmpty ? 'Note' : title,
+                      sharePositionOrigin: origin,
+                    ),
                   );
                 }
               },
@@ -66,11 +72,16 @@ class NoteShareExportSheet {
                 borderRadius: BorderRadius.circular(AppLayout.radiusM),
               ),
               onTap: () {
+                final origin = AppShareHelper.shareOriginFromContext(context);
                 Navigator.pop(context);
                 final mdContent = title.isEmpty ? markdown : '# $title\n\n$markdown';
                 if (mdContent.isNotEmpty) {
                   AppLockScreen.withLockIgnored(
-                    () => Share.share(mdContent, subject: title.isEmpty ? 'Note' : title),
+                    () => Share.share(
+                      mdContent,
+                      subject: title.isEmpty ? 'Note' : title,
+                      sharePositionOrigin: origin,
+                    ),
                   );
                 }
               },
@@ -83,13 +94,18 @@ class NoteShareExportSheet {
                 borderRadius: BorderRadius.circular(AppLayout.radiusM),
               ),
               onTap: () async {
+                final origin = AppShareHelper.shareOriginFromContext(context);
                 Navigator.pop(context);
                 final tempDir = await getTemporaryDirectory();
                 final safeTitle = (title.isEmpty ? 'Note' : title).replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
                 final file = File('${tempDir.path}/$safeTitle.txt');
                 await file.writeAsString(shareContent);
                 await AppLockScreen.withLockIgnored(
-                  () => Share.shareXFiles([XFile(file.path)], text: title.isEmpty ? 'Note Export' : title),
+                  () => Share.shareXFiles(
+                    [XFile(file.path)],
+                    text: title.isEmpty ? 'Note Export' : title,
+                    sharePositionOrigin: origin,
+                  ),
                 );
               },
             ),

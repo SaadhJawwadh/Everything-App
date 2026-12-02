@@ -199,14 +199,14 @@ void main() {
       );
       expect(socketErr, contains('Peer device unreachable'));
       expect(socketErr, contains('192.168.1.50'));
-      expect(socketErr, contains('Please open Note Taking on the other device'));
+      expect(socketErr, contains('Please open Everything App on the other device'));
 
       final timeoutErr = P2pSyncService.formatUserFriendlyErrorMessage(
         'TimeoutException after 0:00:04.000000',
         '192.168.1.50',
       );
       expect(timeoutErr, contains('Connection timed out'));
-      expect(timeoutErr, contains('Ensure Note Taking is open and active on your peer device'));
+      expect(timeoutErr, contains('Ensure Everything App is open and active on your peer device'));
     });
 
     test('SettingsProvider.updateLastAutoBackupTime updates state correctly', () async {

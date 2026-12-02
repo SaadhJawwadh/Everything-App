@@ -5,8 +5,8 @@ import '../../core/theme/app_layout.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../features/settings/providers/settings_provider.dart';
 
-/// Material 3 Expressive Keyboard Shortcuts Cheat-Sheet Dialog for Google Book
-/// laptops, Chromebooks, tablets, and hardware keyboards (`Ctrl/Cmd + /` or `?`).
+/// Material 3 Expressive Keyboard Shortcuts Cheat-Sheet Dialog for
+/// Chromebooks, tablets, and hardware keyboards (`Ctrl/Cmd + /` or `?`).
 class KeyboardShortcutsDialog extends StatelessWidget {
   const KeyboardShortcutsDialog({super.key});
 
@@ -32,12 +32,12 @@ class KeyboardShortcutsDialog extends StatelessWidget {
       if (settings.showFinancialManager)
         (
           label: 'New Transaction',
-          keys: 'Ctrl + T',
+          keys: 'Ctrl + T / E',
           icon: Icons.add_card_outlined,
         ),
       (
         label: 'Universal Search & A2UI Actions',
-        keys: 'Ctrl + F',
+        keys: 'Ctrl + F / K',
         icon: Icons.search_rounded,
       ),
       (
@@ -82,7 +82,7 @@ class KeyboardShortcutsDialog extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Navigate faster on Google Books, tablets, and external keyboards.',
+                'Navigate faster on Chromebooks, tablets, and external keyboards.',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),

@@ -79,6 +79,8 @@ class FinancialManagerProvider extends ChangeNotifier {
   double _balance = 0;
   double _dailyCashFlow = 0;
   double _savingsVaultCashFlow = 0;
+  double _dailyBalance = 0;
+  double _savingsVaultBalance = 0;
 
   List<TransactionModel> get transactions => _unmodifiableFiltered;
   List<TransactionModel> get allDateFiltered => _unmodifiableDateFiltered;
@@ -99,6 +101,8 @@ class FinancialManagerProvider extends ChangeNotifier {
   double get balance => _balance;
   double get dailyCashFlow => _dailyCashFlow;
   double get savingsVaultCashFlow => _savingsVaultCashFlow;
+  double get dailyBalance => _dailyBalance;
+  double get savingsVaultBalance => _savingsVaultBalance;
 
   List<String> get activeCategories => _cachedActiveCategories;
 
@@ -290,6 +294,8 @@ class FinancialManagerProvider extends ChangeNotifier {
     _totalExpense = 0;
     _dailyCashFlow = 0;
     _savingsVaultCashFlow = 0;
+    _dailyBalance = 0;
+    _savingsVaultBalance = 0;
 
     for (final tx in _filteredTransactions) {
       final isTransfer = tx.category.toLowerCase() == 'transfer';
@@ -310,6 +316,17 @@ class FinancialManagerProvider extends ChangeNotifier {
         _savingsVaultCashFlow += delta;
       } else {
         _dailyCashFlow += delta;
+      }
+    }
+
+    for (final tx in _allTransactions) {
+      if (tx.deletedAt != null || tx.category == '__reversal__') continue;
+      final isSavings = tx.account == 'savings' || tx.account == AccountType.savings;
+      final delta = tx.isExpense ? -tx.amount : tx.amount;
+      if (isSavings) {
+        _savingsVaultBalance += delta;
+      } else {
+        _dailyBalance += delta;
       }
     }
 

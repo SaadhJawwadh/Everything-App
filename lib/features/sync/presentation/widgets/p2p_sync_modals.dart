@@ -364,8 +364,19 @@ class P2pSyncModals {
         title: 'Cross-Network E2EE Relay',
         confirmLabel: 'Save Relay',
         onConfirm: () async {
-          await syncProvider.setCustomRelayUrl(controller.text);
-          if (dialogContext.mounted) Navigator.pop(dialogContext);
+          try {
+            await syncProvider.setCustomRelayUrl(controller.text);
+            if (dialogContext.mounted) Navigator.pop(dialogContext);
+          } catch (e) {
+            if (dialogContext.mounted) {
+              ScaffoldMessenger.of(dialogContext).showSnackBar(
+                SnackBar(
+                  content: Text(e.toString().replaceFirst('Invalid argument(s): ', '')),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            }
+          }
         },
         content: Column(
           mainAxisSize: MainAxisSize.min,

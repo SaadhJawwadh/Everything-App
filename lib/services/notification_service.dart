@@ -2,10 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'period_prediction_service.dart';
 import '../data/repositories/recurring_rule_repository.dart';
+import '../utils/app_constants.dart';
 import '../features/finances/data/transaction_repository.dart';
+import '../features/finances/presentation/screens/financial_manager_screen.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -20,9 +23,9 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
 
   static const String channelId = 'period_tracker_channel';
-  static const String channelName = 'Period Tracker Alerts';
+  static const String channelName = 'Wellness Reminders';
   static const String channelDescription =
-      'Notifications for upcoming and late periods';
+      'Scheduled discreet wellness reminders';
 
   static Future<void> initialize({bool isBackgroundIsolate = false}) async {
     tz.initializeTimeZones();
@@ -65,6 +68,10 @@ class NotificationService {
     }
   }
 
+  @visibleForTesting
+  static Future<void> handleNotificationTapForTest(String? payload) =>
+      _handleNotificationTap(payload);
+
   /// Routes notification taps (`note:`, `period_tracker`, `finance:*`) to the right destination.
   static Future<void> _handleNotificationTap(String? payload) async {
     if (payload == null) return;
@@ -72,7 +79,13 @@ class NotificationService {
       appTabNavigationRequest.value = 'health';
       return;
     }
-    if (payload == 'finance:budgets' || payload == 'finance:ledger') {
+    if (payload == 'finance:budgets') {
+      FinancialManagerScreen.tabRedirectNotifier.value = 'Budgets';
+      appTabNavigationRequest.value = 'finances';
+      return;
+    }
+    if (payload == 'finance:ledger') {
+      FinancialManagerScreen.tabRedirectNotifier.value = 'Ledger';
       appTabNavigationRequest.value = 'finances';
       return;
     }
@@ -89,6 +102,13 @@ class NotificationService {
     }
   }
 
+  static const DarwinNotificationDetails _defaultDarwinDetails =
+      DarwinNotificationDetails(
+    presentAlert: true,
+    presentBadge: true,
+    presentSound: true,
+  );
+
   static Future<void> requestPermissions() async {
     final AndroidFlutterLocalNotificationsPlugin? androidImplementation =
         _notificationsPlugin.resolvePlatformSpecificImplementation<
@@ -96,6 +116,15 @@ class NotificationService {
 
     await androidImplementation?.requestNotificationsPermission();
     await androidImplementation?.requestExactAlarmsPermission();
+
+    final IOSFlutterLocalNotificationsPlugin? iosImplementation =
+        _notificationsPlugin.resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin>();
+    await iosImplementation?.requestPermissions(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
   }
 
   /// Schedules notifications for the upcoming period based on prediction logic.
@@ -125,36 +154,36 @@ class NotificationService {
 
       final now = DateTime.now();
 
-      // Schedule: 2 Days before
-      final twoDaysBefore = nextPeriodDate.subtract(const Duration(days: 2));
-      if (twoDaysBefore.isAfter(now)) {
+      // Schedule: 2 Days before (check normalized 9:00 AM schedule time against now)
+      final twoDaysScheduled = _normalizeTime(nextPeriodDate.subtract(const Duration(days: 2)));
+      if (twoDaysScheduled.isAfter(now)) {
         await _scheduleNotification(
           id: 1,
           title: 'Reminder',
           body: discreetText,
-          scheduledDate: _normalizeTime(twoDaysBefore),
+          scheduledDate: twoDaysScheduled,
         );
       }
 
       // Schedule: 1 Day before
-      final oneDayBefore = nextPeriodDate.subtract(const Duration(days: 1));
-      if (oneDayBefore.isAfter(now)) {
+      final oneDayScheduled = _normalizeTime(nextPeriodDate.subtract(const Duration(days: 1)));
+      if (oneDayScheduled.isAfter(now)) {
         await _scheduleNotification(
           id: 2,
           title: 'Reminder',
           body: discreetText,
-          scheduledDate: _normalizeTime(oneDayBefore),
+          scheduledDate: oneDayScheduled,
         );
       }
 
       // Schedule: 1 Day late
-      final oneDayLate = nextPeriodDate.add(const Duration(days: 1));
-      if (oneDayLate.isAfter(now)) {
+      final oneDayLateScheduled = _normalizeTime(nextPeriodDate.add(const Duration(days: 1)));
+      if (oneDayLateScheduled.isAfter(now)) {
         await _scheduleNotification(
           id: 3,
           title: 'Reminder',
           body: discreetText,
-          scheduledDate: _normalizeTime(oneDayLate),
+          scheduledDate: oneDayLateScheduled,
         );
       }
     } catch (e) {
@@ -191,15 +220,46 @@ class NotificationService {
       macOS: darwinPlatformChannelSpecifics,
     );
 
-    await _notificationsPlugin.zonedSchedule(
-      id,
-      title,
-      body,
-      tz.TZDateTime.from(scheduledDate, tz.local),
-      platformChannelSpecifics,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+    await _zonedScheduleWithInexactFallback(
+      id: id,
+      title: title,
+      body: body,
+      scheduledDate: tz.TZDateTime.from(scheduledDate, tz.local),
+      details: platformChannelSpecifics,
       payload: 'period_tracker',
     );
+  }
+
+  static Future<void> _zonedScheduleWithInexactFallback({
+    required int id,
+    required String title,
+    required String body,
+    required tz.TZDateTime scheduledDate,
+    required NotificationDetails details,
+    String? payload,
+  }) async {
+    try {
+      await _notificationsPlugin.zonedSchedule(
+        id,
+        title,
+        body,
+        scheduledDate,
+        details,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        payload: payload,
+      );
+    } on PlatformException {
+      // Android 14+ may deny SCHEDULE_EXACT_ALARM; degrade gracefully to inexact delivery.
+      await _notificationsPlugin.zonedSchedule(
+        id,
+        title,
+        body,
+        scheduledDate,
+        details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: payload,
+      );
+    }
   }
 
   /// Helper to set the notification time to 9:00 AM on the target date.
@@ -210,7 +270,7 @@ class NotificationService {
   /// Stable notification id for a note's reminder, namespaced into a high
   /// range so it can never collide with period (1-3) or sync notifications.
   static int noteReminderId(String noteId) =>
-      0x4E000000 | (noteId.hashCode & 0x00FFFFFF);
+      0x4E000000 | fnv1a24(noteId);
 
   /// Schedules (or reschedules) the reminder for a note. Clears any previous
   /// one first; does nothing if [when] is in the past.
@@ -233,13 +293,15 @@ class NotificationService {
     );
 
     try {
-      await _notificationsPlugin.zonedSchedule(
-        noteReminderId(noteId),
-        'Note reminder',
-        noteTitle.trim().isEmpty ? 'You have a note to revisit' : noteTitle.trim(),
-        tz.TZDateTime.from(when, tz.local),
-        const NotificationDetails(android: androidDetails),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      await _zonedScheduleWithInexactFallback(
+        id: noteReminderId(noteId),
+        title: 'Note reminder',
+        body: noteTitle.trim().isEmpty ? 'You have a note to revisit' : noteTitle.trim(),
+        scheduledDate: tz.TZDateTime.from(when, tz.local),
+        details: const NotificationDetails(
+          android: androidDetails,
+          iOS: _defaultDarwinDetails,
+        ),
         payload: 'note:$noteId',
       );
     } catch (_) {
@@ -271,8 +333,10 @@ class NotificationService {
       icon: 'ic_notification',
       largeIcon: DrawableResourceAndroidBitmap('launcher_icon'),
     );
-    const NotificationDetails platformChannelSpecifics =
-        NotificationDetails(android: androidPlatformChannelSpecifics);
+    const NotificationDetails platformChannelSpecifics = NotificationDetails(
+      android: androidPlatformChannelSpecifics,
+      iOS: _defaultDarwinDetails,
+    );
 
     await _notificationsPlugin.show(
       id,
@@ -297,13 +361,21 @@ class NotificationService {
       icon: 'ic_notification',
       largeIcon: DrawableResourceAndroidBitmap('launcher_icon'),
     );
-    const NotificationDetails platformChannelSpecifics =
-        NotificationDetails(android: androidPlatformChannelSpecifics);
+    const NotificationDetails platformChannelSpecifics = NotificationDetails(
+      android: androidPlatformChannelSpecifics,
+      iOS: _defaultDarwinDetails,
+    );
 
     if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
       return;
     }
     try {
+      await _notificationsPlugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
+      await _notificationsPlugin
+          .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
+          ?.requestPermissions(alert: true, badge: true, sound: true);
       await _notificationsPlugin.show(
         id,
         title,
@@ -340,6 +412,12 @@ class NotificationService {
     );
 
     try {
+      await _notificationsPlugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
+      await _notificationsPlugin
+          .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
+          ?.requestPermissions(alert: true, badge: true, sound: true);
       await _notificationsPlugin.show(
         0x54455354, // 'TEST'
         '🔔 Notifications Active',
@@ -376,6 +454,12 @@ class NotificationService {
     );
 
     try {
+      await _notificationsPlugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
+      await _notificationsPlugin
+          .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
+          ?.requestPermissions(alert: true, badge: true, sound: true);
       await _notificationsPlugin.show(
         0x50555247, // 'PURG'
         '🗑️ Trash Cleaned',
@@ -425,15 +509,17 @@ class NotificationService {
         icon: 'ic_notification',
         largeIcon: DrawableResourceAndroidBitmap('launcher_icon'),
       );
-      const NotificationDetails platformDetails = NotificationDetails(android: androidDetails);
+      const NotificationDetails platformDetails = NotificationDetails(
+        android: androidDetails,
+        iOS: _defaultDarwinDetails,
+      );
 
-      await _notificationsPlugin.zonedSchedule(
-        kProTipNotificationId,
-        '💡 Everything App Pro-Tip',
-        tipBody,
-        tz.TZDateTime.from(scheduledTime, tz.local),
-        platformDetails,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      await _zonedScheduleWithInexactFallback(
+        id: kProTipNotificationId,
+        title: '💡 Everything App Pro-Tip',
+        body: tipBody,
+        scheduledDate: tz.TZDateTime.from(scheduledTime, tz.local),
+        details: platformDetails,
       );
     } catch (e) {
       debugPrint('Error scheduling periodic tip notification: $e');
@@ -506,7 +592,7 @@ class NotificationService {
       if (prefs.getBool(dedupKey) ?? false) return;
 
       await prefs.setBool(dedupKey, true);
-      final currency = prefs.getString('currency') ?? 'LKR';
+      final currency = AppConstants.getCurrencyInfo(prefs.getString('currency') ?? 'LKR').symbol;
       await _notificationsPlugin.show(
         budgetNotificationId(category, threshold),
         threshold == 100
@@ -514,6 +600,7 @@ class NotificationService {
             : '$category Budget at ${pct.round()}%',
         'Spent $currency ${monthSpend.toStringAsFixed(0)} of $currency ${limit.toStringAsFixed(0)} this month.',
         const NotificationDetails(
+          iOS: _defaultDarwinDetails,
           android: AndroidNotificationDetails(
             'finance_budget_alerts_channel',
             'Budget Alerts',
@@ -537,7 +624,7 @@ class NotificationService {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (!(prefs.getBool('showFinancialManager') ?? false)) return;
-      final currency = prefs.getString('currency') ?? 'LKR';
+      final currency = AppConstants.getCurrencyInfo(prefs.getString('currency') ?? 'LKR').symbol;
       final now = DateTime.now();
 
       if (prefs.getBool('billRemindersEnabled') ?? true) {
@@ -555,6 +642,7 @@ class NotificationService {
               'Upcoming Bill: ${rule.description}',
               'Due $dueIso • $currency ${rule.amount.toStringAsFixed(0)} (${rule.category})',
               const NotificationDetails(
+                iOS: _defaultDarwinDetails,
                 android: AndroidNotificationDetails(
                   'finance_bill_reminders_channel',
                   'Bill Reminders',
@@ -593,6 +681,7 @@ class NotificationService {
             'Weekly Spend Digest ($weekKey)',
             'Spent $currency ${weekExpense.toStringAsFixed(0)} • Income $currency ${weekIncome.toStringAsFixed(0)} over the last 7 days.',
             const NotificationDetails(
+              iOS: _defaultDarwinDetails,
               android: AndroidNotificationDetails(
                 'finance_weekly_digest_channel',
                 'Weekly Spend Digest',

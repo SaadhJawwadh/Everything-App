@@ -304,5 +304,14 @@
   "lockAppNow": "App jetzt sperren",
   "hideWidgetDataWhenLocked": "Widget-Inhalte bei Sperre ausblenden",
   "hideWidgetDataWhenLockedSubtitle": "Kontostände mit •••• maskieren und Aufgaben in Widgets bei Sperre ausblenden",
-  "financesDisabledShortcutHint": "Aktiviere den Finanzmanager in den Einstellungen, um diese Verknüpfung zu nutzen"
+  "financesDisabledShortcutHint": "Aktiviere den Finanzmanager in den Einstellungen, um diese Verknüpfung zu nutzen",
+  "pinToHomeScreen": "Zum Startbildschirm hinzufügen",
+  "pinToHomeScreenSubtitle": "Adaptive Startbildschirm-Widgets direkt per Fingertipp anheften.",
+  "pinWidgetTasksTitle": "Aufgaben & Notizen",
+  "pinWidgetTasksDesc": "Interaktive Checkliste mit 1-Tipp-Erledigung, Listenauswahl und Schnellerfassung.",
+  "pinWidgetFinancesTitle": "Finanzen",
+  "pinWidgetFinancesDesc": "Täglicher und monatlicher Cashflow, Kontostände und Ausgabenverlauf.",
+  "pinAction": "Anheften",
+  "pinWidgetSent": "Anfrage zum Anheften gesendet",
+  "pinWidgetUnsupported": "Direktes Anheften nicht unterstützt. Über das Widget-Menü des Startbildschirms hinzufügen."
 }

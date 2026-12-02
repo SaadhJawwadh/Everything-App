@@ -162,6 +162,9 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
       return;
     }
 
+    final enableRecurring =
+        Provider.of<SettingsProvider>(context, listen: false).enableRecurringRules;
+
     setState(() => _isLoading = true);
 
     final transaction = widget.transaction != null
@@ -208,13 +211,17 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
           final freqChanged = _repeatFrequency != existing.frequency;
           DateTime? newNextDue;
           int? newAnchorDay;
-          if (dateChanged || freqChanged) {
+          if ((dateChanged && !_selectedDate.isBefore(existing.nextDue)) || freqChanged) {
             final tempRule = existing.copyWith(
               frequency: _repeatFrequency!,
               nextDue: _selectedDate,
               anchorDay: _selectedDate.day,
             );
-            newNextDue = tempRule.advance(_selectedDate);
+            var candidateDue = tempRule.advance(_selectedDate);
+            if (!freqChanged && candidateDue.isBefore(existing.nextDue)) {
+              candidateDue = existing.nextDue;
+            }
+            newNextDue = candidateDue;
             newAnchorDay = _selectedDate.day;
           }
           final updatedRule = existing.copyWith(
@@ -246,7 +253,7 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
           );
           await RecurringRuleRepository.instance.createRule(rule);
         }
-      } else {
+      } else if (enableRecurring) {
         // The transaction covers this period; the rule owns the next one onward.
         var rule = RecurringRule(
           id: const Uuid().v4(),
@@ -365,8 +372,24 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
       if (blockSender && txn.smsId != null) {
         try {
           final contacts = await TransactionRepository.instance.getAllSmsContacts();
+          final smsIdLower = txn.smsId!.toLowerCase();
+          final descLower = desc.toLowerCase();
+          final bankSuffix = desc.contains(' – ')
+              ? desc.split(' – ').last.trim().toLowerCase()
+              : '';
           for (final c in contacts) {
-            if (c.senderIds.any((s) => desc.toLowerCase().contains(s.toLowerCase()) || txn.smsId!.toLowerCase().contains(s.toLowerCase()))) {
+            final matchesHashSender = smsIdLower.startsWith('hash_') &&
+                c.senderIds.any((s) => smsIdLower.startsWith('hash_${s.toLowerCase()}_'));
+            final matchesLabel = bankSuffix.isNotEmpty &&
+                c.label?.trim().toLowerCase() == bankSuffix;
+            final matchesDescSender = c.senderIds.any((s) {
+              final sLower = s.trim().toLowerCase();
+              if (sLower.length < 3 || RegExp(r'^\d+$').hasMatch(sLower)) return false;
+              return RegExp(r'\b' + RegExp.escape(sLower) + r'\b').hasMatch(
+                    bankSuffix.isNotEmpty ? bankSuffix : descLower,
+                  );
+            });
+            if (matchesHashSender || matchesLabel || matchesDescSender) {
               await TransactionRepository.instance.setSmsContactBlocked(c.id, true);
             }
           }
@@ -582,6 +605,7 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
       },
       child: Scaffold(
         body: CustomScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
               ExpressiveSliverAppBar(
                 titleText: widget.transaction == null
@@ -768,13 +792,14 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
                     ListenableBuilder(
                       listenable: _descriptionController,
                       builder: (context, _) {
+                        final isAiActive = context.select<SettingsProvider, bool>((s) => s.isAiActive);
                         final descText = _descriptionController.text.trim();
                         final candidate = _extractCleanMerchantKeyword(descText);
                         final showMerchantRuleChip = candidate != null && candidate.isNotEmpty;
-                        final showAiLearningFeedback =
+                        final showAiLearningFeedback = isAiActive &&
                             (widget.transaction != null || descText.length >= 3) &&
-                                _category != TransactionCategory.other &&
-                                _category.toLowerCase() != 'other';
+                            _category != TransactionCategory.other &&
+                            _category.toLowerCase() != 'other';
 
                         if (!showMerchantRuleChip && !showAiLearningFeedback) {
                           return const SizedBox.shrink();

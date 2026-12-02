@@ -468,9 +468,13 @@ void main() {
       });
       final legacyBase64Payload = base64.encode(utf8.encode(legacyJson));
 
-      // Decrypt using standard decryptPayload
-      final decrypted = crypto.decryptPayload(legacyBase64Payload, secret);
-      expect(decrypted, originalPayload, reason: 'Legacy payloads must decrypt cleanly via fallback');
+      // Decrypt using standard decryptPayload with explicit legacy opt-in
+      final decrypted = crypto.decryptPayload(
+        legacyBase64Payload,
+        secret,
+        allowLegacyUnauthenticated: true,
+      );
+      expect(decrypted, originalPayload, reason: 'Legacy payloads must decrypt cleanly when legacy mode is allowed');
     });
   });
 

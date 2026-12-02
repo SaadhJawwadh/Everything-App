@@ -16,7 +16,6 @@
             android:id="@+id/quick_add_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:maxWidth="440dp"
             android:layout_gravity="bottom|center_horizontal"
             android:layout_marginStart="16dp"
             android:layout_marginEnd="16dp"
@@ -66,17 +65,41 @@
                         android:textColor="@color/widget_text_primary"
                         android:textSize="16.5sp" />
 
-                    <TextView
-                        android:id="@+id/quick_add_subtitle"
+                    <LinearLayout
+                        android:id="@+id/quick_add_target_pill"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:ellipsize="end"
-                        android:fontFamily="sans-serif"
-                        android:maxLines="1"
-                        android:text="@string/widget_quick_add_title"
-                        android:textColor="@color/widget_text_secondary"
-                        android:textSize="12sp" />
+                        android:layout_marginTop="4dp"
+                        android:minHeight="32dp"
+                        android:background="@drawable/widget_cta_secondary_shape"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="8dp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp">
+
+                        <TextView
+                            android:id="@+id/quick_add_subtitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"
+                            android:text="@string/widget_quick_add_title"
+                            android:textColor="@color/widget_on_secondary_container"
+                            android:textSize="12sp" />
+
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_marginStart="4dp"
+                            android:contentDescription="@string/widget_picker_title"
+                            android:src="@drawable/ic_arrow_drop_down"
+                            android:tint="@color/widget_on_secondary_container" />
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
 

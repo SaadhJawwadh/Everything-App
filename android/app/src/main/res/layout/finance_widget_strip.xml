@@ -8,8 +8,8 @@
     android:clipToOutline="true"
     android:paddingStart="12dp"
     android:paddingEnd="12dp"
-    android:paddingTop="8dp"
-    android:paddingBottom="8dp">
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp">
 
     <!-- Active Content Container -->
     <LinearLayout
@@ -21,6 +21,7 @@
 
         <!-- Today Metric -->
         <LinearLayout
+            android:id="@+id/finance_strip_today_col"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -107,45 +108,61 @@
                 tools:text="-$120" />
         </LinearLayout>
 
-        <!-- Scan Receipt Secondary Button -->
+        <!-- Scan Receipt Secondary Button (48dp touch, 38dp visual) -->
         <FrameLayout
             android:id="@+id/finance_strip_scan"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="4dp"
             android:minWidth="48dp"
             android:minHeight="48dp"
-            android:background="@drawable/widget_cta_secondary_shape"
             android:clickable="true"
             android:focusable="true">
 
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+            <FrameLayout
+                android:id="@+id/finance_strip_scan_bg"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
                 android:layout_gravity="center"
-                android:contentDescription="@string/widget_scan_receipt"
-                android:src="@drawable/ic_receipt_scanner_rounded"
-                android:tint="@color/widget_on_secondary_container" />
+                android:background="@drawable/widget_cta_secondary_shape">
+
+                <ImageView
+                    android:id="@+id/finance_strip_scan_icon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/widget_scan_receipt"
+                    android:src="@drawable/ic_receipt_scanner_rounded"
+                    android:tint="@color/widget_on_secondary_container" />
+            </FrameLayout>
         </FrameLayout>
 
-        <!-- Add Transaction Primary Button -->
+        <!-- Add Transaction Primary Button (48dp touch, 38dp visual) -->
         <FrameLayout
             android:id="@+id/finance_strip_add"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:minWidth="48dp"
             android:minHeight="48dp"
-            android:background="@drawable/widget_cta_primary_shape"
             android:clickable="true"
             android:focusable="true">
 
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+            <FrameLayout
+                android:id="@+id/finance_strip_add_bg"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
                 android:layout_gravity="center"
-                android:contentDescription="@string/widget_add_transaction"
-                android:src="@drawable/ic_add_small"
-                android:tint="@color/widget_on_primary" />
+                android:background="@drawable/widget_cta_primary_shape">
+
+                <ImageView
+                    android:id="@+id/finance_strip_add_icon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/widget_add_transaction"
+                    android:src="@drawable/ic_add_small"
+                    android:tint="@color/widget_on_primary" />
+            </FrameLayout>
         </FrameLayout>
     </LinearLayout>
 
@@ -161,6 +178,7 @@
         android:visibility="gone">
 
         <ImageView
+            android:id="@+id/finance_locked_icon"
             android:layout_width="20dp"
             android:layout_height="20dp"
             android:contentDescription="@string/widget_finances_disabled"

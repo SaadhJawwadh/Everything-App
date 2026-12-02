@@ -81,6 +81,10 @@ class P2pSyncProvider with ChangeNotifier, WidgetsBindingObserver {
   /// allowing domain providers (Notes, Finances, Health) to refresh their in-memory state immediately.
   VoidCallback? onInboundSyncMerged;
   final bool autoStartServer;
+  bool _hostingScreenActive = false;
+
+  bool get _shouldHostServer =>
+      autoStartServer && (_pairedDevices.isNotEmpty || _hostingScreenActive);
 
   P2pSyncProvider({this.onInboundSyncMerged, this.autoStartServer = true}) {
     _activeInstance = this;
@@ -114,7 +118,7 @@ class P2pSyncProvider with ChangeNotifier, WidgetsBindingObserver {
   }
 
   Future<void> _handleAppResumed() async {
-    if (!autoStartServer) return;
+    if (!_shouldHostServer) return;
     final prevIp = _localIpAddress;
     await refreshDiagnostics();
     final alive = await _service.verifyLocalServerAlive();
@@ -169,10 +173,34 @@ class P2pSyncProvider with ChangeNotifier, WidgetsBindingObserver {
     _discoveredPeersSubscription ??= _service.discoveredPeers.listen(_handleDiscoveredPeer);
     _peerPruneTimer ??= Timer.periodic(const Duration(seconds: 4), (_) => _pruneStaleDiscoveredPeers());
     await refreshDiagnostics();
-    if (autoStartServer) {
+    if (_shouldHostServer) {
       await startPrimaryHostServer();
     }
     notifyListeners();
+  }
+
+  /// Explicitly starts local Wi-Fi hosting and subnet probing when the user opens
+  /// the P2P Sync screen (avoids opening ports/relays on unpaired offline-only launches).
+  Future<void> ensureHostingForPairing() async {
+    _hostingScreenActive = true;
+    if (_localDeviceName.isEmpty) {
+      await loadSettings();
+      return;
+    }
+    if (autoStartServer) {
+      await startPrimaryHostServer();
+    }
+    await refreshDiagnostics(fullSubnetScan: true);
+  }
+
+  /// Releases pairing-screen hosting override when leaving the P2P Sync screen.
+  void releasePairingHostingScope() {
+    _hostingScreenActive = false;
+    if (_pairedDevices.isEmpty && _service.isHosting) {
+      unawaited(_service.stopPrimaryHostServer());
+      _status = SyncStatus.idle;
+      notifyListeners();
+    }
   }
 
   void _handleDiscoveredPeer(DiscoveredPeer peer) {
@@ -279,7 +307,7 @@ class P2pSyncProvider with ChangeNotifier, WidgetsBindingObserver {
     _diagnostics = await _service.runDiagnostics();
     _localIpAddress = _diagnostics?.localIp;
     _localIpAddresses = _diagnostics?.allLocalIps ?? const [];
-    if (autoStartServer && _localDeviceName.isNotEmpty && _currentPairCode.isNotEmpty) {
+    if (_shouldHostServer && _localDeviceName.isNotEmpty && _currentPairCode.isNotEmpty) {
       final alive = await _service.verifyLocalServerAlive();
       if (!alive) {
         await startPrimaryHostServer();
@@ -427,8 +455,10 @@ class P2pSyncProvider with ChangeNotifier, WidgetsBindingObserver {
         throw StateError(_lastMessage!);
       }
 
-      _currentPairCode = candidateCode;
-      await _persistPairCodeAndRestart();
+      _syncTrustedPairCodesWithService();
+      if (_shouldHostServer && !_service.isHosting) {
+        await startPrimaryHostServer();
+      }
       final verifiedRemoteDeviceId = remoteDeviceId?.trim();
       final resolvedDeviceId = verifiedRemoteDevice.deviceId.trim().isNotEmpty
           ? verifiedRemoteDevice.deviceId.trim()
@@ -456,7 +486,7 @@ class P2pSyncProvider with ChangeNotifier, WidgetsBindingObserver {
       final device = PairedDevice(
         deviceId: resolvedDeviceId,
         deviceName: deviceName.trim().isEmpty ? verifiedRemoteDevice.deviceName : deviceName.trim(),
-        pairCode: _currentPairCode,
+        pairCode: candidateCode,
         lastSyncedAt: null,
         transportMode: verifiedRemoteDevice.transportMode,
         endpoints: endpoints,
@@ -500,6 +530,10 @@ class P2pSyncProvider with ChangeNotifier, WidgetsBindingObserver {
   Future<void> unpairDevice(String deviceId) async {
     _pairedDevices.removeWhere((device) => device.deviceId == deviceId);
     await _saveDevicesToStorage();
+    if (_pairedDevices.isEmpty && !_hostingScreenActive && _service.isHosting) {
+      await _service.stopPrimaryHostServer();
+      _status = SyncStatus.idle;
+    }
     notifyListeners();
   }
 

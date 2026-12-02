@@ -49,8 +49,9 @@ class StoryCardPreview extends StatelessWidget {
       'sans-serif',
     ];
 
-    return AspectRatio(
-      aspectRatio: ratio.ratio,
+    return MediaQuery.withNoTextScaling(
+      child: AspectRatio(
+        aspectRatio: ratio.ratio,
       child: Container(
         width: ratio.baseLogicalWidth,
         height: ratio.baseLogicalHeight,
@@ -109,6 +110,7 @@ class StoryCardPreview extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 
@@ -470,10 +472,16 @@ class StoryCardPreview extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final double attributionAllowance = hasTitleAttribution ? (isStory ? 44.0 : 38.0) : 0.0;
-        final double availableTextWidth =
-            (constraints.maxWidth - (isLeftAligned ? 16.0 : 0.0)).clamp(120.0, 400.0);
-        final double availableTextHeight =
-            (constraints.maxHeight - attributionAllowance - 16.0).clamp(60.0, 600.0);
+        final double rawMaxWidth = constraints.maxWidth - (isLeftAligned ? 16.0 : 0.0);
+        final double availableTextWidth = rawMaxWidth.clamp(
+          40.0,
+          constraints.maxWidth > 40.0 ? constraints.maxWidth : 40.0,
+        );
+        final double rawMaxHeight = constraints.maxHeight - attributionAllowance - 16.0;
+        final double availableTextHeight = rawMaxHeight.clamp(
+          40.0,
+          constraints.maxHeight > 40.0 ? constraints.maxHeight : 40.0,
+        );
 
         final _FittedQuoteResult fitted = _fitQuoteWithinFloor(
           text: displayQuote,

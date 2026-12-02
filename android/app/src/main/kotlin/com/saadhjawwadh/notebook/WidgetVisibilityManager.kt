@@ -1,9 +1,11 @@
 package com.saadhjawwadh.notebook
 
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 
 object WidgetVisibilityManager {
 
@@ -46,6 +48,14 @@ object WidgetVisibilityManager {
                         FinanceWidgetProvider::class.java,
                         PackageManager.COMPONENT_ENABLED_STATE_ENABLED
                     )
+                }
+                if (Build.VERSION.SDK_INT >= 35) {
+                    try {
+                        appWidgetManager.removeWidgetPreview(
+                            financeComponent,
+                            AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN
+                        )
+                    } catch (_: Exception) {}
                 }
             }
         } catch (_: Exception) {

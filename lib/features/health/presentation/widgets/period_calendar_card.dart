@@ -59,9 +59,10 @@ class PeriodCalendarCard extends StatelessWidget {
     final semantic = theme.extension<AppSemanticColors>();
 
     final periodColor = semantic?.phaseMenstrual ?? colorScheme.errorContainer;
-    final onPeriodColor = theme.brightness == Brightness.dark
-        ? colorScheme.surfaceContainerLow
-        : colorScheme.onErrorContainer;
+    final onPeriodColor =
+        ThemeData.estimateBrightnessForColor(periodColor) == Brightness.dark
+            ? Colors.white
+            : Colors.black;
 
     return AppCard(
       backgroundColor: colorScheme.surfaceContainerLow,
@@ -115,6 +116,18 @@ class PeriodCalendarCard extends StatelessWidget {
             final log = provider.getLogForDay(day);
             if (log != null) {
               return _buildMarker(day, periodColor, onPeriodColor, isFilled: true, isToday: true);
+            }
+            if (provider.isPredictedDay(day)) {
+              return _buildMarker(day, periodColor, onPeriodColor, isFilled: false, isToday: true);
+            }
+            if (provider.isOvulationDay(day)) {
+              return _buildMarker(
+                day,
+                colorScheme.tertiaryContainer,
+                colorScheme.onTertiaryContainer,
+                isFilled: false,
+                isToday: true,
+              );
             }
             return _buildMarker(
               day,

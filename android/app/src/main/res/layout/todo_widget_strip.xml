@@ -7,8 +7,8 @@
     android:clipToOutline="true"
     android:paddingStart="12dp"
     android:paddingEnd="12dp"
-    android:paddingTop="8dp"
-    android:paddingBottom="8dp">
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp">
 
     <!-- Active Content Container -->
     <LinearLayout

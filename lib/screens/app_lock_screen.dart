@@ -352,6 +352,12 @@ class AppLockScreenState extends State<AppLockScreen>
         });
       }
 
+      if (state == AppLifecycleState.paused) {
+        // Always record background elapsed time on true pause so an expired
+        // single-resume bypass (>60s) still enforces appLockTimeout.
+        _backgroundStopwatch ??= (Stopwatch()..start());
+      }
+
       if (!shouldIgnoreLock) {
         FocusManager.instance.primaryFocus?.unfocus();
         // Record elapsed background time with a monotonic stopwatch
@@ -732,12 +738,20 @@ class AppLockScreenState extends State<AppLockScreen>
           child: Scaffold(
             backgroundColor: Colors.transparent,
             body: SafeArea(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppLayout.spaceXXL),
-                    child: Column(
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppLayout.spaceXXL,
+                            vertical: AppLayout.spaceL,
+                          ),
+                          child: Column(
                       mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -901,10 +915,13 @@ class AppLockScreenState extends State<AppLockScreen>
                   ),
                 ),
               ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
-      );
+        );
     } else if (isInitializing) {
       overlay = Positioned.fill(
         child: ColoredBox(

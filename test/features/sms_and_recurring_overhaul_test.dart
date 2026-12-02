@@ -4,6 +4,8 @@ import 'package:note_taking_app/data/category_constants.dart';
 import 'package:note_taking_app/data/recurring_rule_model.dart';
 import 'package:note_taking_app/features/finances/services/spending_forecast_service.dart';
 import 'package:note_taking_app/data/transaction_model.dart';
+import 'package:note_taking_app/data/custom_sms_rule.dart';
+import 'package:note_taking_app/services/sms_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -131,7 +133,7 @@ void main() {
     });
 
     test('Accurately identifies internal self-transfers and assigns Transfer category', () {
-      const msgSelf = 'Transfer to SAADH TAB LKR 250,000.00 from A/C *1111 on 27-Jun. Avail Bal LKR 30,000.00';
+      const msgSelf = 'Transfer to own account LKR 250,000.00 from A/C *1111 on 27-Jun. Avail Bal LKR 30,000.00';
       final parsedSelf = SmsParser.parseMessage(
         body: msgSelf,
         address: 'COMBANK',
@@ -145,6 +147,52 @@ void main() {
       expect(parsedSelf, isNotNull);
       expect(parsedSelf!.amount, 250000.0);
       expect(parsedSelf.category, CategoryConstants.transfer);
+    });
+
+    test('Rejects declined/cancelled SMS in parseMessage and never falls back to Avl Bal', () {
+      final cancelled = SmsParser.parseMessage(
+        body: 'Your purchase of LKR 4,500.00 at KEELS was declined. Avail Bal LKR 20,000.00',
+        address: 'COMBANK',
+        messageId: 71,
+        messageDate: DateTime.now().millisecondsSinceEpoch,
+        allowedSenderIds: allowed,
+        blockedSenderIds: blocked,
+        customExpenseRules: [],
+        customIncomeRules: [],
+      );
+      expect(cancelled, isNull);
+
+      final onlyBalance = SmsParser.parseMessage(
+        body: 'Purchase attempted on your card at Store. Avail Bal LKR 95,000.00',
+        address: 'COMBANK',
+        messageId: 72,
+        messageDate: DateTime.now().millisecondsSinceEpoch,
+        allowedSenderIds: allowed,
+        blockedSenderIds: blocked,
+        customExpenseRules: [],
+        customIncomeRules: [],
+      );
+      expect(onlyBalance, isNull);
+    });
+
+    test('Respects isKnownSender for custom allowed sender IDs and validates calculateDailySyncDelay', () {
+      final parsedAllowed = SmsParser.parseMessage(
+        body: 'Purchase of LKR 1,250.00 debited at Bookshop on 12-Jul',
+        address: 'MYLOCALCU',
+        messageId: 73,
+        messageDate: DateTime.now().millisecondsSinceEpoch,
+        allowedSenderIds: {'mylocalcu'},
+        blockedSenderIds: const {},
+        customExpenseRules: [],
+        customIncomeRules: [],
+      );
+      expect(parsedAllowed, isNotNull);
+      expect(parsedAllowed!.amount, 1250.0);
+      expect(parsedAllowed.isExpense, isTrue);
+
+      expect(SmsService.calculateDailySyncDelay('99:99'), const Duration(hours: 24));
+      final validDelay = SmsService.calculateDailySyncDelay('23:59');
+      expect(validDelay.inSeconds, greaterThanOrEqualTo(30));
     });
   });
 
@@ -204,7 +252,7 @@ void main() {
         ),
         TransactionModel(
           amount: 250000.0,
-          description: 'Transfer to SAADH TAB',
+          description: 'Transfer to own account',
           date: DateTime(2026, 8, 10),
           isExpense: true,
           category: CategoryConstants.transfer, // Internal self-transfer
@@ -286,10 +334,10 @@ void main() {
       expect(parsedOtp, isNull);
     });
 
-    test('Amana Bank CEFTS self-transfer is accurately parsed to Transfer category', () {
-      const trfMsg = 'IB CEFTS trf of LKR 15,000.00 & charge of LKR 25.00 (KOKO) to: SAADH COM debited from your A/C ***1001. Avail. Bal. LKR 63,926.44. Enq 0117756756';
-      final parsed = SmsParser.parseMessage(
-        body: trfMsg,
+    test('Amana Bank CEFTS self-transfer is accurately parsed to Transfer category via CustomSmsRule or generic phrasing', () {
+      const genericTrfMsg = 'IB CEFTS trf of LKR 15,000.00 & charge of LKR 25.00 to Savings Account debited from your A/C ***1001. Avail. Bal. LKR 63,926.44.';
+      final parsedGeneric = SmsParser.parseMessage(
+        body: genericTrfMsg,
         address: 'Amana Bank',
         messageId: 10,
         messageDate: DateTime(2026, 8, 22, 19, 19).millisecondsSinceEpoch,
@@ -299,10 +347,36 @@ void main() {
         customIncomeRules: [],
       );
 
-      expect(parsed, isNotNull);
-      expect(parsed!.amount, 15000.00);
-      expect(parsed.category, CategoryConstants.transfer);
-      expect(parsed.isExpense, isTrue);
+      expect(parsedGeneric, isNotNull);
+      expect(parsedGeneric!.amount, 15000.00);
+      expect(parsedGeneric.category, CategoryConstants.transfer);
+      expect(parsedGeneric.isExpense, isTrue);
+
+      const customNickMsg = 'IB CEFTS trf of LKR 15,000.00 to: OWN SAVINGS VAULT debited from your A/C ***1001. Avail. Bal. LKR 63,926.44.';
+      final parsedCustom = SmsParser.parseMessage(
+        body: customNickMsg,
+        address: 'Amana Bank',
+        messageId: 11,
+        messageDate: DateTime(2026, 8, 22, 19, 19).millisecondsSinceEpoch,
+        allowedSenderIds: allowed,
+        blockedSenderIds: const {},
+        customExpenseRules: [],
+        customIncomeRules: [],
+        customSmsRules: [
+          CustomSmsRule(
+            id: 'r_self',
+            keyword: 'OWN SAVINGS VAULT',
+            type: RuleTransactionType.transfer,
+            category: CategoryConstants.transfer,
+            createdAt: DateTime(2026, 1, 1),
+          ),
+        ],
+      );
+
+      expect(parsedCustom, isNotNull);
+      expect(parsedCustom!.amount, 15000.00);
+      expect(parsedCustom.category, CategoryConstants.transfer);
+      expect(parsedCustom.isExpense, isTrue);
     });
 
     test('COMBANK Credit and Debit Card Purchases are parsed with pristine merchant names', () {

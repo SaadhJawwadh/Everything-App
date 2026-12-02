@@ -218,7 +218,11 @@ void main() {
 
       final legacyCipher = cryptoService.encryptPayload(raw, secret, legacyMode: true);
       expect(legacyCipher, isNotNull);
-      final (decLegacy, isLegacyFlag) = cryptoService.decryptPayloadDetailed(legacyCipher!, secret);
+      final (decLegacy, isLegacyFlag) = cryptoService.decryptPayloadDetailed(
+        legacyCipher!,
+        secret,
+        allowLegacyUnauthenticated: true,
+      );
       expect(decLegacy, equals(raw));
       expect(isLegacyFlag, isTrue);
 

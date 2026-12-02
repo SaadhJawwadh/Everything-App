@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../../core/services/app_share_helper.dart';
 import '../data/models/split_bill_model.dart';
 import 'debt_simplifier_service.dart';
 
@@ -115,6 +117,7 @@ class SplitShareService {
     SplitBillModel bill, {
     String currencySymbol = 'Rs.',
     String? defaultPaymentInfo,
+    BuildContext? context,
   }) async {
     final text = formatBillSummary(
       bill,
@@ -125,15 +128,17 @@ class SplitShareService {
       () => Share.share(
         text,
         subject: 'Split Bill: ${bill.title}',
+        sharePositionOrigin: AppShareHelper.shareOriginFromContext(context),
       ),
     );
   }
 
-  static Future<void> shareText(String text, {String? subject}) async {
+  static Future<void> shareText(String text, {String? subject, BuildContext? context}) async {
     await AppLockScreen.withLockIgnored(
       () => Share.share(
         text,
         subject: subject,
+        sharePositionOrigin: AppShareHelper.shareOriginFromContext(context),
       ),
     );
   }

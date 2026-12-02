@@ -29,6 +29,8 @@ class TodoQuickAddActivity : Activity() {
 
     private var isDismissing = false
     private var activeNoteId: String = "ALL_NOTES"
+    private var selectedTargetId: String = ""
+    private var selectedTargetTitle: String = ""
     private lateinit var inputView: EditText
     private lateinit var statusView: TextView
     private lateinit var saveButton: View
@@ -92,6 +94,14 @@ class TodoQuickAddActivity : Activity() {
         }
 
         if (scrim != null && card != null) {
+            val density = resources.displayMetrics.density
+            val maxCardWidth = (440f * density).toInt()
+            val screenWidth = resources.displayMetrics.widthPixels
+            val marginPx = (32f * density).toInt()
+            if (screenWidth - marginPx > maxCardWidth) {
+                card.layoutParams = card.layoutParams.apply { width = maxCardWidth }
+            }
+
             scrim.alpha = 0f
             card.alpha = 0f
             card.scaleX = 0.95f
@@ -146,6 +156,19 @@ class TodoQuickAddActivity : Activity() {
             }
         }
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
+            ) {
+                hideIme()
+                dismissWithAnimation()
+            }
+        }
+
+        findViewById<View>(R.id.quick_add_target_pill)?.setOnClickListener {
+            showTargetChecklistPicker()
+        }
+
         bindForIntent(intent)
         showIme()
     }
@@ -169,19 +192,94 @@ class TodoQuickAddActivity : Activity() {
         }
 
         val intentTitle = activeIntent.getStringExtra("active_note_title")?.trim().orEmpty()
-        val resolvedTitle = when {
-            intentTitle.isNotEmpty() -> intentTitle
-            activeNoteId.isNotBlank() && activeNoteId != "ALL_NOTES" -> {
-                val fromWidget = WidgetCacheStore.getActiveNoteTitle(this, appWidgetId).trim()
-                fromWidget.ifEmpty { lookupNoteTitle(activeNoteId) }
-            }
-            else -> getString(R.string.widget_all_action_items)
-        }
+        resolveInitialTargetChecklist(activeNoteId, intentTitle)
 
         val titleView = findViewById<TextView>(R.id.quick_add_title)
         val subtitleView = findViewById<TextView>(R.id.quick_add_subtitle)
-        titleView.text = resolvedTitle.ifEmpty { getString(R.string.widget_quick_add_title) }
-        subtitleView.text = getString(R.string.widget_quick_add_title)
+        titleView.text = getString(R.string.widget_quick_add_title)
+        subtitleView.text = getString(R.string.widget_quick_add_target_fmt, selectedTargetTitle)
+    }
+
+    private fun resolveInitialTargetChecklist(
+        requestedNoteId: String,
+        requestedTitle: String
+    ) {
+        try {
+            val arr = JSONArray(WidgetCacheStore.getTodoNotesJson(this))
+            if (requestedNoteId.isNotBlank() &&
+                requestedNoteId != "ALL_NOTES" &&
+                requestedNoteId != WidgetCacheStore.SYNTHETIC_NEW_TASKS_NOTE_ID
+            ) {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    if (obj.optString("id") == requestedNoteId) {
+                        selectedTargetId = requestedNoteId
+                        selectedTargetTitle = obj.optString("title", "").trim()
+                            .ifEmpty { requestedTitle.ifEmpty { getString(R.string.widget_checklist_fallback) } }
+                        return
+                    }
+                }
+            }
+
+            val defaultTitles = setOf("my tasks", "quick tasks", "todo", "tasks")
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val title = obj.optString("title", "").trim()
+                if (title.lowercase() in defaultTitles) {
+                    selectedTargetId = obj.optString("id", WidgetCacheStore.SYNTHETIC_NEW_TASKS_NOTE_ID)
+                    selectedTargetTitle = title
+                    return
+                }
+            }
+
+            if (arr.length() > 0) {
+                val first = arr.getJSONObject(0)
+                selectedTargetId = first.optString("id", WidgetCacheStore.SYNTHETIC_NEW_TASKS_NOTE_ID)
+                selectedTargetTitle = first.optString("title", "").trim()
+                    .ifEmpty { getString(R.string.widget_checklist_fallback) }
+                return
+            }
+        } catch (_: Exception) {}
+
+        selectedTargetId = WidgetCacheStore.SYNTHETIC_NEW_TASKS_NOTE_ID
+        selectedTargetTitle = if (requestedTitle.isNotEmpty() && requestedTitle != getString(R.string.widget_all_action_items)) {
+            requestedTitle
+        } else {
+            "My Tasks"
+        }
+    }
+
+    private fun showTargetChecklistPicker() {
+        val ids = mutableListOf<String>()
+        val titles = mutableListOf<String>()
+        try {
+            val arr = JSONArray(WidgetCacheStore.getTodoNotesJson(this))
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val id = obj.optString("id", "")
+                val title = obj.optString("title", "").trim()
+                    .ifEmpty { getString(R.string.widget_checklist_fallback) }
+                if (id.isNotBlank()) {
+                    ids.add(id)
+                    titles.add(title)
+                }
+            }
+        } catch (_: Exception) {}
+
+        if (ids.isEmpty()) {
+            ids.add(WidgetCacheStore.SYNTHETIC_NEW_TASKS_NOTE_ID)
+            titles.add("My Tasks")
+        }
+
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.widget_picker_title)
+            .setItems(titles.toTypedArray()) { _, which ->
+                selectedTargetId = ids[which]
+                selectedTargetTitle = titles[which]
+                findViewById<TextView>(R.id.quick_add_subtitle).text =
+                    getString(R.string.widget_quick_add_target_fmt, selectedTargetTitle)
+            }
+            .show()
     }
 
     private fun lookupNoteTitle(noteId: String): String {
@@ -212,8 +310,9 @@ class TodoQuickAddActivity : Activity() {
         inputView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         WidgetCacheStore.addTodoItemOptimistically(
             context = applicationContext,
-            requestedNoteId = activeNoteId,
-            taskText = text
+            requestedNoteId = selectedTargetId.ifBlank { activeNoteId },
+            taskText = text,
+            requestedNoteTitle = selectedTargetTitle
         )
 
         TodoWidgetProvider.updateAllWidgets(applicationContext)

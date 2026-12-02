@@ -8,6 +8,7 @@ import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_chip.dart';
 import '../../../../core/ui/expressive_sliver_app_bar.dart';
+import '../../../../core/ui/module_lock_gate.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../core/routes/app_router.dart';
 import '../../../../widgets/bouncing_widget.dart';
@@ -19,6 +20,7 @@ import '../../../sync/presentation/screens/p2p_sync_screen.dart';
 import '../../data/settings_search_index.dart';
 import '../../providers/settings_provider.dart';
 import 'onboarding_screen.dart';
+import '../../../../screens/changelog_screen.dart';
 import 'sections/about_settings_screen.dart';
 import 'sections/appearance_settings_screen.dart';
 import 'sections/finances_settings_screen.dart';
@@ -93,7 +95,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           return SafeArea(
             bottom: false,
-            child: CustomScrollView(
+            child: AnimationLimiter(
+              child: CustomScrollView(
               physics: const BouncingScrollPhysics(),
               slivers: [
                 ExpressiveSliverAppBar(
@@ -262,6 +265,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                 _searchController.text = term;
                                                 setState(() {
                                                   _searchQuery = term;
+                                                  _selectedSearchCategory = 'All';
                                                 });
                                               },
                                             );
@@ -416,6 +420,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ],
+            ),
             ),
           );
         },
@@ -572,20 +577,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
     AppHaptics.selectionClick();
     switch (item.section.toLowerCase()) {
       case 'appearance':
-        AppRouter.push(context, const AppearanceSettingsScreen());
+        if (item.id == 'language') {
+          SettingsDialogs.showLanguagePicker(context, settings);
+        } else {
+          AppRouter.push(context, const AppearanceSettingsScreen());
+        }
         break;
       case 'features':
         if (item.id == 'manage_tags') {
           AppRouter.push(context, const ManageTagsScreen());
+        } else if (item.id == 'home_screen_widgets') {
+          AppRouter.push(context, const AppearanceSettingsScreen());
         } else {
           AppRouter.push(context, const NotesSettingsScreen());
         }
         break;
       case 'finances':
+        if (item.id == 'currency') {
+          SettingsDialogs.showCurrencyPicker(context, settings);
+          break;
+        }
+        if (!settings.showFinancialManager) {
+          AppRouter.push(context, const FinancesSettingsScreen());
+          break;
+        }
         if (item.id == 'sms_rules') {
-          AppRouter.push(context, const SmsRulesScreen());
+          AppRouter.push(
+            context,
+            ModuleLockGate(
+              moduleKey: 'finances',
+              moduleTitle: 'Finances',
+              isLockedSettingEnabled: settings.lockFinances,
+              isActive: true,
+              child: const SmsRulesScreen(),
+            ),
+          );
         } else if (item.id == 'categories') {
-          AppRouter.push(context, const CategoryManagementScreen());
+          AppRouter.push(
+            context,
+            ModuleLockGate(
+              moduleKey: 'finances',
+              moduleTitle: 'Finances',
+              isLockedSettingEnabled: settings.lockFinances,
+              isActive: true,
+              child: const CategoryManagementScreen(),
+            ),
+          );
         } else {
           AppRouter.push(context, const FinancesSettingsScreen());
         }
@@ -602,7 +639,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         break;
       case 'about':
         if (item.id == 'onboarding_replay') {
-          AppRouter.push(context, const OnboardingScreen());
+          AppRouter.push(context, const OnboardingScreen(isReplay: true));
+        } else if (item.id == 'changelog') {
+          AppRouter.push(context, const ChangelogScreen());
         } else {
           AppRouter.push(context, const AboutSettingsScreen());
         }

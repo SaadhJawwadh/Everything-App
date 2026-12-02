@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_layout.dart';
 import '../core/ui/expressive_sliver_app_bar.dart';
+import '../core/ui/expressive_shape_morph_indicator.dart';
 import '../core/ui/app_card.dart';
 import '../data/changelog_data.dart';
 
@@ -72,7 +73,7 @@ class _ChangelogScreenState extends State<ChangelogScreen> {
             const SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.only(bottom: AppLayout.spaceXL),
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: ExpressiveShapeMorphIndicator(size: 36)),
               ),
             ),
         ],
@@ -136,17 +137,17 @@ class _ChangelogScreenState extends State<ChangelogScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          Text(
-                            release.version,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: isLatest ? theme.colorScheme.primary : null,
-                            ),
+                      Flexible(
+                        child: Text(
+                          release.version,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: isLatest ? theme.colorScheme.primary : null,
                           ),
-                        ],
+                        ),
                       ),
+                      const SizedBox(width: AppLayout.spaceS),
                       Text(
                         release.date,
                         style: theme.textTheme.bodySmall?.copyWith(

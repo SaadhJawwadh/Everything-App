@@ -56,15 +56,17 @@ class SmsConstants {
     'RAIFFEISEN': 'Raiffeisenbank',
   };
 
+  static const String _amountNumberPattern = r'(?:\d{1,3}(?:[ ,]\d{2,3})+|\d+)(?:[.,]\d{1,2})?';
+
   static final amountRegex = RegExp(
-      r'(?:(?:LKR|Rs\.?|INR|USD|EUR|GBP|AED|SAR|JPY|CAD|AUD|SGD|MYR|NZD|CHF|RUB|[₹\$€£¥₽])\s*([\d\s,]+(?:\.\d{1,2})?)|([\d\s,]+(?:\.\d{1,2})?)\s*(?:RUB|руб\.?|р\.?|[₹\$€£¥₽]))',
+      r'(?:(?:LKR|Rs\.?|INR|USD|EUR|GBP|AED|SAR|JPY|CAD|AUD|SGD|MYR|NZD|CHF|RUB|[₹\$€£¥₽])\s*(' + _amountNumberPattern + r')|(' + _amountNumberPattern + r')\s*(?:RUB|руб\.?|р\.?|[₹\$€£¥₽]))',
       caseSensitive: false);
-  static final bareAmountRegex = RegExp(r'\b(?:of|amt|amount|sum)\s+([\d,]+(?:\.\d{1,2})?)', caseSensitive: false);
+  static final bareAmountRegex = RegExp(r'\b(?:of|amt|amount|sum)\s+(' + _amountNumberPattern + r')', caseSensitive: false);
 
   static RegExp buildPreferredAmountRegex(String currency) {
     final escaped = RegExp.escape(currency.trim());
     return RegExp(
-      r'(?:' + escaped + r'\s*([\d\s,]+(?:\.\d{1,2})?)|([\d\s,]+(?:\.\d{1,2})?)\s*' + escaped + r')',
+      r'(?:' + escaped + r'\s*(' + _amountNumberPattern + r')|(' + _amountNumberPattern + r')\s*' + escaped + r')',
       caseSensitive: false,
     );
   }
@@ -92,7 +94,7 @@ class SmsConstants {
       r'(?:\b(credit(?:ed)?|credit\s+for|credit\s+of|received|received\s+from|deposited|deposit|deposit\s+from|transfer\s+from|transferred\s+from|transferred\s+to\s+you|credited\s+to|salary|salary\s+credited|payment\s+received|incoming\s+transfer|cash\s+deposit|profit\s+credited)\b|(?<![a-zA-Z0-9\u0400-\u04FF])(зачисление|пополнение|зарплата|перевод\s+от)(?![a-zA-Z0-9\u0400-\u04FF]))',
       caseSensitive: false);
   static final inwardTransferRegex = RegExp(r'\b(transfer\s+from|transferred\s+from|received\s+from|deposit\s+from|credited\s+from|sent\s+you)\b', caseSensitive: false);
-  static final selfTransferRegex = RegExp(r'\b(transfer\s+to\s+own\s+account|transfer\s+to\s+own|transfer\s+to\s+savings|transfer\s+from\s+savings|transfer\s+to\s+combank|transfer\s+to\s+self|internal\s+transfer|self\s+transfer|transfer\s+to\s+saadh|to:\s*saadh|to\s+saadh|saadh\s+com|saadh\s+tab|credit\s+card\s+payment|card\s+settlement|payment\s+towards\s+card)\b', caseSensitive: false);
+  static final selfTransferRegex = RegExp(r'\b(transfer\s+to\s+own\s+account|transfer\s+to\s+own|transfer\s+to\s+savings|transfer\s+from\s+savings|transfer\s+to\s+self|internal\s+transfer|self\s+transfer|credit\s+card\s+payment|card\s+settlement|payment\s+towards\s+card)\b', caseSensitive: false);
   static final reversalRegex = RegExp(r'\b(reversal|reversed|refund(?:ed)?|chargeback|credit\s+back|amount\s+refunded|money\s+returned|returned\s+to\s+your\s+card|reversed\s+back)\b', caseSensitive: false);
   static final cancellationRegex = RegExp(r'\b(cancelled|cancellation|transaction\s+failed|declined|not\s+processed|unsuccessful)\b', caseSensitive: false);
   static final promotionalRegex = RegExp(

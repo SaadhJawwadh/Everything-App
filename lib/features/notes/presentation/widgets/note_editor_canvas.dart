@@ -203,28 +203,15 @@ class NoteEditorCanvas extends StatelessWidget {
                             SpaceShortcutEvent(
                               character: '[]',
                               handler: (node, controller) {
+                                final base = (controller.selection.baseOffset - 2)
+                                    .clamp(0, controller.document.length - 1);
                                 controller.replaceText(
-                                  controller.selection.baseOffset - 2,
+                                  base,
                                   2,
-                                  '\n',
-                                  null,
+                                  '',
+                                  TextSelection.collapsed(offset: base),
                                 );
-                                final base = controller.selection.baseOffset - 2;
-                                controller.updateSelection(
-                                  controller.selection.copyWith(
-                                    baseOffset: base,
-                                    extentOffset: base,
-                                  ),
-                                  ChangeSource.local,
-                                );
-                                controller
-                                  ..formatSelection(Attribute.unchecked)
-                                  ..replaceText(
-                                    controller.selection.baseOffset + 1,
-                                    1,
-                                    '',
-                                    null,
-                                  );
+                                controller.formatSelection(Attribute.unchecked);
                                 return true;
                               },
                             ),

@@ -106,7 +106,11 @@ void main() {
       final legacyEncrypted = await crypto.encryptPayloadAsync(text, '123456', legacyMode: true);
       expect(legacyEncrypted, isNotNull);
 
-      final (decrypted, isLegacy) = await crypto.decryptPayloadDetailedAsync(legacyEncrypted!, '123456');
+      final (decrypted, isLegacy) = await crypto.decryptPayloadDetailedAsync(
+        legacyEncrypted!,
+        '123456',
+        allowLegacyUnauthenticated: true,
+      );
       expect(decrypted, equals(text));
       expect(isLegacy, isTrue);
     });
