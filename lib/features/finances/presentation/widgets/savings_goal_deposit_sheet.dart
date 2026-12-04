@@ -68,6 +68,11 @@ class _SavingsGoalDepositSheetState extends State<SavingsGoalDepositSheet> {
     setState(() {});
   }
 
+  void _addAmount(double delta) {
+    final current = double.tryParse(_amountController.text.trim()) ?? 0.0;
+    _setAmount(current + delta);
+  }
+
   Future<void> _submit() async {
     final amount = double.tryParse(_amountController.text.trim()) ?? 0.0;
     if (_action != _PocketAction.liquidate && amount <= 0) {
@@ -276,10 +281,10 @@ class _SavingsGoalDepositSheetState extends State<SavingsGoalDepositSheet> {
                           label: Text('1 Mo Pace ($currency ${goal.effectiveMonthlyPace.toStringAsFixed(0)})'),
                           onPressed: () => _setAmount(goal.effectiveMonthlyPace),
                         ),
-                      ActionChip(label: const Text('+500'), onPressed: () => _setAmount(500)),
-                      ActionChip(label: const Text('+1,000'), onPressed: () => _setAmount(1000)),
-                      ActionChip(label: const Text('+2,500'), onPressed: () => _setAmount(2500)),
-                      ActionChip(label: const Text('+5,000'), onPressed: () => _setAmount(5000)),
+                      ActionChip(label: const Text('+500'), onPressed: () => _addAmount(500)),
+                      ActionChip(label: const Text('+1,000'), onPressed: () => _addAmount(1000)),
+                      ActionChip(label: const Text('+2,500'), onPressed: () => _addAmount(2500)),
+                      ActionChip(label: const Text('+5,000'), onPressed: () => _addAmount(5000)),
                     ]
                   : [
                       ActionChip(

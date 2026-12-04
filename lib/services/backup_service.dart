@@ -36,7 +36,35 @@ import 'p2p_relay_sync_service.dart';
 import 'sms_service.dart';
 import 'native_core_bridge.dart';
 import 'backup_vault_key_service.dart';
+import 'sync_merge_service.dart';
 import '../core/ui/app_dialog.dart';
+
+/// Summary counts inspected from a decoded backup payload prior to import.
+class BackupSummary {
+  final int notesCount;
+  final int transactionsCount;
+  final int splitBillsCount;
+  final int periodLogsCount;
+  final int dailyHealthLogsCount;
+  final int foldersCount;
+
+  const BackupSummary({
+    required this.notesCount,
+    required this.transactionsCount,
+    required this.splitBillsCount,
+    required this.periodLogsCount,
+    required this.dailyHealthLogsCount,
+    required this.foldersCount,
+  });
+
+  int get totalRecords =>
+      notesCount +
+      transactionsCount +
+      splitBillsCount +
+      periodLogsCount +
+      dailyHealthLogsCount +
+      foldersCount;
+}
 
 const kAutoBackupTaskName = 'com.saadhjawwadh.notebook.autoBackup';
 const kP2pBackgroundSyncTaskName = 'com.saadhjawwadh.notebook.p2pBackgroundSync';
@@ -133,6 +161,18 @@ Future<String> generateBackupJson({Map<String, dynamic>? settingsOverride}) asyn
   try {
     deletedPeriodLogs = await db.query('deleted_period_logs');
   } catch (_) {}
+  List<Map<String, dynamic>> folders = [];
+  List<Map<String, dynamic>> noteTemplates = [];
+  List<Map<String, dynamic>> dailyHealthLogs = [];
+  try {
+    folders = await db.query('folders');
+  } catch (_) {}
+  try {
+    noteTemplates = await db.query('note_templates');
+  } catch (_) {}
+  try {
+    dailyHealthLogs = await db.query('daily_health_logs');
+  } catch (_) {}
 
   final Map<String, dynamic> settingsMap;
   if (settingsOverride != null) {
@@ -200,6 +240,7 @@ Future<String> generateBackupJson({Map<String, dynamic>? settingsOverride}) asyn
       'lockHealth': prefs.getBool('lockHealth') ?? false,
       'screenshotShieldEnabled': prefs.getBool('screenshotShieldEnabled') ?? false,
       'hideWidgetDataWhenLocked': prefs.getBool('hideWidgetDataWhenLocked') ?? false,
+      'fetchLinkPreviews': prefs.getBool('fetchLinkPreviews') ?? false,
       'budgetAlertsEnabled': prefs.getBool('budgetAlertsEnabled') ?? true,
       'billRemindersEnabled': prefs.getBool('billRemindersEnabled') ?? true,
       'weeklyDigestEnabled': prefs.getBool('weeklyDigestEnabled') ?? false,
@@ -223,6 +264,9 @@ Future<String> generateBackupJson({Map<String, dynamic>? settingsOverride}) asyn
     'deletedTransactionSmsIds': deletedTransactionSmsIds,
     'deletedTransactionUuids': deletedTransactionUuids,
     'deletedPeriodLogs': deletedPeriodLogs,
+    'folders': folders,
+    'noteTemplates': noteTemplates,
+    'dailyHealthLogs': dailyHealthLogs,
     'settings': settingsMap,
     'version': 11,
     'exportedAt': DateTime.now().toIso8601String(),
@@ -545,9 +589,61 @@ class BackupService {
     return Isolate.run(() => decryptBackupJson(container, passphrase));
   }
 
+  /// Summarizes record counts inside a decoded backup JSON map before import.
+  static BackupSummary inspectBackupSummary(Map<String, dynamic> data) {
+    int countList(String key) => data[key] is List ? (data[key] as List).length : 0;
+    return BackupSummary(
+      notesCount: countList('notes'),
+      transactionsCount: countList('transactions'),
+      splitBillsCount: countList('splitBills'),
+      periodLogsCount: countList('periodLogs'),
+      dailyHealthLogsCount: countList('dailyHealthLogs'),
+      foldersCount: countList('folders'),
+    );
+  }
+
+  /// Lists internal rolling auto-backup files stored in app documents (newest first).
+  static Future<List<File>> listInternalAutoBackups() async {
+    final files = <File>[];
+    final appDir = await getApplicationDocumentsDirectory();
+    final dirs = <Directory>[
+      appDir,
+      Directory('${appDir.path}/auto_backups'),
+    ];
+    for (final dir in dirs) {
+      if (!await dir.exists()) continue;
+      await for (final entity in dir.list()) {
+        if (entity is File &&
+            entity.path.contains('notebook_auto_backup_') &&
+            entity.path.endsWith('.json')) {
+          files.add(entity);
+        }
+      }
+    }
+    final withStats = await Future.wait(
+      files.map((f) async => (file: f, modified: (await f.stat()).modified)),
+    );
+    withStats.sort((a, b) => b.modified.compareTo(a.modified));
+    return withStats.map((e) => e.file).toList(growable: false);
+  }
+
+  /// Deletes an internal auto-backup file at [path].
+  static Future<bool> deleteInternalAutoBackup(String path) async {
+    try {
+      final f = File(path);
+      if (await f.exists()) {
+        await f.delete();
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   static Future<String?> _promptPassphrase(BuildContext context, {required bool isExport}) async {
     final controller = TextEditingController();
+    final confirmController = TextEditingController();
     bool obscure = true;
+    String? validationError;
     return AppDialog.show<String>(
       context: context,
       barrierDismissible: false,
@@ -560,7 +656,7 @@ class BackupService {
             children: [
               Text(
                 isExport
-                    ? 'Enter a password to encrypt your backup with AES-256. Leave blank to save without encryption.'
+                    ? 'Enter and confirm a password to encrypt your backup with AES-256. Leave blank to save without encryption.'
                     : 'This backup is encrypted with AES-256. Enter the password to restore it.',
                 style: Theme.of(ctx).textTheme.bodyMedium,
               ),
@@ -569,6 +665,11 @@ class BackupService {
                 controller: controller,
                 obscureText: obscure,
                 autofocus: true,
+                onChanged: (_) {
+                  if (validationError != null) {
+                    setDialogState(() => validationError = null);
+                  }
+                },
                 decoration: InputDecoration(
                   labelText: 'Password',
                   border: const OutlineInputBorder(),
@@ -578,6 +679,23 @@ class BackupService {
                   ),
                 ),
               ),
+              if (isExport) ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: confirmController,
+                  obscureText: obscure,
+                  onChanged: (_) {
+                    if (validationError != null) {
+                      setDialogState(() => validationError = null);
+                    }
+                  },
+                  decoration: InputDecoration(
+                    labelText: 'Confirm Password',
+                    errorText: validationError,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ],
             ],
           ),
           actions: [
@@ -586,7 +704,13 @@ class BackupService {
               child: Text(isExport ? 'Skip' : 'Cancel'),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(ctx, controller.text),
+              onPressed: () {
+                if (isExport && controller.text.isNotEmpty && controller.text != confirmController.text) {
+                  setDialogState(() => validationError = 'Passwords do not match');
+                  return;
+                }
+                Navigator.pop(ctx, controller.text);
+              },
               child: Text(isExport ? 'Encrypt' : 'Decrypt'),
             ),
           ],
@@ -685,6 +809,26 @@ class BackupService {
       if (result == null || result.files.isEmpty || result.files.single.path == null) return;
       final file = File(result.files.single.path!);
       if (!await file.exists()) return;
+      if (!context.mounted) return;
+      await importBackupFromFile(context, file);
+    } catch (e) {
+      debugPrint('Import error: $e');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Import failed: $e'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  /// Imports and restores/merges a JSON or encrypted backup [file] with pre-import summary UI.
+  static Future<void> importBackupFromFile(BuildContext context, File file) async {
+    try {
+      if (!await file.exists()) return;
       final content = await file.readAsString();
       Map<String, dynamic> data = Map<String, dynamic>.from(await compute(_decodeJsonIsolate, content));
 
@@ -726,10 +870,13 @@ class BackupService {
         'notes',
         'tags',
         'noteTags',
+        'folders',
+        'noteTemplates',
         'transactions',
         'categoryDefinitions',
         'smsContacts',
         'periodLogs',
+        'dailyHealthLogs',
         'recurringRules',
         'splitBills',
         'splitParticipants',
@@ -761,33 +908,72 @@ class BackupService {
         return;
       }
 
+      bool mergeMode = true;
       if (context.mounted) {
-        final confirmed = await AppDialog.show<bool>(
+        final summary = inspectBackupSummary(data);
+        final selectedMode = await AppDialog.show<bool>(
           context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Import Backup?'),
-            content: const Text('This will overwrite existing data. Continue?'),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Import')),
-            ],
-          ),
+          builder: (ctx) {
+            bool localMerge = true;
+            return StatefulBuilder(
+              builder: (ctx, setDialogState) => AlertDialog(
+                title: const Text('Import Backup?'),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Backup contents: ${summary.notesCount} notes, ${summary.transactionsCount} transactions, '
+                      '${summary.splitBillsCount} split bills, ${summary.periodLogsCount} cycle logs, '
+                      '${summary.dailyHealthLogsCount} daily check-ins, ${summary.foldersCount} folders.',
+                    ),
+                    const SizedBox(height: 16),
+                    SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(value: true, label: Text('Merge')),
+                        ButtonSegment(value: false, label: Text('Replace All')),
+                      ],
+                      selected: {localMerge},
+                      onSelectionChanged: (s) => setDialogState(() => localMerge = s.first),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      localMerge
+                          ? 'Keeps existing data and merges newer/missing items (LWW).'
+                          : 'Replaces current database records with this backup.',
+                      style: Theme.of(ctx).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(ctx, null), child: const Text('Cancel')),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(ctx, localMerge),
+                    child: Text(localMerge ? 'Merge Backup' : 'Replace All'),
+                  ),
+                ],
+              ),
+            );
+          },
         );
-        if (confirmed != true) return;
+        if (selectedMode == null) return;
+        mergeMode = selectedMode;
       }
 
       if (context.mounted) {
-        await restoreFromBackupData(data, context: context);
+        await restoreFromBackupData(data, context: context, mergeMode: mergeMode);
       } else {
-        await restoreFromBackupData(data);
+        await restoreFromBackupData(data, mergeMode: mergeMode);
       }
 
       if (context.mounted) {
-        // Use a slight delay to avoid Hero animation collisions if the UI is rebuilding
         Future.delayed(Duration.zero, () {
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Import successful'), behavior: SnackBarBehavior.floating),
+              SnackBar(
+                content: Text(mergeMode ? 'Backup merged successfully' : 'Backup restored successfully'),
+                behavior: SnackBarBehavior.floating,
+              ),
             );
           }
         });
@@ -806,7 +992,11 @@ class BackupService {
     }
   }
 
-  static Future<void> restoreFromBackupData(Map<String, dynamic> data, {BuildContext? context}) async {
+  static Future<void> restoreFromBackupData(
+    Map<String, dynamic> data, {
+    BuildContext? context,
+    bool mergeMode = false,
+  }) async {
     // Invariant 5: Take automated pre-restore rolling snapshot before wipe
     try {
       await DatabaseHelper.instance.createPreSyncSnapshot();
@@ -814,9 +1004,12 @@ class BackupService {
       debugPrint('[BackupService] Pre-restore snapshot failed: $e');
     }
 
-    final db = await DatabaseHelper.instance.database;
-    
-    await db.transaction((txn) async {
+    if (mergeMode) {
+      await SyncMergeService.instance.mergeRemoteData(data);
+    } else {
+      final db = await DatabaseHelper.instance.database;
+
+      await db.transaction((txn) async {
       Future<Set<String>> allowedCols(String table) async {
         try {
           final info = await txn.rawQuery('PRAGMA table_info($table)');
@@ -851,6 +1044,10 @@ class BackupService {
         await txn.delete('deleted_transaction_sms_ids');
         await txn.delete('deleted_transaction_uuids');
         await txn.delete('deleted_period_logs');
+        await txn.delete('note_versions');
+        await txn.delete('folders');
+        await txn.delete('note_templates');
+        await txn.delete('daily_health_logs');
       } catch (_) {}
       // Built-in categories and contacts are kept, but we replace custom ones
       await txn.delete('category_definitions', where: 'isBuiltIn = 0');
@@ -1116,9 +1313,46 @@ class BackupService {
           }
         }
       }
+      final foldersList = data['folders'];
+      if (foldersList is List) {
+        final allowedFolderCols = await allowedCols('folders');
+        for (final row in foldersList) {
+          if (row is Map) {
+            final map = filterCols(Map<String, Object?>.from(row), allowedFolderCols);
+            if (map['name'] != null) {
+              batch.insert('folders', map, conflictAlgorithm: ConflictAlgorithm.replace);
+            }
+          }
+        }
+      }
+      final templatesList = data['noteTemplates'] ?? data['note_templates'];
+      if (templatesList is List) {
+        final allowedTemplateCols = await allowedCols('note_templates');
+        for (final row in templatesList) {
+          if (row is Map) {
+            final map = filterCols(Map<String, Object?>.from(row), allowedTemplateCols);
+            if (map['id'] != null) {
+              batch.insert('note_templates', map, conflictAlgorithm: ConflictAlgorithm.replace);
+            }
+          }
+        }
+      }
+      final dailyHealthList = data['dailyHealthLogs'] ?? data['daily_health_logs'];
+      if (dailyHealthList is List) {
+        final allowedHealthCols = await allowedCols('daily_health_logs');
+        for (final row in dailyHealthList) {
+          if (row is Map) {
+            final map = filterCols(Map<String, Object?>.from(row), allowedHealthCols);
+            if (map['dateKey'] != null) {
+              batch.insert('daily_health_logs', map, conflictAlgorithm: ConflictAlgorithm.replace);
+            }
+          }
+        }
+      }
 
       await batch.commit(noResult: true);
     });
+    }
 
     if (context != null && context.mounted) {
       final noteProvider = Provider.of<NoteProvider>(context, listen: false);

@@ -211,6 +211,16 @@
             android:excludeFromRecents="true"
             android:windowSoftInputMode="adjustResize|stateVisible" />
 
+        <!-- Instant Native Translucent Quick-Add Transaction Overlay -->
+        <activity
+            android:name=".FinanceQuickAddActivity"
+            android:exported="false"
+            android:theme="@style/Theme.TodoListPicker"
+            android:taskAffinity="com.saadhjawwadh.notebook.finance_quick_add"
+            android:launchMode="singleTop"
+            android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustResize|stateVisible" />
+
         <!-- FileProvider for Story Cards clipboard & local image sharing -->
         <provider
             android:name="androidx.core.content.FileProvider"

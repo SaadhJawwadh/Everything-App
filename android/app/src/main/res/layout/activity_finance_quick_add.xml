@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/finance_quick_add_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <FrameLayout
+        android:id="@+id/finance_quick_add_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#80000000"
+        android:clickable="true"
+        android:focusable="true">
+
+        <LinearLayout
+            android:id="@+id/finance_quick_add_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/widget_dialog_background"
+            android:clickable="true"
+            android:focusable="true"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <!-- Header + Expense / Income Type Toggle -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/widget_cta_secondary_shape">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="Quick Transaction"
+                        android:src="@drawable/ic_shortcut_new_transaction"
+                        android:tint="@color/widget_on_secondary_container" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/finance_quick_add_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="Quick Transaction"
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="16.5sp" />
+
+                <TextView
+                    android:id="@+id/finance_quick_type_expense"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:minWidth="64dp"
+                    android:background="@drawable/widget_cta_primary_shape"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="Expense"
+                    android:textColor="@color/widget_on_primary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/finance_quick_type_income"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="6dp"
+                    android:minWidth="64dp"
+                    android:background="@drawable/widget_cta_secondary_shape"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="Income"
+                    android:textColor="@color/widget_on_secondary_container"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- Amount Input -->
+            <EditText
+                android:id="@+id/finance_quick_add_amount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:minHeight="48dp"
+                android:background="@drawable/widget_quick_add_input_bg"
+                android:hint="Amount (e.g. 450)"
+                android:imeOptions="actionNext"
+                android:inputType="numberDecimal"
+                android:maxLines="1"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp"
+                android:textColor="@color/widget_text_primary"
+                android:textColorHint="@color/widget_text_secondary"
+                android:textSize="16sp" />
+
+            <!-- Description Input -->
+            <EditText
+                android:id="@+id/finance_quick_add_desc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:minHeight="48dp"
+                android:background="@drawable/widget_quick_add_input_bg"
+                android:hint="Merchant or note (e.g. Coffee)"
+                android:imeOptions="actionDone"
+                android:inputType="textCapSentences|textAutoCorrect"
+                android:maxLines="2"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp"
+                android:textColor="@color/widget_text_primary"
+                android:textColorHint="@color/widget_text_secondary"
+                android:textSize="15sp" />
+
+            <!-- Actions -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="14dp"
+                android:gravity="end|center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/finance_quick_add_btn_cancel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:minWidth="48dp"
+                    android:minHeight="48dp"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="@string/widget_picker_cancel"
+                    android:textColor="@color/widget_text_secondary"
+                    android:textSize="13.5sp" />
+
+                <FrameLayout
+                    android:id="@+id/finance_quick_add_btn_save"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="76dp"
+                    android:minHeight="48dp"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:minWidth="72dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/widget_cta_primary_shape"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:paddingStart="18dp"
+                        android:paddingEnd="18dp"
+                        android:text="@string/widget_quick_add_save"
+                        android:textColor="@color/widget_on_primary"
+                        android:textSize="13.5sp" />
+                </FrameLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>

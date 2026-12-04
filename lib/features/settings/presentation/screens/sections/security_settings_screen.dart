@@ -100,22 +100,6 @@ class SecuritySettingsScreen extends StatelessWidget {
                             await settings.setAppLockEnabled(enabled);
                           },
                         ),
-                        AnimatedSize(
-                          duration: AppLayout.shouldReduceMotion(context)
-                              ? Duration.zero
-                              : AppLayout.animShort,
-                          curve: AppLayout.curveStrongEaseOut,
-                          child: settings.appLockEnabled
-                              ? SettingsSwitchTile(
-                                  icon: Icons.fingerprint_outlined,
-                                  iconColor: colorScheme.secondary,
-                                  title: 'Use Biometrics',
-                                  subtitle: 'Require biometric scan specifically',
-                                  value: settings.useBiometrics,
-                                  onChanged: settings.setUseBiometrics,
-                                )
-                              : const SizedBox.shrink(),
-                        ),
                         if (settings.appLockEnabled || settings.hasAnyModuleLockEnabled)
                           SettingsTile(
                             icon: Icons.timer_outlined,
@@ -175,15 +159,23 @@ class SecuritySettingsScreen extends StatelessWidget {
                               await settings.setLockHealth(enabled);
                             },
                           ),
-                        if (!settings.appLockEnabled && settings.hasAnyModuleLockEnabled)
+                        if (settings.appLockEnabled || settings.hasAnyModuleLockEnabled)
                           SettingsSwitchTile(
                             icon: Icons.fingerprint_outlined,
                             iconColor: colorScheme.secondary,
                             title: 'Use Biometrics',
-                            subtitle: 'Allow biometric unlock for locked modules',
+                            subtitle: 'Require biometric scan specifically for App Lock & locked modules',
                             value: settings.useBiometrics,
                             onChanged: settings.setUseBiometrics,
                           ),
+                        SettingsSwitchTile(
+                          icon: Icons.notifications_off_outlined,
+                          iconColor: colorScheme.tertiary,
+                          title: 'Private Lock-Screen Notifications',
+                          subtitle: 'Conceal note titles and transaction amounts on lock-screen alerts',
+                          value: settings.privateLockScreenNotifications,
+                          onChanged: settings.setPrivateLockScreenNotifications,
+                        ),
                         if (!kIsWeb && Platform.isAndroid)
                           SettingsSwitchTile(
                             icon: Icons.no_photography_outlined,

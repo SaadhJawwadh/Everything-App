@@ -114,7 +114,7 @@ private struct EverythingTimelineProvider: TimelineProvider {
         )
     }
 
-    private func sampleEntry(isMasked: Bool) -> EverythingSnapshotEntry {
+    fileprivate func sampleEntry(isMasked: Bool) -> EverythingSnapshotEntry {
         EverythingSnapshotEntry(
             date: Date(),
             isMasked: isMasked,
@@ -194,16 +194,47 @@ private struct QuickNotesWidgetView: View {
     }
 }
 
+@available(iOS 17.0, *)
+private struct TodoChecklistIntentTimelineProvider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> EverythingSnapshotEntry {
+        EverythingTimelineProvider().sampleEntry(isMasked: false)
+    }
+
+    func snapshot(for configuration: SelectChecklistNoteIntent, in context: Context) async -> EverythingSnapshotEntry {
+        EverythingTimelineProvider().loadEntry(selectedNoteId: configuration.note?.id)
+    }
+
+    func timeline(for configuration: SelectChecklistNoteIntent, in context: Context) async -> Timeline<EverythingSnapshotEntry> {
+        let entry = EverythingTimelineProvider().loadEntry(selectedNoteId: configuration.note?.id)
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date().addingTimeInterval(86400)
+        let nextMidnight = Calendar.current.startOfDay(for: tomorrow)
+        return Timeline(entries: [entry], policy: .after(nextMidnight))
+    }
+}
+
 struct TodoChecklistWidget: Widget {
     let kind = "TodoChecklistWidget"
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: EverythingTimelineProvider()) { entry in
-            TodoChecklistWidgetView(entry: entry)
+        if #available(iOS 17.0, *) {
+            AppIntentConfiguration(
+                kind: kind,
+                intent: SelectChecklistNoteIntent.self,
+                provider: TodoChecklistIntentTimelineProvider()
+            ) { entry in
+                TodoChecklistWidgetView(entry: entry)
+            }
+            .configurationDisplayName("Tasks & Checklists")
+            .description("Interactive checklist tasks synced with Everything App.")
+            .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline])
+        } else {
+            StaticConfiguration(kind: kind, provider: EverythingTimelineProvider()) { entry in
+                TodoChecklistWidgetView(entry: entry)
+            }
+            .configurationDisplayName("Tasks & Checklists")
+            .description("Interactive checklist tasks synced with Everything App.")
+            .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline])
         }
-        .configurationDisplayName("Tasks & Checklists")
-        .description("Interactive checklist tasks synced with Everything App.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline])
     }
 }
 
@@ -431,10 +462,28 @@ private struct UnifiedDashboardWidgetView: View {
                     Text("Tasks (\(entry.pendingTodoCount))")
                         .font(.caption2.bold())
                     ForEach(entry.todoRows.prefix(3)) { row in
-                        Text("• \(row.text)")
-                            .font(.caption2)
-                            .lineLimit(1)
-                            .privacySensitive()
+                        if #available(iOS 17.0, *) {
+                            Button(intent: ToggleTodoItemIntent(
+                                noteId: row.noteId,
+                                lineIndex: row.lineIndex,
+                                text: row.text
+                            )) {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "circle")
+                                        .font(.caption2)
+                                    Text(row.text)
+                                        .font(.caption2)
+                                        .lineLimit(1)
+                                        .privacySensitive()
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            Text("• \(row.text)")
+                                .font(.caption2)
+                                .lineLimit(1)
+                                .privacySensitive()
+                        }
                     }
                     Spacer()
                 }

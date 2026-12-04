@@ -61,10 +61,10 @@ void main() {
       expect(v1Notes.first['title'], 'My Old Note');
       await db.close();
 
-      // 2. Open the same database at version 26 with _upgradeDB
+      // 2. Open the same database at version 29 with _upgradeDB
       final upgradedDb = await openDatabase(
         dbPath,
-        version: 26,
+        version: 29,
         onUpgrade: (db, oldVersion, newVersion) async {
           await DatabaseHelper.instance.upgradeTestDatabase(db, oldVersion, newVersion);
         },
@@ -89,6 +89,22 @@ void main() {
       expect(tableNames.contains('split_contacts'), isTrue);
       expect(tableNames.contains('savings_goals'), isTrue);
       expect(tableNames.contains('deleted_period_logs'), isTrue);
+      expect(tableNames.contains('folders'), isTrue);
+      expect(tableNames.contains('note_templates'), isTrue);
+      expect(tableNames.contains('note_versions'), isTrue);
+      expect(tableNames.contains('daily_health_logs'), isTrue);
+
+      // Verify v29 columns and folder backfill
+      final txCols = (await upgradedDb.rawQuery('PRAGMA table_info(transactions)'))
+          .map((c) => c['name'] as String)
+          .toList();
+      expect(txCols, containsAll(['receiptImagePath', 'notes']));
+      final rrCols = (await upgradedDb.rawQuery('PRAGMA table_info(recurring_rules)'))
+          .map((c) => c['name'] as String)
+          .toList();
+      expect(rrCols, contains('isPaused'));
+      final folderRows = await upgradedDb.query('folders');
+      expect(folderRows.any((r) => r['name'] == 'Personal'), isTrue);
 
       // Verify legacy note was preserved and new columns were defaulted safely
       final upgradedNotes = await upgradedDb.query('notes', where: 'id = ?', whereArgs: ['legacy_v1_note_1']);
@@ -288,14 +304,14 @@ void main() {
       expect(settings.trashAutoPurgeDays, 30);
     });
 
-    testWidgets('WhatsNewSheet renders v3.9.0 cards and records version on dismiss', (tester) async {
+    testWidgets('WhatsNewSheet renders v4.0.0 cards and records version on dismiss', (tester) async {
       tester.view.physicalSize = const Size(1080, 3200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
       SharedPreferences.setMockInitialValues({
-        'lastSeenVersion': '3.8.4',
+        'lastSeenVersion': '3.9.0',
       });
       final settings = SettingsProvider();
       await settings.loadSettings();
@@ -305,7 +321,7 @@ void main() {
           value: settings,
           child: const MaterialApp(
             home: Scaffold(
-              body: WhatsNewSheet(currentVersion: '3.9.0'),
+              body: WhatsNewSheet(currentVersion: '4.0.0'),
             ),
           ),
         ),
@@ -317,12 +333,12 @@ void main() {
       expect(find.text("Improvements"), findsOneWidget);
       expect(find.text("Fixes"), findsOneWidget);
 
-      // Check marquee items for v3.9.0
-      expect(find.text("Hardened security & P2P sync"), findsOneWidget);
-      expect(find.text("Upgraded Home widgets & 8 languages"), findsOneWidget);
-      expect(find.text("Faster search, shortcuts & iOS readiness"), findsOneWidget);
-      expect(find.text("Polished M3 Expressive UI & accessibility"), findsOneWidget);
-      expect(find.text("Reliability, finance & note editor fixes"), findsOneWidget);
+      // Check marquee items for v4.0.0
+      expect(find.text("Daily wellness journal & cycle insights"), findsOneWidget);
+      expect(find.text("Web Companion 2.0 & merge backups"), findsOneWidget);
+      expect(find.text("Command palette, OLED dark & quick-add"), findsOneWidget);
+      expect(find.text("Smarter notes, receipts & Story Cards"), findsOneWidget);
+      expect(find.text("Privacy, receipt & sync reliability"), findsOneWidget);
 
       // Tap "Awesome, Got It!" to finish
       await tester.runAsync(() async {
@@ -331,7 +347,7 @@ void main() {
       });
       await tester.pumpAndSettle();
 
-      expect(settings.lastSeenVersion, '3.9.0');
+      expect(settings.lastSeenVersion, '4.0.0');
     });
   });
 }

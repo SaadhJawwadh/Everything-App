@@ -37,8 +37,6 @@ class SplitBillsTab extends StatefulWidget {
 }
 
 class _SplitBillsTabState extends State<SplitBillsTab> {
-  final TextEditingController _searchController = TextEditingController();
-  String _searchQuery = '';
   final Set<String> _selectedBillIds = {};
 
   bool get _isSelectionMode => _selectedBillIds.isNotEmpty;
@@ -284,22 +282,17 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
   }
 
   @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
     final splitProvider = Provider.of<SplitBillProvider>(context);
     final currency = context.select<SettingsProvider, String>((s) => s.currencySymbol);
+    final searchQuery = context.select<FinancialManagerProvider, String>((p) => p.searchQuery.trim());
 
     final bills = splitProvider.filteredBills.where((b) {
-      if (_searchQuery.isEmpty) return true;
-      final q = _searchQuery.toLowerCase();
+      if (searchQuery.isEmpty) return true;
+      final q = searchQuery.toLowerCase();
       return b.title.toLowerCase().contains(q) ||
           b.payerName.toLowerCase().contains(q) ||
           b.participants.any((p) => p.contactName.toLowerCase().contains(q));
@@ -365,35 +358,6 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                                 backgroundColor: colorScheme.surfaceContainerLow,
                               ),
                             ),
-                          ),
-
-                          const SizedBox(height: AppLayout.spaceM),
-
-                          // Search Field (Material 3 SearchBar)
-                          SearchBar(
-                            controller: _searchController,
-                            hintText: 'Search friends or bills...',
-                            leading: const Icon(Icons.search_rounded, size: 20),
-                            trailing: [
-                              if (_searchQuery.isNotEmpty)
-                                IconButton(
-                                  icon: const Icon(Icons.clear_rounded, size: 18),
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    setState(() => _searchQuery = '');
-                                  },
-                                ),
-                            ],
-                            elevation: const WidgetStatePropertyAll(0),
-                            backgroundColor: WidgetStatePropertyAll(colorScheme.surfaceContainerHigh),
-                            shape: WidgetStatePropertyAll(
-                              RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppLayout.radiusMAX)),
-                            ),
-                            constraints: const BoxConstraints(minHeight: 48, maxHeight: 48),
-                            padding: const WidgetStatePropertyAll(
-                              EdgeInsets.symmetric(horizontal: 16),
-                            ),
-                            onChanged: (val) => setState(() => _searchQuery = val.trim()),
                           ),
 
                           const SizedBox(height: AppLayout.spaceM),
@@ -770,8 +734,9 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
       }
     }
 
+    final searchQuery = context.select<FinancialManagerProvider, String>((p) => p.searchQuery.trim());
     final personNames = allPersonNames.where((name) {
-      if (_searchQuery.isNotEmpty && !name.toLowerCase().contains(_searchQuery.toLowerCase())) {
+      if (searchQuery.isNotEmpty && !name.toLowerCase().contains(searchQuery.toLowerCase())) {
         return false;
       }
 
@@ -803,7 +768,7 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
       return true;
     }).toList();
 
-    if (personNames.isEmpty && _searchQuery.isNotEmpty) {
+    if (personNames.isEmpty && searchQuery.isNotEmpty) {
       return SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 40),
@@ -813,7 +778,7 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                 Icon(Icons.person_search_rounded, size: 48, color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5)),
                 const SizedBox(height: AppLayout.spaceM),
                 Text(
-                  'No friends match "$_searchQuery"',
+                  'No friends match "$searchQuery"',
                   style: theme.textTheme.titleMedium?.copyWith(color: colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: AppLayout.spaceXS),

@@ -366,9 +366,7 @@ class NoteViewBuilder extends StatelessWidget {
             onNoteTap(note, openContainer);
           },
           onChecklistTap: (lineIdx, text) {
-            targetLineIndex = lineIdx;
-            targetChecklistText = text;
-            onNoteTap(note, openContainer);
+            unawaited(noteProvider.toggleChecklistItem(note, lineIdx, text));
           },
           isSelected: noteProvider.selectedNoteIds.contains(note.id),
           tagColors: noteProvider.tagColors,

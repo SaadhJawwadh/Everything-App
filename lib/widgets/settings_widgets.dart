@@ -483,7 +483,7 @@ class SettingsTile extends StatelessWidget {
             ),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        onTap: onTap,
+        onTap: null,
       ),
     );
 

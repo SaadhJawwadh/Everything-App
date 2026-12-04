@@ -4,9 +4,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_quill/quill_delta.dart';
 import 'package:flutter_quill_extensions/flutter_quill_extensions.dart';
+import 'package:provider/provider.dart';
 import '../../../../core/services/app_haptics.dart';
+import '../../../../core/theme/app_layout.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_dialog.dart';
+import '../../../settings/providers/settings_provider.dart';
 import '../../../../utils/quill_checklist_helper.dart';
 import 'note_completed_checklist_card.dart';
 import 'note_editor_styles.dart';
@@ -244,49 +248,98 @@ class NoteEditorCanvas extends StatelessWidget {
                     textColor: textColor,
                   ),
                   ...noteUrls.map(
-                    (url) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Stack(
-                        children: [
-                          AnyLinkPreview(
-                            link: url,
-                            displayDirection: UIDirection.uiDirectionHorizontal,
-                            cache: const Duration(hours: 1),
-                            backgroundColor: theme.colorScheme.surfaceContainer,
-                            errorWidget: const SizedBox.shrink(),
-                            errorImage: "https://via.placeholder.com/150",
-                            removeElevation: true,
-                            borderRadius: 12,
-                          ),
-                          Positioned(
-                            top: 6,
-                            right: 6,
-                            child: Tooltip(
-                              message: 'Remove Link Preview',
-                              child: Material(
-                                color: theme.colorScheme.surfaceContainerHighest
-                                    .withValues(alpha: 0.9),
-                                shape: const CircleBorder(),
-                                elevation: 2,
-                                child: InkWell(
-                                  customBorder: const CircleBorder(),
-                                  onTap: () {
-                                    AppHaptics.selectionClick();
-                                    onDismissUrl(url);
-                                  },
-                                  child: const Padding(
-                                    padding: EdgeInsets.all(6),
-                                    child: Icon(
-                                      Icons.close_rounded,
-                                      size: 16,
+                    (url) => Builder(
+                      builder: (context) {
+                        bool fetchPreviews = false;
+                        try {
+                          fetchPreviews = context.select<SettingsProvider, bool>((s) => s.fetchLinkPreviews);
+                        } catch (_) {}
+                        final uri = Uri.tryParse(url);
+                        final host = (uri != null && uri.host.isNotEmpty) ? uri.host : url;
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: fetchPreviews
+                              ? Stack(
+                                  children: [
+                                    AnyLinkPreview(
+                                      link: url,
+                                      displayDirection: UIDirection.uiDirectionHorizontal,
+                                      cache: const Duration(hours: 1),
+                                      backgroundColor: theme.colorScheme.surfaceContainer,
+                                      errorWidget: const SizedBox.shrink(),
+                                      removeElevation: true,
+                                      borderRadius: 12,
                                     ),
+                                    Positioned(
+                                      top: 2,
+                                      right: 2,
+                                      child: SizedBox(
+                                        width: 48,
+                                        height: 48,
+                                        child: IconButton(
+                                          tooltip: 'Remove Link Preview',
+                                          onPressed: () {
+                                            AppHaptics.selectionClick();
+                                            onDismissUrl(url);
+                                          },
+                                          icon: Container(
+                                            padding: const EdgeInsets.all(5),
+                                            decoration: BoxDecoration(
+                                              color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.92),
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Icon(Icons.close_rounded, size: 16),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : AppCard.tonal(
+                                  color: theme.colorScheme.surfaceContainerLow,
+                                  borderRadius: AppLayout.radiusM,
+                                  padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.link_rounded, size: 18, color: theme.colorScheme.primary),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              host,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+                                            ),
+                                            Text(
+                                              url,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      SizedBox(
+                                        width: 48,
+                                        height: 48,
+                                        child: IconButton(
+                                          tooltip: 'Dismiss link card',
+                                          icon: const Icon(Icons.close_rounded, size: 18),
+                                          onPressed: () {
+                                            AppHaptics.selectionClick();
+                                            onDismissUrl(url);
+                                          },
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
                   ),
                   SizedBox(height: isKeyboardOpen ? 220 : 100),

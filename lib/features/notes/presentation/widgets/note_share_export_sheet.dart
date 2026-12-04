@@ -87,7 +87,7 @@ class NoteShareExportSheet {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.picture_as_pdf_outlined),
+              leading: const Icon(Icons.description_outlined),
               title: const Text('Export as Text File'),
               subtitle: const Text('Save note as a .txt document'),
               shape: RoundedRectangleBorder(
@@ -104,6 +104,30 @@ class NoteShareExportSheet {
                   () => Share.shareXFiles(
                     [XFile(file.path)],
                     text: title.isEmpty ? 'Note Export' : title,
+                    sharePositionOrigin: origin,
+                  ),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.article_outlined),
+              title: const Text('Export as Markdown File'),
+              subtitle: const Text('Save note as a .md file'),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppLayout.radiusM),
+              ),
+              onTap: () async {
+                final origin = AppShareHelper.shareOriginFromContext(context);
+                Navigator.pop(context);
+                final tempDir = await getTemporaryDirectory();
+                final safeTitle = (title.isEmpty ? 'Note' : title).replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+                final mdContent = title.isEmpty ? markdown : '# $title\n\n$markdown';
+                final file = File('${tempDir.path}/$safeTitle.md');
+                await file.writeAsString(mdContent);
+                await AppLockScreen.withLockIgnored(
+                  () => Share.shareXFiles(
+                    [XFile(file.path)],
+                    text: title.isEmpty ? 'Note Markdown Export' : title,
                     sharePositionOrigin: origin,
                   ),
                 );

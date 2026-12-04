@@ -13,6 +13,10 @@ class TableNames {
   static const String deletedPeriodLogs = 'deleted_period_logs';
   static const String savingsGoals = 'savings_goals';
   static const String deletedTransactionUuids = 'deleted_transaction_uuids';
+  static const String folders = 'folders';
+  static const String noteTemplates = 'note_templates';
+  static const String noteVersions = 'note_versions';
+  static const String dailyHealthLogs = 'daily_health_logs';
 }
 
 class SavingsGoalFields {
@@ -101,6 +105,7 @@ class RecurringRuleFields {
   static const String account = 'account'; // daily | savings
   static const String anchorDay = 'anchorDay';
   static const String updatedAt = 'updatedAt';
+  static const String isPaused = 'isPaused';
 }
 
 class TagFields {
@@ -132,4 +137,44 @@ class PeriodLogFields {
   static const String notes = 'notes';
   static const String symptoms = 'symptoms';
   static const String updatedAt = 'updatedAt';
+}
+
+class FolderFields {
+  static const String name = 'name';
+  static const String color = 'color';
+  static const String iconCodePoint = 'iconCodePoint';
+  static const String sortOrder = 'sortOrder';
+  static const String createdAt = 'createdAt';
+  static const String updatedAt = 'updatedAt';
+  static const String deletedAt = 'deletedAt';
+}
+
+class NoteTemplateFields {
+  static const String id = 'id';
+  static const String name = 'name';
+  static const String content = 'content';
+  static const String category = 'category';
+  static const String color = 'color';
+  static const String createdAt = 'createdAt';
+  static const String updatedAt = 'updatedAt';
+  static const String deletedAt = 'deletedAt';
+}
+
+class NoteVersionFields {
+  static const String id = 'id';
+  static const String noteId = 'noteId';
+  static const String title = 'title';
+  static const String content = 'content';
+  static const String savedAt = 'savedAt';
+}
+
+class DailyHealthLogFields {
+  static const String dateKey = 'dateKey';
+  static const String flowIntensity = 'flowIntensity';
+  static const String mood = 'mood';
+  static const String energyLevel = 'energyLevel';
+  static const String symptoms = 'symptoms';
+  static const String notes = 'notes';
+  static const String updatedAt = 'updatedAt';
+  static const String deletedAt = 'deletedAt';
 }

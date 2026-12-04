@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_layout.dart';
@@ -9,32 +8,28 @@ import '../../features/finances/data/transaction_repository.dart';
 import '../../features/health/data/period_repository.dart';
 import '../../data/transaction_model.dart';
 import '../../data/period_log_model.dart';
-import '../../data/transaction_category.dart';
 import 'package:note_taking_app/features/settings/providers/settings_provider.dart';
 import 'package:note_taking_app/features/notes/providers/note_provider.dart';
 import '../../features/finances/presentation/screens/category_management_screen.dart';
 import '../../features/finances/presentation/screens/financial_manager_screen.dart';
 import '../../features/finances/presentation/screens/sms_contacts_screen.dart';
 import '../../features/finances/presentation/screens/sms_rules_screen.dart';
-import '../../features/finances/presentation/screens/transaction_editor_screen.dart';
 import '../../features/finances/providers/financial_manager_provider.dart';
 import '../../features/health/presentation/screens/period_tracker_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../../features/notes/presentation/screens/manage_tags_screen.dart';
 import '../../features/notes/presentation/screens/filtered_notes_screen.dart';
-import '../../features/notes/presentation/screens/note_editor_screen.dart';
-import '../../data/note_model.dart';
 import '../../features/sync/presentation/screens/p2p_sync_screen.dart';
 import '../../features/finances/presentation/widgets/recurring_rules_sheet.dart';
 import '../../services/backup_service.dart';
 import '../../services/sms_service.dart';
 import '../../core/routes/app_router.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_card.dart';
 import '../../core/ui/module_lock_gate.dart';
 import '../../utils/app_globals.dart';
 import 'a2ui_smart_action_card.dart';
 import 'keyboard_shortcuts_dialog.dart';
+import 'universal_search_result_tiles.dart';
 
 class SettingsSearchResult {
   final String title;
@@ -835,60 +830,67 @@ class _UniversalSearchOverlayState extends State<UniversalSearchOverlay> {
               // ── Results Sections ────────────────────────────────────────
               if ((_selectedScope == 'All' || _selectedScope == 'Notes') &&
                   noteCount > 0) ...[
-                _buildSectionHeader(
-                    context, 'Notes', Icons.notes_rounded),
+                const SearchSectionHeader(
+                    title: 'Notes', icon: Icons.notes_rounded),
                 const SizedBox(height: 8),
                 ...List.generate(
                   noteProvider.filteredNotes.length,
-                  (i) => _buildNoteCard(
-                    context,
-                    noteProvider.filteredNotes[i],
-                    _groupPosition(i, noteProvider.filteredNotes.length),
+                  (i) => SearchNoteCard(
+                    note: noteProvider.filteredNotes[i],
+                    query: widget.query,
+                    groupPosition: _groupPosition(i, noteProvider.filteredNotes.length),
                   ),
                 ),
                 const SizedBox(height: 12),
               ],
               if ((_selectedScope == 'All' || _selectedScope == 'Settings') &&
                   settingsResults.isNotEmpty) ...[
-                _buildSectionHeader(
-                    context, 'Settings & Tools', Icons.settings_outlined),
+                const SearchSectionHeader(
+                    title: 'Settings & Tools', icon: Icons.settings_outlined),
                 const SizedBox(height: 8),
                 ...List.generate(
                   settingsResults.length,
-                  (i) => _buildSettingsCard(
-                    context,
-                    settingsResults[i],
-                    _groupPosition(i, settingsResults.length),
+                  (i) => SearchSettingsCard(
+                    result: settingsResults[i],
+                    query: widget.query,
+                    groupPosition: _groupPosition(i, settingsResults.length),
                   ),
                 ),
                 const SizedBox(height: 12),
               ],
               if ((_selectedScope == 'All' || _selectedScope == 'Finances') &&
                   transactions.isNotEmpty) ...[
-                _buildSectionHeader(context, 'Financial Transactions',
-                    Icons.account_balance_wallet_outlined),
+                const SearchSectionHeader(
+                    title: 'Financial Transactions',
+                    icon: Icons.account_balance_wallet_outlined),
                 const SizedBox(height: 8),
                 ...List.generate(
                   transactions.length,
-                  (i) => _buildTransactionCard(
-                    context,
-                    transactions[i],
-                    _groupPosition(i, transactions.length),
+                  (i) => SearchTransactionCard(
+                    transaction: transactions[i],
+                    query: widget.query,
+                    groupPosition: _groupPosition(i, transactions.length),
+                    onReturned: () {
+                      if (!mounted) return;
+                      setState(() {
+                        _updateSearchFuture();
+                      });
+                    },
                   ),
                 ),
                 const SizedBox(height: 12),
               ],
               if ((_selectedScope == 'All' || _selectedScope == 'Health') &&
                   periodLogs.isNotEmpty) ...[
-                _buildSectionHeader(
-                    context, 'Health Logs', Icons.health_and_safety_outlined),
+                const SearchSectionHeader(
+                    title: 'Health Logs', icon: Icons.health_and_safety_outlined),
                 const SizedBox(height: 8),
                 ...List.generate(
                   periodLogs.length,
-                  (i) => _buildPeriodLogCard(
-                    context,
-                    periodLogs[i],
-                    _groupPosition(i, periodLogs.length),
+                  (i) => SearchPeriodLogCard(
+                    log: periodLogs[i],
+                    query: widget.query,
+                    groupPosition: _groupPosition(i, periodLogs.length),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -909,348 +911,13 @@ class _UniversalSearchOverlayState extends State<UniversalSearchOverlay> {
   }
 
   Widget _buildScopeChip(String label, int count) {
-    final isSelected = _selectedScope == label;
-    final theme = Theme.of(context);
-
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: FilterChip(
-        showCheckmark: false,
-        selected: isSelected,
-        label: Text('$label ($count)'),
-        labelStyle: theme.textTheme.labelLarge?.copyWith(
-          fontFamily: AppTheme.fontGoogleSansFlex,
-          fontFamilyFallback: AppTheme.fontFallbacks,
-          fontSize: 13.0,
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-          fontFeatures: const [FontFeature.tabularFigures()],
-          fontVariations: AppTheme.buildFontVariations(
-            size: 13.0,
-            brightness: theme.brightness,
-            weight: isSelected ? 700 : 500,
-          ),
-          color: isSelected
-              ? theme.colorScheme.onPrimaryContainer
-              : theme.colorScheme.onSurfaceVariant,
-        ),
-        selectedColor: theme.colorScheme.primaryContainer,
-        backgroundColor: theme.colorScheme.surfaceContainerHighest,
-        onSelected: (val) {
-          setState(() {
-            _selectedScope = label;
-          });
-        },
-      ),
-    );
-  }
-
-  Widget _buildSectionHeader(
-      BuildContext context, String title, IconData icon) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Icon(icon, size: 18, color: theme.colorScheme.primary),
-        const SizedBox(width: 8),
-        Text(
-          title,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: theme.colorScheme.primary,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSettingsCard(
-      BuildContext context, SettingsSearchResult s, AppCardGroupPosition groupPosition) {
-    final theme = Theme.of(context);
-    final primaryColor = theme.colorScheme.primary;
-    final titleStyle = theme.textTheme.titleSmall?.copyWith(
-          fontFamily: AppTheme.fontGoogleSansFlex,
-          fontFamilyFallback: AppTheme.fontFallbacks,
-          fontWeight: FontWeight.w600,
-          fontVariations: AppTheme.buildFontVariations(
-            size: 14.0,
-            brightness: theme.brightness,
-            weight: 600,
-          ),
-        ) ??
-        const TextStyle(fontWeight: FontWeight.w600, fontSize: 14);
-    final subtitleStyle = theme.textTheme.bodyMedium?.copyWith(
-          fontSize: 13.0,
-          color: theme.colorScheme.onSurfaceVariant,
-        ) ??
-        TextStyle(fontSize: 13.0, color: theme.colorScheme.onSurfaceVariant);
-
-    return AppCard(
-      groupPosition: groupPosition,
-      margin: const EdgeInsets.only(bottom: 2),
-      padding: EdgeInsets.zero,
-      backgroundColor: theme.colorScheme.surfaceContainerLow,
-      child: ListTile(
-        leading: Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: primaryColor.withValues(alpha: 0.15),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(s.icon, color: primaryColor, size: 18),
-        ),
-        title: HighlightedText(
-          text: s.title,
-          query: widget.query,
-          style: titleStyle,
-          highlightStyle: titleStyle.copyWith(color: primaryColor),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: HighlightedText(
-          text: '${s.section} · ${s.subtitle}',
-          query: widget.query,
-          style: subtitleStyle,
-          highlightStyle: subtitleStyle.copyWith(
-            fontWeight: FontWeight.w600,
-            color: primaryColor,
-          ),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        trailing: s.trailingWidget ??
-            Icon(Icons.arrow_forward_ios,
-                size: 14, color: theme.colorScheme.onSurfaceVariant),
-        onTap: s.onTap,
-      ),
-    );
-  }
-
-  Widget _buildTransactionCard(
-      BuildContext context, TransactionModel t, AppCardGroupPosition groupPosition) {
-    final theme = Theme.of(context);
-    final catColor = TransactionCategory.colorFor(t.category);
-    final catIcon = TransactionCategory.iconFor(t.category);
-    final primaryColor = theme.colorScheme.primary;
-    final titleStyle = theme.textTheme.titleSmall?.copyWith(
-          fontFamily: AppTheme.fontGoogleSansFlex,
-          fontFamilyFallback: AppTheme.fontFallbacks,
-          fontWeight: FontWeight.w600,
-          fontVariations: AppTheme.buildFontVariations(
-            size: 14.0,
-            brightness: theme.brightness,
-            weight: 600,
-          ),
-        ) ??
-        const TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
-
-    return AppCard(
-      groupPosition: groupPosition,
-      margin: const EdgeInsets.only(bottom: 2),
-      padding: EdgeInsets.zero,
-      backgroundColor: theme.colorScheme.surfaceContainerLow,
-      child: ListTile(
-        leading: Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: catColor.withValues(alpha: 0.15),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(catIcon, color: catColor, size: 18),
-        ),
-        title: HighlightedText(
-          text: t.description,
-          query: widget.query,
-          style: titleStyle,
-          highlightStyle: titleStyle.copyWith(color: primaryColor),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: Text(
-          "${t.category} • ${DateFormat.yMMMd().format(t.date)}",
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontSize: 13.0,
-            color: theme.colorScheme.onSurfaceVariant,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-        trailing: Text(
-          "${t.isExpense ? '-' : '+'}${context.select<SettingsProvider, String>((s) => s.currencySymbol)} ${t.amount.toStringAsFixed(2)}",
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontFamily: AppTheme.fontGoogleSansFlex,
-            fontFamilyFallback: AppTheme.fontFallbacks,
-            color: t.isExpense
-                ? theme.colorScheme.error
-                : (theme.extension<AppSemanticColors>()?.success ?? theme.colorScheme.primary),
-            fontWeight: FontWeight.bold,
-            fontFeatures: const [FontFeature.tabularFigures()],
-            fontVariations: AppTheme.buildFontVariations(
-              size: 14.0,
-              brightness: theme.brightness,
-              weight: 700,
-            ),
-          ),
-        ),
-        onTap: () {
-          final settings = context.read<SettingsProvider>();
-          if (ModuleLockGate.isModuleCurrentlyLocked(settings, 'finances')) {
-            appTabNavigationRequest.value = 'finances';
-            return;
-          }
-          AppRouter.push(context, TransactionEditorScreen(transaction: t)).then((_) {
-            if (!mounted || !context.mounted) return;
-            setState(() {
-              _updateSearchFuture();
-            });
-            context.read<FinancialManagerProvider?>()?.loadTransactions();
-          });
-        },
-      ),
-    );
-  }
-
-  Widget _buildPeriodLogCard(
-      BuildContext context, PeriodLog log, AppCardGroupPosition groupPosition) {
-    final theme = Theme.of(context);
-    final healthColor = theme.colorScheme.error;
-    final primaryColor = theme.colorScheme.primary;
-    final titleStyle = theme.textTheme.titleSmall?.copyWith(
-          fontFamily: AppTheme.fontGoogleSansFlex,
-          fontFamilyFallback: AppTheme.fontFallbacks,
-          fontWeight: FontWeight.w600,
-          fontVariations: AppTheme.buildFontVariations(
-            size: 14.0,
-            brightness: theme.brightness,
-            weight: 600,
-          ),
-        ) ??
-        const TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
-
-    return AppCard(
-      groupPosition: groupPosition,
-      margin: const EdgeInsets.only(bottom: 2),
-      padding: EdgeInsets.zero,
-      backgroundColor: theme.colorScheme.surfaceContainerLow,
-      child: ListTile(
-        leading: Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: healthColor.withValues(alpha: 0.15),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(Icons.water_drop_outlined, color: healthColor, size: 18),
-        ),
-        title: HighlightedText(
-          text: context.select<SettingsProvider, bool>((s) => s.isDiscreetHealthMode)
-              ? "Wellness Log: ${log.intensity}"
-              : "Period Log: ${log.intensity}",
-          query: widget.query,
-          style: titleStyle,
-          highlightStyle: titleStyle.copyWith(color: primaryColor),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: Text(
-          "Started: ${DateFormat.yMMMd().format(log.startDate)}",
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontSize: 13.0,
-            color: theme.colorScheme.onSurfaceVariant,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-        onTap: () {
-          final settings = context.read<SettingsProvider>();
-          if (ModuleLockGate.isModuleCurrentlyLocked(settings, 'health')) {
-            appTabNavigationRequest.value = 'health';
-            return;
-          }
-          AppRouter.push(context, const PeriodTrackerScreen());
-        },
-      ),
-    );
-  }
-
-  Widget _buildNoteCard(
-      BuildContext context, Note note, AppCardGroupPosition groupPosition) {
-    final theme = Theme.of(context);
-    final primaryColor = theme.colorScheme.primary;
-    final titleStyle = theme.textTheme.titleSmall?.copyWith(
-          fontFamily: AppTheme.fontGoogleSansFlex,
-          fontFamilyFallback: AppTheme.fontFallbacks,
-          fontWeight: FontWeight.w600,
-          fontVariations: AppTheme.buildFontVariations(
-            size: 14.0,
-            brightness: theme.brightness,
-            weight: 600,
-          ),
-        ) ??
-        const TextStyle(fontWeight: FontWeight.w600, fontSize: 14);
-    final subtitleStyle = theme.textTheme.bodyMedium?.copyWith(
-          fontSize: 13.0,
-          color: theme.colorScheme.onSurfaceVariant,
-        ) ??
-        TextStyle(fontSize: 13.0, color: theme.colorScheme.onSurfaceVariant);
-
-    return AppCard(
-      groupPosition: groupPosition,
-      margin: const EdgeInsets.only(bottom: 2),
-      padding: EdgeInsets.zero,
-      backgroundColor: theme.colorScheme.surfaceContainerLow,
-      child: ListTile(
-        leading: Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: note.isLocked
-                ? theme.colorScheme.error.withValues(alpha: 0.15)
-                : primaryColor.withValues(alpha: 0.15),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            note.isLocked
-                ? Icons.lock_outline_rounded
-                : (note.isPinned ? Icons.push_pin_rounded : Icons.note_alt_outlined),
-            color: note.isLocked ? theme.colorScheme.error : primaryColor,
-            size: 18,
-          ),
-        ),
-        title: HighlightedText(
-          text: note.title.isNotEmpty ? note.title : 'Untitled',
-          query: widget.query,
-          style: titleStyle,
-          highlightStyle: titleStyle.copyWith(color: primaryColor),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: note.isLocked
-            ? Text(
-                'Locked note (tap to unlock)',
-                style: subtitleStyle.copyWith(fontStyle: FontStyle.italic),
-              )
-            : HighlightedText(
-                text: note.previewText ?? '',
-                query: widget.query,
-                style: subtitleStyle,
-                highlightStyle: subtitleStyle.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: primaryColor,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-        trailing: Icon(
-          Icons.arrow_forward_ios,
-          size: 14,
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-        onTap: () {
-          AppRouter.push(context, NoteEditorScreen(note: note)).then((_) {
-            if (context.mounted) {
-              context.read<NoteProvider>().refreshNotes();
-            }
-          });
-        },
+      child: SearchScopeChip(
+        label: label,
+        count: count,
+        isSelected: _selectedScope == label,
+        onTap: () => setState(() => _selectedScope = label),
       ),
     );
   }

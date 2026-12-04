@@ -6,11 +6,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../data/note_model.dart';
+import '../../../data/transaction_category.dart';
 import '../../../data/transaction_model.dart';
 import '../../../features/finances/data/transaction_repository.dart';
 import '../../../features/finances/providers/financial_manager_provider.dart';
 import '../../../features/notes/data/note_repository.dart';
 import '../../../features/notes/providers/note_provider.dart';
+import '../../../services/sms_parser.dart';
 import '../../../utils/rich_text_utils.dart';
 import '../../../utils/widget_helper.dart';
 
@@ -168,6 +170,38 @@ class AppFunctionInboxService {
               });
             }
             processedDescriptions.add('Note: $title');
+          } else if (action == 'parse_bank_message') {
+            final rawMessage = (item['rawBankMessage'] as String?)?.trim() ?? '';
+            final sender = (item['sender'] as String?)?.trim() ?? 'BANK';
+            if (rawMessage.isNotEmpty) {
+              await TransactionCategory.reload();
+              final parsed = SmsParser.parseMessage(
+                body: rawMessage,
+                address: sender,
+                messageId: null,
+                messageDate: DateTime.now().millisecondsSinceEpoch,
+                allowedSenderIds: {sender, 'BANK', 'ALERTS'},
+                blockedSenderIds: const {},
+                customExpenseRules: const [],
+                customIncomeRules: const [],
+              );
+              if (parsed != null) {
+                final createdTx = await txRepo.createTransaction(parsed);
+                if (createdTx.id != null) {
+                  createdTxIds.add(createdTx.id!);
+                  if (actionId != null && actionId.isNotEmpty) {
+                    undoHistoryEntries.add({
+                      'actionId': actionId,
+                      'type': 'tx',
+                      'id': createdTx.id,
+                    });
+                  }
+                }
+                processedDescriptions.add(
+                  '${parsed.isExpense ? "Expense" : "Income"}: ${parsed.description}',
+                );
+              }
+            }
           }
         }
 
@@ -244,7 +278,6 @@ class AppFunctionInboxService {
             behavior: SnackBarBehavior.floating,
             action: SnackBarAction(
               label: 'Undo',
-              textColor: Theme.of(context).colorScheme.primary,
               onPressed: () async {
                 for (final id in createdTxIds) {
                   await txRepo.softDeleteTransaction(id);

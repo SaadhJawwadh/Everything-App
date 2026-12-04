@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../../health/presentation/widgets/period_alert_preferences_sheet.dart';
 import '../../../../../core/theme/app_layout.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/ui/app_bottom_sheet.dart';
@@ -316,6 +317,15 @@ class FinancesSettingsScreen extends StatelessWidget {
                             valueBadge: settings.discreetNotificationText,
                             showArrow: true,
                             onTap: () => SettingsDialogs.showNotificationTextDialog(context, settings),
+                          ),
+                          SettingsTile(
+                            icon: Icons.schedule_rounded,
+                            iconColor: semanticColors?.phaseMenstrual ?? colorScheme.tertiary,
+                            title: 'Alert Time & Schedule',
+                            subtitle: 'Configure reminder cadence & notification time',
+                            valueBadge: settings.periodNotifyTime,
+                            showArrow: true,
+                            onTap: () => PeriodAlertPreferencesSheet.show(context),
                           ),
                         ],
                       ),

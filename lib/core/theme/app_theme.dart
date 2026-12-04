@@ -127,7 +127,7 @@ class AppTheme {
   ];
 
   static final Map<(int, Brightness), ColorScheme> _seedSchemeCache = {};
-  static final Map<(ColorScheme?, Brightness), ThemeData> _themeCache = {};
+  static final Map<(ColorScheme?, Brightness, bool), ThemeData> _themeCache = {};
 
   /// Returns a memoized [ColorScheme.fromSeed] for [colorValue] and [brightness]
   /// so scrolling note cards and tag chips avoid repeated HCT palette generation.
@@ -147,8 +147,12 @@ class AppTheme {
   }
 
   static ThemeData createTheme(
-      ColorScheme? dynamicColorScheme, Brightness brightness) {
-    final cacheKey = (dynamicColorScheme, brightness);
+    ColorScheme? dynamicColorScheme,
+    Brightness brightness, {
+    bool oledDarkMode = false,
+  }) {
+    final isOled = brightness == Brightness.dark && oledDarkMode;
+    final cacheKey = (dynamicColorScheme, brightness, isOled);
     final cachedTheme = _themeCache[cacheKey];
     if (cachedTheme != null) return cachedTheme;
 
@@ -177,6 +181,17 @@ class AppTheme {
           brightness: brightness,
         );
       }
+    }
+
+    if (isOled) {
+      scheme = scheme.copyWith(
+        surface: Colors.black,
+        surfaceContainerLowest: Colors.black,
+        surfaceContainerLow: const Color(0xFF0A0A0D),
+        surfaceContainer: const Color(0xFF101014),
+        surfaceContainerHigh: const Color(0xFF17171D),
+        surfaceContainerHighest: const Color(0xFF202028),
+      );
     }
 
     final rawBaseTextTheme = (brightness == Brightness.dark
@@ -454,6 +469,25 @@ class AppTheme {
             color: isSelected ? scheme.onSurface : scheme.onSurfaceVariant,
           );
         }),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: scheme.surfaceContainerLow,
+        indicatorColor: scheme.secondaryContainer,
+        indicatorShape: const StadiumBorder(),
+        selectedIconTheme: IconThemeData(color: scheme.onSecondaryContainer, size: 24),
+        unselectedIconTheme: IconThemeData(color: scheme.onSurfaceVariant, size: 24),
+        selectedLabelTextStyle: (textTheme.labelMedium ?? const TextStyle()).copyWith(
+          fontFamily: fontGoogleSansFlex,
+          fontFamilyFallback: fontFallbacks,
+          fontWeight: FontWeight.bold,
+          color: scheme.onSurface,
+        ),
+        unselectedLabelTextStyle: (textTheme.labelMedium ?? const TextStyle()).copyWith(
+          fontFamily: fontGoogleSansFlex,
+          fontFamilyFallback: fontFallbacks,
+          fontWeight: FontWeight.w500,
+          color: scheme.onSurfaceVariant,
+        ),
       ),
       chipTheme: ChipThemeData(
         shape: const StadiumBorder(),

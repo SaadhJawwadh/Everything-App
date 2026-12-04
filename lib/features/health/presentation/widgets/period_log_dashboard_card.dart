@@ -6,6 +6,7 @@ import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_dialog.dart';
 import '../../providers/period_tracker_provider.dart';
+import 'daily_health_log_sheet.dart';
 import 'period_log_editor_sheet.dart';
 
 /// Standardized Material 3 Card managing the active day's period log,
@@ -13,11 +14,13 @@ import 'period_log_editor_sheet.dart';
 class PeriodLogDashboardCard extends StatefulWidget {
   final DateTime selectedDay;
   final PeriodTrackerProvider provider;
+  final bool isDiscreetMode;
 
   const PeriodLogDashboardCard({
     super.key,
     required this.selectedDay,
     required this.provider,
+    this.isDiscreetMode = false,
   });
 
   @override
@@ -50,7 +53,18 @@ class _PeriodLogDashboardCardState extends State<PeriodLogDashboardCard> {
 
   Future<void> _handleToggleStatus() async {
     AppHaptics.mediumImpact();
-    final success = await widget.provider.togglePeriodStatus();
+    final ongoing = widget.provider.getCurrentOngoingPeriod();
+    final bool success;
+    if (ongoing != null) {
+      final selectedUtc = DateTime.utc(
+        widget.selectedDay.year,
+        widget.selectedDay.month,
+        widget.selectedDay.day,
+      );
+      success = await widget.provider.stopOngoingPeriodOn(selectedUtc);
+    } else {
+      success = await widget.provider.togglePeriodStatus();
+    }
     if (!success && mounted) {
       await AppDialog.showConfirm(
         context: context,
@@ -81,12 +95,48 @@ class _PeriodLogDashboardCardState extends State<PeriodLogDashboardCard> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
+    if (widget.isDiscreetMode) {
+      return AppCard(
+        backgroundColor: colorScheme.surfaceContainerHigh,
+        border: BorderSide(color: colorScheme.outlineVariant.withValues(alpha: 0.3)),
+        borderRadius: AppLayout.radiusXL,
+        padding: const EdgeInsets.all(16.0),
+        child: Row(
+          children: [
+            Icon(Icons.visibility_off_outlined, color: colorScheme.primary, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Private log details hidden. Tap the summary card above to reveal.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     final selectedLog = widget.provider.getLogForDay(widget.selectedDay);
+    final dailyLog = widget.provider.getDailyLogForDay(widget.selectedDay);
     final isPeriodActive = widget.provider.isPeriodActive;
 
     final now = DateTime.now();
     final today = DateTime.utc(now.year, now.month, now.day);
+    final selectedUtc = DateTime.utc(
+      widget.selectedDay.year,
+      widget.selectedDay.month,
+      widget.selectedDay.day,
+    );
     final isSelectedToday = isSameDay(widget.selectedDay, today);
+    final canStopFromSelectedDay = selectedLog != null &&
+        selectedLog.endDate == null &&
+        !selectedUtc.isBefore(DateTime.utc(
+          selectedLog.startDate.year,
+          selectedLog.startDate.month,
+          selectedLog.startDate.day,
+        ));
 
     return AppCard(
       backgroundColor: colorScheme.surfaceContainerHigh,
@@ -192,8 +242,8 @@ class _PeriodLogDashboardCardState extends State<PeriodLogDashboardCard> {
           ],
 
           if (selectedLog != null) ...[
-            // Stop Period Button if currently active
-            if (selectedLog.endDate == null && isSelectedToday) ...[
+            // Stop Period Button from any day >= startDate while ongoing
+            if (canStopFromSelectedDay) ...[
               const SizedBox(height: 10),
               FilledButton.icon(
                 onPressed: _handleToggleStatus,
@@ -204,7 +254,28 @@ class _PeriodLogDashboardCardState extends State<PeriodLogDashboardCard> {
                   shape: const StadiumBorder(),
                 ),
                 icon: const Icon(Icons.stop_rounded),
-                label: const Text('Stop Period'),
+                label: Text(
+                  isSelectedToday
+                      ? 'Stop Period'
+                      : 'End Period on ${DateFormat.MMMd().format(widget.selectedDay)}',
+                ),
+              ),
+            ],
+            if (selectedLog.notes.trim().isNotEmpty) ...[
+              const SizedBox(height: AppLayout.spaceM),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                ),
+                child: Text(
+                  selectedLog.notes.trim(),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
             ],
 
@@ -388,7 +459,91 @@ class _PeriodLogDashboardCardState extends State<PeriodLogDashboardCard> {
                   : const SizedBox.shrink(),
             ),
           ],
+
+          const SizedBox(height: AppLayout.spaceM),
+          Divider(height: 1, color: colorScheme.outlineVariant.withValues(alpha: 0.35)),
+          const SizedBox(height: AppLayout.spaceM),
+
+          Row(
+            children: [
+              Icon(Icons.self_improvement_rounded, size: 18, color: colorScheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Daily Wellness Check-in',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () {
+                  DailyHealthLogSheet.show(
+                    context: context,
+                    day: widget.selectedDay,
+                    existingLog: dailyLog,
+                    provider: widget.provider,
+                  );
+                },
+                icon: Icon(dailyLog != null ? Icons.edit_outlined : Icons.add_rounded, size: 18),
+                label: Text(dailyLog != null ? 'Edit' : 'Check-in'),
+              ),
+            ],
+          ),
+          if (dailyLog != null && !dailyLog.isEmpty) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                if (dailyLog.mood != null && dailyLog.mood!.isNotEmpty)
+                  _InfoTag(label: 'Mood: ${dailyLog.mood}', colorScheme: colorScheme),
+                if (dailyLog.energyLevel != null)
+                  _InfoTag(label: 'Energy: ${dailyLog.energyLevel}/5', colorScheme: colorScheme),
+                if (dailyLog.flowIntensity != null && dailyLog.flowIntensity!.isNotEmpty)
+                  _InfoTag(label: 'Flow: ${dailyLog.flowIntensity}', colorScheme: colorScheme),
+                ...dailyLog.symptoms.map(
+                  (s) => _InfoTag(label: s, colorScheme: colorScheme),
+                ),
+              ],
+            ),
+            if (dailyLog.notes.trim().isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                dailyLog.notes.trim(),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
         ],
+      ),
+    );
+  }
+}
+
+class _InfoTag extends StatelessWidget {
+  final String label;
+  final ColorScheme colorScheme;
+
+  const _InfoTag({required this.label, required this.colorScheme});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w500,
+            ),
       ),
     );
   }

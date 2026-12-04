@@ -131,6 +131,33 @@ class SyncBackupSettingsScreen extends StatelessWidget {
                             }
                           },
                         ),
+                        SettingsTile(
+                          icon: Icons.folder_copy_outlined,
+                          iconColor: colorScheme.primary,
+                          title: 'Browse Auto-Backups',
+                          subtitle: 'List, restore, or delete rolling internal encrypted backups',
+                          showArrow: true,
+                          onTap: () async {
+                            final ok = await _confirmLockedModuleAccess(
+                              context,
+                              settings,
+                              l10n?.appLockAuthReason ?? 'Authenticate to browse auto-backups',
+                            );
+                            if (ok && context.mounted) {
+                              await _showAutoBackupBrowserSheet(context);
+                            }
+                          },
+                        ),
+                        if (!kIsWeb && Platform.isIOS)
+                          SettingsTile(
+                            icon: Icons.vpn_key_outlined,
+                            iconColor: colorScheme.secondary,
+                            title: l10n?.autoBackupRecoveryKey ?? 'Auto-Backup Recovery Key',
+                            subtitle: l10n?.autoBackupRecoveryKeySubtitle ??
+                                'Copy or import key to restore encrypted auto-backups',
+                            showArrow: true,
+                            onTap: () => _showRecoveryKeySheet(context),
+                          ),
                       ],
                     ),
                     if (!kIsWeb && Platform.isAndroid) ...[
@@ -351,5 +378,72 @@ class SyncBackupSettingsScreen extends StatelessWidget {
       ),
     );
     importController.dispose();
+  }
+
+  Future<void> _showAutoBackupBrowserSheet(BuildContext context) async {
+    var files = await BackupService.listInternalAutoBackups();
+    if (!context.mounted) return;
+    await AppBottomSheet.show<void>(
+      context: context,
+      title: 'Internal Auto-Backups',
+      child: StatefulBuilder(
+        builder: (sheetCtx, setSheetState) {
+          final cs = Theme.of(sheetCtx).colorScheme;
+          if (files.isEmpty) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppLayout.spaceXL),
+              child: Text(
+                'No internal auto-backups found yet. Run "Auto-Backup Now" or enable scheduled backups.',
+                textAlign: TextAlign.center,
+                style: Theme.of(sheetCtx).textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+              ),
+            );
+          }
+          return SizedBox(
+            height: 360,
+            child: ListView.separated(
+              physics: const BouncingScrollPhysics(),
+              itemCount: files.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (ctx, i) {
+                final f = files[i];
+                final stat = f.statSync();
+                final kb = (stat.size / 1024).toStringAsFixed(1);
+                final name = f.path.split(Platform.pathSeparator).last;
+                return ListTile(
+                  leading: Icon(Icons.inventory_2_outlined, color: cs.primary),
+                  title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text('$kb KB · ${stat.modified.toLocal().toString().split('.').first}'),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: Icon(Icons.restore_rounded, color: cs.primary),
+                        tooltip: 'Restore or Merge',
+                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                        onPressed: () async {
+                          Navigator.pop(sheetCtx);
+                          await BackupService.importBackupFromFile(context, f);
+                        },
+                      ),
+                      IconButton(
+                        icon: Icon(Icons.delete_outline_rounded, color: cs.error),
+                        tooltip: 'Delete Backup',
+                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                        onPressed: () async {
+                          await BackupService.deleteInternalAutoBackup(f.path);
+                          files = await BackupService.listInternalAutoBackups();
+                          setSheetState(() {});
+                        },
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
   }
 }

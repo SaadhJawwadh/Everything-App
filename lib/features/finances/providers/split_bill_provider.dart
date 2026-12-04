@@ -424,6 +424,102 @@ class SplitBillProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> recordPartialSettlement(
+    String contactName,
+    double paidAmount, {
+    SplitBillModel? specificBill,
+    SplitParticipantModel? specificParticipant,
+    int? settlementTransactionId,
+  }) async {
+    if (paidAmount <= 0) return;
+    final targetLower = contactName.trim().toLowerCase();
+    double remaining = paidAmount;
+
+    List<SplitBillModel> candidateBills = specificBill != null
+        ? [specificBill]
+        : _bills.where((b) => b.deletedAt == null).toList();
+
+    for (final bill in candidateBills) {
+      if (remaining <= 0.009) break;
+      final participants = List<SplitParticipantModel>.from(bill.participants);
+      bool billChanged = false;
+
+      if (specificParticipant != null && bill.id == specificBill?.id) {
+        final idx = participants.indexWhere((p) => p.id == specificParticipant.id);
+        if (idx != -1) {
+          final p = participants[idx];
+          if (remaining + 0.009 >= p.shareAmount) {
+            participants[idx] = p.copyWith(
+              hasPaid: true,
+              paidAt: DateTime.now(),
+              settlementTransactionId: settlementTransactionId,
+            );
+            remaining -= p.shareAmount;
+          } else {
+            participants[idx] = p.copyWith(
+              shareAmount: (p.shareAmount - remaining).clamp(0.0, double.infinity),
+              settlementTransactionId: settlementTransactionId ?? p.settlementTransactionId,
+            );
+            remaining = 0;
+          }
+          billChanged = true;
+        }
+      } else if (bill.isPayerUser) {
+        for (int i = 0; i < participants.length && remaining > 0.009; i++) {
+          final p = participants[i];
+          if (p.contactName.trim().toLowerCase() == targetLower && !p.hasPaid) {
+            if (remaining + 0.009 >= p.shareAmount) {
+              participants[i] = p.copyWith(
+                hasPaid: true,
+                paidAt: DateTime.now(),
+                settlementTransactionId: settlementTransactionId,
+              );
+              remaining -= p.shareAmount;
+            } else {
+              participants[i] = p.copyWith(
+                shareAmount: (p.shareAmount - remaining).clamp(0.0, double.infinity),
+                settlementTransactionId: settlementTransactionId ?? p.settlementTransactionId,
+              );
+              remaining = 0;
+            }
+            billChanged = true;
+          }
+        }
+      } else if (bill.payerName.trim().toLowerCase() == targetLower && !bill.isUserSharePaid) {
+        final uIdx = participants.indexWhere((p) => p.contactName.trim().toLowerCase() == 'you');
+        if (uIdx != -1) {
+          final p = participants[uIdx];
+          if (remaining + 0.009 >= p.shareAmount) {
+            participants[uIdx] = p.copyWith(
+              hasPaid: true,
+              paidAt: DateTime.now(),
+              settlementTransactionId: settlementTransactionId,
+            );
+            remaining -= p.shareAmount;
+          } else {
+            participants[uIdx] = p.copyWith(
+              shareAmount: (p.shareAmount - remaining).clamp(0.0, double.infinity),
+              settlementTransactionId: settlementTransactionId ?? p.settlementTransactionId,
+            );
+            remaining = 0;
+          }
+          billChanged = true;
+        }
+      }
+
+      if (billChanged) {
+        final updated = bill.copyWith(
+          participants: participants,
+          status: bill.copyWith(participants: participants).computeDerivedStatus(),
+        );
+        await _repository.updateSplitBill(updated);
+      }
+    }
+
+    await loadSplitBills(showLoading: false);
+    P2pSyncProvider.activeInstance?.triggerEventSync();
+  }
+
   void _recalculateMetrics() {
     _cachedFilteredBills = null;
     _cachedAvailableGroupTags = null;

@@ -1,9 +1,12 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:note_taking_app/core/services/app_haptics.dart';
 import 'package:note_taking_app/features/settings/providers/settings_provider.dart';
 import 'package:note_taking_app/features/finances/data/transaction_repository.dart';
+import 'package:note_taking_app/features/finances/presentation/widgets/receipt_scanner_sheet.dart';
+import 'package:note_taking_app/core/ui/app_card.dart';
 import 'package:note_taking_app/data/transaction_model.dart';
 import 'package:note_taking_app/data/transaction_category.dart';
 import 'package:note_taking_app/data/category_definition.dart';
@@ -27,8 +30,19 @@ import 'split_bill_editor_screen.dart';
 
 class TransactionEditorScreen extends StatefulWidget {
   final TransactionModel? transaction;
+  final double? initialAmount;
+  final String? initialDescription;
+  final String? initialCategory;
+  final String? initialReceiptPath;
 
-  const TransactionEditorScreen({super.key, this.transaction});
+  const TransactionEditorScreen({
+    super.key,
+    this.transaction,
+    this.initialAmount,
+    this.initialDescription,
+    this.initialCategory,
+    this.initialReceiptPath,
+  });
 
   @override
   State<TransactionEditorScreen> createState() =>
@@ -38,18 +52,22 @@ class TransactionEditorScreen extends StatefulWidget {
 class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
   final _amountController = TextEditingController();
   final _descriptionController = TextEditingController();
+  final _notesController = TextEditingController();
   DateTime _selectedDate = DateTime.now();
   bool _isExpense = true;
   bool _isLoading = false;
   bool _isRefiningAi = false;
   String _category = TransactionCategory.other;
   String _account = AccountType.daily;
+  String? _receiptImagePath;
   RecurringFrequency? _repeatFrequency;
   String? _matchedRuleId;
 
   late String _initialCategory;
   late final String _initAmount;
   late final String _initDesc;
+  late final String _initNotes;
+  late final String? _initReceiptPath;
   late final DateTime _initDate;
   late final bool _initIsExpense;
   late final String _initCategory;
@@ -64,16 +82,37 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
       _amountController.text =
           widget.transaction!.amount.toStringAsFixed(2).replaceAll('.00', '');
       _descriptionController.text = widget.transaction!.description;
+      _notesController.text = widget.transaction!.notes ?? '';
+      _receiptImagePath = widget.transaction!.receiptImagePath;
       _selectedDate = widget.transaction!.date;
       _isExpense = widget.transaction!.isExpense;
       _category = widget.transaction!.category;
       _account = widget.transaction!.account;
       _checkExistingRecurringRule();
       _checkExistingSplitBill();
+    } else {
+      if (widget.initialAmount != null && widget.initialAmount! > 0) {
+        _amountController.text =
+            widget.initialAmount!.toStringAsFixed(2).replaceAll('.00', '');
+      }
+      if (widget.initialDescription != null &&
+          widget.initialDescription!.isNotEmpty) {
+        _descriptionController.text = widget.initialDescription!;
+      }
+      if (widget.initialCategory != null &&
+          widget.initialCategory!.isNotEmpty) {
+        _category = widget.initialCategory!;
+      }
+      if (widget.initialReceiptPath != null &&
+          widget.initialReceiptPath!.isNotEmpty) {
+        _receiptImagePath = widget.initialReceiptPath;
+      }
     }
     _initialCategory = _category;
     _initAmount = _amountController.text.trim();
     _initDesc = _descriptionController.text.trim();
+    _initNotes = _notesController.text.trim();
+    _initReceiptPath = _receiptImagePath;
     _initDate = _selectedDate;
     _initIsExpense = _isExpense;
     _initCategory = _category;
@@ -94,12 +133,12 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
   bool get _isDirty {
     if (_amountController.text.trim() != _initAmount) return true;
     if (_descriptionController.text.trim() != _initDesc) return true;
+    if (_notesController.text.trim() != _initNotes) return true;
+    if (_receiptImagePath != _initReceiptPath) return true;
     if (_isExpense != _initIsExpense) return true;
     if (_category != _initCategory) return true;
     if (_account != _initAccount) return true;
-    if (_selectedDate.year != _initDate.year ||
-        _selectedDate.month != _initDate.month ||
-        _selectedDate.day != _initDate.day) {
+    if (_selectedDate != _initDate) {
       return true;
     }
     if (_repeatFrequency != _initRepeatFrequency) return true;
@@ -140,7 +179,70 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
   void dispose() {
     _amountController.dispose();
     _descriptionController.dispose();
+    _notesController.dispose();
     super.dispose();
+  }
+
+  Future<void> _scanReceiptIntoTransaction() async {
+    final res = await ReceiptScannerSheet.show(context);
+    if (res == null || !mounted) return;
+    setState(() {
+      final total = res['total'];
+      if (total is num && total > 0 && _amountController.text.trim().isEmpty) {
+        _amountController.text = total.toDouble().toStringAsFixed(2).replaceAll('.00', '');
+      }
+      final title = res['title']?.toString() ?? '';
+      if (title.isNotEmpty && _descriptionController.text.trim().isEmpty) {
+        _descriptionController.text = title;
+      }
+      final imgPath = res['imagePath']?.toString();
+      if (imgPath != null && imgPath.isNotEmpty) {
+        _receiptImagePath = imgPath;
+      }
+      final parsedDate = DateTime.tryParse(res['date']?.toString() ?? '');
+      if (parsedDate != null) {
+        _selectedDate = DateTime(
+          parsedDate.year,
+          parsedDate.month,
+          parsedDate.day,
+          _selectedDate.hour,
+          _selectedDate.minute,
+        );
+      }
+    });
+  }
+
+  void _openReceiptFullScreen() {
+    if (_receiptImagePath == null) return;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: Stack(
+          children: [
+            Center(
+              child: InteractiveViewer(
+                minScale: 0.5,
+                maxScale: 4.0,
+                child: Image.file(
+                  File(_receiptImagePath!),
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, color: Colors.white54, size: 64),
+                ),
+              ),
+            ),
+            Positioned(
+              top: MediaQuery.paddingOf(ctx).top + 8,
+              right: 12,
+              child: IconButton.filled(
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () => Navigator.pop(ctx),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _saveTransaction() async {
@@ -167,6 +269,7 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
 
     setState(() => _isLoading = true);
 
+    final cleanNotes = _notesController.text.trim();
     final transaction = widget.transaction != null
         ? widget.transaction!.copy(
             amount: amount,
@@ -176,6 +279,8 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
             category: _category,
             account: _account,
             isAiRefined: true,
+            receiptImagePath: _receiptImagePath,
+            notes: cleanNotes.isNotEmpty ? cleanNotes : null,
           )
         : TransactionModel(
             amount: amount,
@@ -185,6 +290,8 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
             category: _category,
             account: _account,
             isAiRefined: true,
+            receiptImagePath: _receiptImagePath,
+            notes: cleanNotes.isNotEmpty ? cleanNotes : null,
           );
 
     if (widget.transaction == null) {
@@ -489,6 +596,26 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
     }
   }
 
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_selectedDate),
+    );
+    if (picked != null) {
+      final updatedDate = DateTime(
+        _selectedDate.year,
+        _selectedDate.month,
+        _selectedDate.day,
+        picked.hour,
+        picked.minute,
+      );
+      if (updatedDate != _selectedDate) {
+        AppHaptics.selectionClick();
+        setState(() => _selectedDate = updatedDate);
+      }
+    }
+  }
+
   Future<void> _openCalculator() async {
     if (!mounted) return;
     final double? currentVal = double.tryParse(_amountController.text);
@@ -614,13 +741,18 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
                 showBackButton: true,
                 onBackPressed: () => Navigator.maybePop(context),
                 actions: [
+                  IconButton(
+                    icon: const Icon(Icons.document_scanner_outlined),
+                    tooltip: 'Scan Receipt',
+                    onPressed: _scanReceiptIntoTransaction,
+                  ),
                   if (widget.transaction != null)
                     IconButton(
                       icon: const Icon(Icons.delete_outline),
                       color: colorScheme.error,
                       onPressed: _deleteTransaction,
                     ),
-              ],
+                ],
             ),
             SliverPadding(
               padding: const EdgeInsets.all(24),
@@ -740,55 +872,111 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 180),
-                      child: SingleChildScrollView(
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ...TransactionCategory.allNames.map((cat) {
+                          final catColor = TransactionCategory.colorFor(cat);
+                          final catIcon = TransactionCategory.iconFor(cat);
+                          final selected = _category == cat;
+                          return FilterChip(
+                            showCheckmark: false,
+                            avatar: Icon(
+                              catIcon,
+                              size: 16,
+                              color: selected ? catColor : colorScheme.onSurfaceVariant,
+                            ),
+                            label: Text(cat),
+                            selected: selected,
+                            onSelected: (_) {
+                              AppHaptics.selectionClick();
+                              setState(() => _category = cat);
+                            },
+                            selectedColor: catColor.withValues(alpha: 0.2),
+                            labelStyle: TextStyle(
+                              color: selected ? catColor : colorScheme.onSurfaceVariant,
+                              fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+                            ),
+                            side: BorderSide(
+                              color: selected ? catColor : colorScheme.outline.withValues(alpha: 0.5),
+                              width: selected ? 1.5 : 0.5,
+                            ),
+                            shape: const StadiumBorder(),
+                          );
+                        }),
+                        ActionChip(
+                          avatar: Icon(Icons.add, size: 18, color: colorScheme.primary),
+                          label: Text('New', style: TextStyle(color: colorScheme.primary)),
+                          onPressed: _showNewCategoryDialog,
+                          side: BorderSide(color: colorScheme.primary, width: 0.5),
+                          shape: const StadiumBorder(),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    TextFormField(
+                      controller: _notesController,
+                      maxLines: 3,
+                      minLines: 1,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        labelText: 'Memo / Notes (optional)',
+                        hintText: 'Receipt details, warranty info, or context...',
+                        prefixIcon: const Icon(Icons.sticky_note_2_outlined),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppLayout.radiusL),
+                        ),
+                      ),
+                    ),
+                    if (_receiptImagePath != null) ...[
+                      const SizedBox(height: 16),
+                      AppCard(
+                        padding: const EdgeInsets.all(10),
+                        backgroundColor: colorScheme.surfaceContainerLow,
+                        onTap: _openReceiptFullScreen,
+                        child: Row(
                           children: [
-                            ...TransactionCategory.allNames.map((cat) {
-                              final catColor = TransactionCategory.colorFor(cat);
-                              final catIcon = TransactionCategory.iconFor(cat);
-                              final selected = _category == cat;
-                              return FilterChip(
-                                showCheckmark: false,
-                                avatar: Icon(
-                                  catIcon,
-                                  size: 16,
-                                  color: selected ? catColor : colorScheme.onSurfaceVariant,
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(AppLayout.radiusS),
+                              child: Image.file(
+                                File(_receiptImagePath!),
+                                width: 56,
+                                height: 56,
+                                cacheWidth: 300,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => const SizedBox(
+                                  width: 56,
+                                  height: 56,
+                                  child: Icon(Icons.receipt_long_outlined),
                                 ),
-                                label: Text(cat),
-                                selected: selected,
-                                onSelected: (_) {
-                                  AppHaptics.selectionClick();
-                                  setState(() => _category = cat);
-                                },
-                                selectedColor: catColor.withValues(alpha: 0.2),
-                                labelStyle: TextStyle(
-                                  color: selected ? catColor : colorScheme.onSurfaceVariant,
-                                  fontWeight:
-                                      selected ? FontWeight.w600 : FontWeight.normal,
-                                ),
-                                side: BorderSide(
-                                  color: selected ? catColor : colorScheme.outline.withValues(alpha: 0.5),
-                                  width: selected ? 1.5 : 0.5,
-                                ),
-                                shape: const StadiumBorder(),
-                              );
-                            }),
-                            ActionChip(
-                              avatar: Icon(Icons.add, size: 18, color: colorScheme.primary),
-                              label:
-                                  Text('New', style: TextStyle(color: colorScheme.primary)),
-                              onPressed: _showNewCategoryDialog,
-                              side: BorderSide(color: colorScheme.primary, width: 0.5),
-                              shape: const StadiumBorder(),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Attached Receipt',
+                                    style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                                  ),
+                                  Text(
+                                    'Tap to inspect full resolution',
+                                    style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Remove receipt',
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: () => setState(() => _receiptImagePath = null),
                             ),
                           ],
                         ),
                       ),
-                    ),
+                    ],
                     ListenableBuilder(
                       listenable: _descriptionController,
                       builder: (context, _) {
@@ -905,34 +1093,59 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
                       const SizedBox(height: 24),
                     ],
 
-                    // Date Picker
-                    InkWell(
-                      onTap: _pickDate,
-                      borderRadius: BorderRadius.circular(AppLayout.radiusL),
-                      child: InputDecorator(
-                        decoration: InputDecoration(
-                          labelText: 'Date',
-                          border: OutlineInputBorder(
+                    // Date & Time Pickers
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: InkWell(
+                            onTap: _pickDate,
                             borderRadius: BorderRadius.circular(AppLayout.radiusL),
-                          ),
-                          prefixIcon: const Icon(Icons.calendar_today_outlined),
-                          enabled: false,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              DateFormat.yMMMd().format(_selectedDate),
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: colorScheme.onSurface,
+                            child: InputDecorator(
+                              decoration: InputDecoration(
+                                labelText: 'Date',
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(AppLayout.radiusL),
+                                ),
+                                prefixIcon: const Icon(Icons.calendar_today_outlined),
+                                enabled: false,
+                              ),
+                              child: Text(
+                                DateFormat.yMMMd().format(_selectedDate),
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  color: colorScheme.onSurface,
+                                ),
                               ),
                             ),
-                            Icon(Icons.keyboard_arrow_down_rounded,
-                                color: colorScheme.onSurfaceVariant),
-                          ],
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 2,
+                          child: InkWell(
+                            onTap: _pickTime,
+                            borderRadius: BorderRadius.circular(AppLayout.radiusL),
+                            child: InputDecorator(
+                              decoration: InputDecoration(
+                                labelText: 'Time',
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(AppLayout.radiusL),
+                                ),
+                                prefixIcon: const Icon(Icons.access_time_rounded),
+                                enabled: false,
+                              ),
+                              child: Text(
+                                DateFormat.jm().format(_selectedDate),
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  color: colorScheme.onSurface,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
 
                     // Repeat picker
@@ -974,7 +1187,7 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
                       ],
                     ],
 
-                    if (settings.showSplitBills) ...[
+                    if (settings.showSplitBills && (_isExpense || _linkedSplitBill != null)) ...[
                       const SizedBox(height: 20),
                       OutlinedButton.icon(
                         onPressed: () async {

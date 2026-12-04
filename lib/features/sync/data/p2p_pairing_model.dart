@@ -56,6 +56,9 @@ class PairedDevice {
   final String? endpointId;
   final List<DeviceEndpoint> endpoints;
   final bool isNameCustom;
+  final bool syncNotes;
+  final bool syncFinances;
+  final bool syncHealth;
 
   PairedDevice({
     required this.deviceId,
@@ -69,6 +72,9 @@ class PairedDevice {
     this.endpointId,
     List<DeviceEndpoint>? endpoints,
     this.isNameCustom = false,
+    this.syncNotes = true,
+    this.syncFinances = true,
+    this.syncHealth = true,
   }) : endpoints = List.unmodifiable(_migrateEndpoint(ipAddress, endpointId, endpoints));
 
   static List<DeviceEndpoint> _migrateEndpoint(
@@ -137,6 +143,9 @@ class PairedDevice {
       'endpointId': endpointId ?? ipAddress,
       'endpoints': endpoints.map((endpoint) => endpoint.toMap()).toList(),
       'isNameCustom': isNameCustom,
+      'syncNotes': syncNotes,
+      'syncFinances': syncFinances,
+      'syncHealth': syncHealth,
     };
   }
 
@@ -162,6 +171,9 @@ class PairedDevice {
       endpointId: map['endpointId'] as String? ?? map['ipAddress'] as String?,
       endpoints: endpoints,
       isNameCustom: map['isNameCustom'] == 1 || map['isNameCustom'] == true,
+      syncNotes: map['syncNotes'] == null ? true : (map['syncNotes'] == 1 || map['syncNotes'] == true),
+      syncFinances: map['syncFinances'] == null ? true : (map['syncFinances'] == 1 || map['syncFinances'] == true),
+      syncHealth: map['syncHealth'] == null ? true : (map['syncHealth'] == 1 || map['syncHealth'] == true),
     );
   }
 
@@ -176,6 +188,9 @@ class PairedDevice {
     String? endpointId,
     List<DeviceEndpoint>? endpoints,
     bool? isNameCustom,
+    bool? syncNotes,
+    bool? syncFinances,
+    bool? syncHealth,
   }) {
     final effectiveEndpoints = endpoints ?? this.endpoints;
     return PairedDevice(
@@ -190,6 +205,9 @@ class PairedDevice {
       endpointId: endpoints != null ? endpointId : (endpointId ?? this.endpointId),
       endpoints: effectiveEndpoints,
       isNameCustom: isNameCustom ?? this.isNameCustom,
+      syncNotes: syncNotes ?? this.syncNotes,
+      syncFinances: syncFinances ?? this.syncFinances,
+      syncHealth: syncHealth ?? this.syncHealth,
     );
   }
 

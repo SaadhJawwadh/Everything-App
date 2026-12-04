@@ -19,7 +19,10 @@ import '../../features/finances/presentation/screens/financial_manager_screen.da
 import '../../features/finances/presentation/screens/split_bill_editor_screen.dart';
 import '../../features/finances/presentation/screens/transaction_editor_screen.dart';
 import '../../features/finances/providers/financial_manager_provider.dart';
+import '../../features/finances/providers/savings_goal_provider.dart';
 import '../../features/finances/providers/split_bill_provider.dart';
+import '../../features/health/data/models/daily_health_log_model.dart';
+import '../../features/health/providers/period_tracker_provider.dart';
 import '../../features/notes/data/note_repository.dart';
 import '../../features/notes/presentation/screens/note_editor_screen.dart';
 import '../../features/notes/providers/note_provider.dart';
@@ -28,6 +31,7 @@ import '../../screens/app_lock_screen.dart';
 import '../../services/local_ai_service.dart';
 import '../../services/offline_ai_fallback_service.dart';
 import '../../utils/app_constants.dart';
+import '../../utils/app_globals.dart';
 import '../../utils/rich_text_utils.dart';
 import '../../utils/widget_helper.dart';
 import 'quick_add_todo_sheet.dart';
@@ -134,8 +138,12 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
     if (action == null || _isSaving) return;
 
     final type = action['type'] as String?;
-    if ((type == 'transaction' || type == 'split_bill') &&
+    if ((type == 'transaction' || type == 'split_bill' || type == 'savings_goal') &&
         ModuleLockGate.isModuleCurrentlyLocked(settings, 'finances')) {
+      return;
+    }
+    if (type == 'health_log' &&
+        ModuleLockGate.isModuleCurrentlyLocked(settings, 'health')) {
       return;
     }
 
@@ -147,6 +155,8 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
     final finProvider = Provider.of<FinancialManagerProvider?>(context, listen: false);
     final noteProvider = Provider.of<NoteProvider?>(context, listen: false);
     final splitProvider = Provider.of<SplitBillProvider?>(context, listen: false);
+    final goalProvider = Provider.of<SavingsGoalProvider?>(context, listen: false);
+    final healthProvider = Provider.of<PeriodTrackerProvider?>(context, listen: false);
 
     try {
       if (type == 'transaction') {
@@ -195,6 +205,70 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
           ),
         );
         widget.onActionExecuted?.call();
+      } else if (type == 'savings_goal') {
+        final amount = (action['amount'] as num?)?.toDouble() ?? 0.0;
+        final goalQuery = (action['goalQuery'] as String?) ?? '';
+        final goals = goalProvider?.activeGoals ?? goalProvider?.goals ?? const [];
+        final qLower = goalQuery.toLowerCase();
+        final matchedGoal = goals
+                .where((g) => g.title.toLowerCase().contains(qLower) || qLower.contains(g.title.toLowerCase()))
+                .firstOrNull ??
+            (goals.isNotEmpty ? goals.first : null);
+
+        if (matchedGoal == null || goalProvider == null) {
+          messenger.clearSnackBars();
+          messenger.showSnackBar(
+            const SnackBar(content: Text('No savings goal found. Create one in Finances first.')),
+          );
+          return;
+        }
+        await goalProvider.deposit(
+          goalId: matchedGoal.id,
+          amount: amount,
+          note: 'Quick command transfer',
+        );
+        await finProvider?.loadTransactions();
+        FinancialManagerScreen.refreshNotifier.value++;
+        final currencySymbol = AppConstants.getCurrencyInfo(settings.currency).symbol;
+        messenger.clearSnackBars();
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Transferred $currencySymbol ${NumberFormat('#,##0.##').format(amount)} to ${matchedGoal.title}',
+            ),
+          ),
+        );
+        widget.onActionExecuted?.call();
+      } else if (type == 'health_log') {
+        if (healthProvider == null) return;
+        final togglePeriod = action['togglePeriod'] == true;
+        if (togglePeriod) {
+          await healthProvider.togglePeriodStatus();
+        } else {
+          final todayKey = DailyHealthLog.formatDateKey(DateTime.now());
+          final existing = healthProvider.getDailyLogForDay(DateTime.now());
+          final symptom = action['symptom'] as String?;
+          final mood = action['mood'] as String?;
+          final updatedSymptoms = <String>{
+            ...?existing?.symptoms,
+            if (symptom != null && symptom.isNotEmpty) symptom,
+          }.toList();
+          await healthProvider.saveDailyHealthLog(
+            DailyHealthLog(
+              dateKey: todayKey,
+              flowIntensity: existing?.flowIntensity,
+              mood: mood ?? existing?.mood,
+              energyLevel: existing?.energyLevel,
+              symptoms: updatedSymptoms,
+              notes: existing?.notes ?? '',
+            ),
+          );
+        }
+        messenger.clearSnackBars();
+        messenger.showSnackBar(
+          SnackBar(content: Text((action['title'] as String?) ?? 'Health check-in saved')),
+        );
+        widget.onActionExecuted?.call();
       } else if (type == 'todo') {
         final taskText = (action['taskText'] as String?) ?? '';
         final savedNote = await WidgetHelper.quickAddTask(taskText: taskText);
@@ -217,6 +291,70 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
                   )
                 : null,
           ),
+        );
+        widget.onActionExecuted?.call();
+      } else if (type == 'savings_goal') {
+        final amount = (action['amount'] as num?)?.toDouble() ?? 0.0;
+        final goalQuery = (action['goalQuery'] as String?) ?? '';
+        final goals = goalProvider?.activeGoals ?? goalProvider?.goals ?? const [];
+        final qLower = goalQuery.toLowerCase();
+        final matchedGoal = goals
+                .where((g) => g.title.toLowerCase().contains(qLower) || qLower.contains(g.title.toLowerCase()))
+                .firstOrNull ??
+            (goals.isNotEmpty ? goals.first : null);
+
+        if (matchedGoal == null || goalProvider == null) {
+          messenger.clearSnackBars();
+          messenger.showSnackBar(
+            const SnackBar(content: Text('No savings goal found. Create one in Finances first.')),
+          );
+          return;
+        }
+        await goalProvider.deposit(
+          goalId: matchedGoal.id,
+          amount: amount,
+          note: 'Quick command transfer',
+        );
+        await finProvider?.loadTransactions();
+        FinancialManagerScreen.refreshNotifier.value++;
+        final currencySymbol = AppConstants.getCurrencyInfo(settings.currency).symbol;
+        messenger.clearSnackBars();
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Transferred $currencySymbol ${NumberFormat('#,##0.##').format(amount)} to ${matchedGoal.title}',
+            ),
+          ),
+        );
+        widget.onActionExecuted?.call();
+      } else if (type == 'health_log') {
+        if (healthProvider == null) return;
+        final togglePeriod = action['togglePeriod'] == true;
+        if (togglePeriod) {
+          await healthProvider.togglePeriodStatus();
+        } else {
+          final todayKey = DailyHealthLog.formatDateKey(DateTime.now());
+          final existing = healthProvider.getDailyLogForDay(DateTime.now());
+          final symptom = action['symptom'] as String?;
+          final mood = action['mood'] as String?;
+          final updatedSymptoms = <String>{
+            ...?existing?.symptoms,
+            if (symptom != null && symptom.isNotEmpty) symptom,
+          }.toList();
+          await healthProvider.saveDailyHealthLog(
+            DailyHealthLog(
+              dateKey: todayKey,
+              flowIntensity: existing?.flowIntensity,
+              mood: mood ?? existing?.mood,
+              energyLevel: existing?.energyLevel,
+              symptoms: updatedSymptoms,
+              notes: existing?.notes ?? '',
+            ),
+          );
+        }
+        messenger.clearSnackBars();
+        messenger.showSnackBar(
+          SnackBar(content: Text((action['title'] as String?) ?? 'Health check-in saved')),
         );
         widget.onActionExecuted?.call();
       } else if (type == 'note') {
@@ -254,10 +392,86 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
           ),
         );
         widget.onActionExecuted?.call();
+      } else if (type == 'savings_goal') {
+        final amount = (action['amount'] as num?)?.toDouble() ?? 0.0;
+        final goalQuery = (action['goalQuery'] as String?) ?? '';
+        final goals = goalProvider?.activeGoals ?? goalProvider?.goals ?? const [];
+        final qLower = goalQuery.toLowerCase();
+        final matchedGoal = goals
+                .where((g) => g.title.toLowerCase().contains(qLower) || qLower.contains(g.title.toLowerCase()))
+                .firstOrNull ??
+            (goals.isNotEmpty ? goals.first : null);
+
+        if (matchedGoal == null || goalProvider == null) {
+          messenger.clearSnackBars();
+          messenger.showSnackBar(
+            const SnackBar(content: Text('No savings goal found. Create one in Finances first.')),
+          );
+          return;
+        }
+        await goalProvider.deposit(
+          goalId: matchedGoal.id,
+          amount: amount,
+          note: 'Quick command transfer',
+        );
+        await finProvider?.loadTransactions();
+        FinancialManagerScreen.refreshNotifier.value++;
+        final currencySymbol = AppConstants.getCurrencyInfo(settings.currency).symbol;
+        messenger.clearSnackBars();
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Transferred $currencySymbol ${NumberFormat('#,##0.##').format(amount)} to ${matchedGoal.title}',
+            ),
+          ),
+        );
+        widget.onActionExecuted?.call();
+      } else if (type == 'health_log') {
+        if (healthProvider == null) return;
+        final togglePeriod = action['togglePeriod'] == true;
+        if (togglePeriod) {
+          await healthProvider.togglePeriodStatus();
+        } else {
+          final todayKey = DailyHealthLog.formatDateKey(DateTime.now());
+          final existing = healthProvider.getDailyLogForDay(DateTime.now());
+          final symptom = action['symptom'] as String?;
+          final mood = action['mood'] as String?;
+          final updatedSymptoms = <String>{
+            ...?existing?.symptoms,
+            if (symptom != null && symptom.isNotEmpty) symptom,
+          }.toList();
+          await healthProvider.saveDailyHealthLog(
+            DailyHealthLog(
+              dateKey: todayKey,
+              flowIntensity: existing?.flowIntensity,
+              mood: mood ?? existing?.mood,
+              energyLevel: existing?.energyLevel,
+              symptoms: updatedSymptoms,
+              notes: existing?.notes ?? '',
+            ),
+          );
+        }
+        messenger.clearSnackBars();
+        messenger.showSnackBar(
+          SnackBar(content: Text((action['title'] as String?) ?? 'Health check-in saved')),
+        );
+        widget.onActionExecuted?.call();
       } else if (type == 'split_bill') {
         final amount = (action['amount'] as num?)?.toDouble() ?? 0.0;
         final title = (action['title'] as String?) ?? 'Group Expense';
-        final count = (action['participantCount'] as int?) ?? 2;
+        final rawHints = (action['contactHints'] as List?)?.map((e) => e.toString()).toList() ?? const <String>[];
+        final savedContacts = splitProvider?.recentContacts ?? const <SplitContactModel>[];
+        final matchedNames = <String>[];
+        for (final hint in rawHints) {
+          final hintLower = hint.toLowerCase();
+          final matched = savedContacts
+              .where((c) => c.name.toLowerCase().contains(hintLower) || hintLower.contains(c.name.toLowerCase()))
+              .firstOrNull;
+          matchedNames.add(matched?.name ?? hint);
+        }
+        final count = matchedNames.isNotEmpty
+            ? matchedNames.length + 1
+            : ((action['participantCount'] as int?) ?? 2);
         final safeCount = count < 1 ? 1 : count;
         final share = double.parse((amount / safeCount).toStringAsFixed(2));
         final billId = const Uuid().v4();
@@ -282,14 +496,25 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
             hasPaid: true,
             paidAt: DateTime.now(),
           ),
-          for (int i = 1; i < safeCount; i++)
-            SplitParticipantModel(
-              id: const Uuid().v4(),
-              billId: billId,
-              contactName: safeCount == 2 ? 'Friend' : 'Friend $i',
-              shareAmount: share,
-              hasPaid: false,
-            ),
+          if (matchedNames.isNotEmpty)
+            ...matchedNames.map(
+              (name) => SplitParticipantModel(
+                id: const Uuid().v4(),
+                billId: billId,
+                contactName: name,
+                shareAmount: share,
+                hasPaid: false,
+              ),
+            )
+          else
+            for (int i = 1; i < safeCount; i++)
+              SplitParticipantModel(
+                id: const Uuid().v4(),
+                billId: billId,
+                contactName: safeCount == 2 ? 'Friend' : 'Friend $i',
+                shareAmount: share,
+                hasPaid: false,
+              ),
         ];
 
         final bill = SplitBillModel(
@@ -333,6 +558,70 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
               },
             ),
           ),
+        );
+        widget.onActionExecuted?.call();
+      } else if (type == 'savings_goal') {
+        final amount = (action['amount'] as num?)?.toDouble() ?? 0.0;
+        final goalQuery = (action['goalQuery'] as String?) ?? '';
+        final goals = goalProvider?.activeGoals ?? goalProvider?.goals ?? const [];
+        final qLower = goalQuery.toLowerCase();
+        final matchedGoal = goals
+                .where((g) => g.title.toLowerCase().contains(qLower) || qLower.contains(g.title.toLowerCase()))
+                .firstOrNull ??
+            (goals.isNotEmpty ? goals.first : null);
+
+        if (matchedGoal == null || goalProvider == null) {
+          messenger.clearSnackBars();
+          messenger.showSnackBar(
+            const SnackBar(content: Text('No savings goal found. Create one in Finances first.')),
+          );
+          return;
+        }
+        await goalProvider.deposit(
+          goalId: matchedGoal.id,
+          amount: amount,
+          note: 'Quick command transfer',
+        );
+        await finProvider?.loadTransactions();
+        FinancialManagerScreen.refreshNotifier.value++;
+        final currencySymbol = AppConstants.getCurrencyInfo(settings.currency).symbol;
+        messenger.clearSnackBars();
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Transferred $currencySymbol ${NumberFormat('#,##0.##').format(amount)} to ${matchedGoal.title}',
+            ),
+          ),
+        );
+        widget.onActionExecuted?.call();
+      } else if (type == 'health_log') {
+        if (healthProvider == null) return;
+        final togglePeriod = action['togglePeriod'] == true;
+        if (togglePeriod) {
+          await healthProvider.togglePeriodStatus();
+        } else {
+          final todayKey = DailyHealthLog.formatDateKey(DateTime.now());
+          final existing = healthProvider.getDailyLogForDay(DateTime.now());
+          final symptom = action['symptom'] as String?;
+          final mood = action['mood'] as String?;
+          final updatedSymptoms = <String>{
+            ...?existing?.symptoms,
+            if (symptom != null && symptom.isNotEmpty) symptom,
+          }.toList();
+          await healthProvider.saveDailyHealthLog(
+            DailyHealthLog(
+              dateKey: todayKey,
+              flowIntensity: existing?.flowIntensity,
+              mood: mood ?? existing?.mood,
+              energyLevel: existing?.energyLevel,
+              symptoms: updatedSymptoms,
+              notes: existing?.notes ?? '',
+            ),
+          );
+        }
+        messenger.clearSnackBars();
+        messenger.showSnackBar(
+          SnackBar(content: Text((action['title'] as String?) ?? 'Health check-in saved')),
         );
         widget.onActionExecuted?.call();
       }
@@ -390,6 +679,12 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
             initialSharedText: content,
             initialFolder: noteProvider.selectedFolder,
           ));
+    } else if (type == 'savings_goal') {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      appTabNavigationRequest.value = 'finances';
+    } else if (type == 'health_log') {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      appTabNavigationRequest.value = 'health';
     }
   }
 
@@ -402,7 +697,9 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
     final type = action['type'] as String?;
     final isFinancesLocked =
         ModuleLockGate.isModuleCurrentlyLocked(settings, 'finances');
-    if (type == 'transaction' &&
+    final isHealthLocked =
+        ModuleLockGate.isModuleCurrentlyLocked(settings, 'health');
+    if ((type == 'transaction' || type == 'savings_goal') &&
         (!settings.showFinancialManager || isFinancesLocked)) {
       return const SizedBox.shrink();
     }
@@ -410,6 +707,10 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
         (!settings.showFinancialManager ||
             !settings.showSplitBills ||
             isFinancesLocked)) {
+      return const SizedBox.shrink();
+    }
+    if (type == 'health_log' &&
+        (!settings.isPeriodTrackerEnabled || isHealthLocked)) {
       return const SizedBox.shrink();
     }
 
@@ -463,6 +764,31 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
       headlineText = taskText;
       subtitleText = 'Appends to your active pinned checklist note';
       primaryButtonLabel = 'Add Task';
+    } else if (type == 'savings_goal') {
+      final amount = (action['amount'] as num?)?.toDouble() ?? 0.0;
+      final goalQuery = (action['goalQuery'] as String?) ?? 'Savings Goal';
+      final goals = Provider.of<SavingsGoalProvider?>(context)?.activeGoals ?? const [];
+      final qLower = goalQuery.toLowerCase();
+      final matched = goals
+              .where((g) => g.title.toLowerCase().contains(qLower) || qLower.contains(g.title.toLowerCase()))
+              .firstOrNull ??
+          (goals.isNotEmpty ? goals.first : null);
+      leadingIcon = Icons.savings_outlined;
+      accentColor = colorScheme.tertiary;
+      badgeLabel = 'Savings Goal Transfer';
+      headlineText =
+          '${matched?.title ?? goalQuery} • $currencySymbol ${NumberFormat('#,##0.##').format(amount)}';
+      subtitleText = matched != null
+          ? 'Progress: $currencySymbol ${NumberFormat('#,##0.##').format(matched.currentAmount)} / ${NumberFormat('#,##0.##').format(matched.targetAmount)}'
+          : 'Deposits from Daily Operating to Savings Vault';
+      primaryButtonLabel = 'Transfer Now';
+    } else if (type == 'health_log') {
+      leadingIcon = Icons.spa_rounded;
+      accentColor = colorScheme.error;
+      badgeLabel = 'Quick Wellness Action';
+      headlineText = (action['title'] as String?) ?? 'Health Check-in';
+      subtitleText = (action['subtitle'] as String?) ?? 'Updates today\'s cycle or wellness journal';
+      primaryButtonLabel = 'Log Now';
     } else {
       final title = (action['title'] as String?) ?? 'Quick Note';
       final content = (action['content'] as String?) ?? '';
@@ -639,6 +965,20 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
                         ),
                       ),
                     ),
+                  ),
+                if (type == 'split_bill')
+                  ...(Provider.of<SplitBillProvider?>(context)?.recentContacts ?? const [])
+                      .take(2)
+                      .map((c) => AppChip(
+                            label: c.name,
+                            icon: Icons.person_outline_rounded,
+                            isCompact: true,
+                          )),
+                if (type == 'health_log')
+                  AppChip(
+                    label: DateFormat.MMMd().format(DateTime.now()),
+                    icon: Icons.today_rounded,
+                    isCompact: true,
                   ),
               ],
             ),

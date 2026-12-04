@@ -72,6 +72,7 @@ class FinancialManagerProvider extends ChangeNotifier {
   }
 
   String _searchQuery = '';
+  bool _searchAllTime = false;
   DateTime _selectedMonth = DateTime.now();
 
   double _totalIncome = 0;
@@ -82,8 +83,12 @@ class FinancialManagerProvider extends ChangeNotifier {
   double _dailyBalance = 0;
   double _savingsVaultBalance = 0;
 
+  List<TransactionModel> get allTransactions => List.unmodifiable(_allTransactions);
   List<TransactionModel> get transactions => _unmodifiableFiltered;
   List<TransactionModel> get allDateFiltered => _unmodifiableDateFiltered;
+  List<TransactionModel> get accountDateFiltered => _selectedAccount == 'all'
+      ? _unmodifiableDateFiltered
+      : _unmodifiableDateFiltered.where((t) => t.account == _selectedAccount).toList();
   List<TransactionModel> get trashedTransactions => _unmodifiableTrashed;
   List<Map<String, dynamic>> get monthlyData => _unmodifiableMonthlyData;
   int get trashedCount => _trashedTransactions.length;
@@ -94,6 +99,7 @@ class FinancialManagerProvider extends ChangeNotifier {
   bool get isSmsSyncing => _isSmsSyncing;
   SmsSyncProgress? get smsSyncProgress => _smsSyncProgress;
   String get searchQuery => _searchQuery;
+  bool get searchAllTime => _searchAllTime;
   DateTime get selectedMonth => _selectedMonth;
 
   double get totalIncome => _totalIncome;
@@ -224,6 +230,13 @@ class FinancialManagerProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setSearchAllTime(bool value) {
+    if (_searchAllTime == value) return;
+    _searchAllTime = value;
+    _applyFilters();
+    notifyListeners();
+  }
+
   void setSelectedMonth(DateTime month) {
     _selectedMonth = month;
     _applyFilters();
@@ -241,10 +254,18 @@ class FinancialManagerProvider extends ChangeNotifier {
           tDate.isBefore(end.add(const Duration(days: 1)));
     }).toList();
 
-    _filteredTransactions = _allDateFiltered.where((tx) {
-      final matchesQuery = _searchQuery.isEmpty ||
-          tx.description.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          tx.category.toLowerCase().contains(_searchQuery.toLowerCase());
+    final searchPool = (_searchAllTime && _searchQuery.trim().isNotEmpty)
+        ? _allTransactions.where((t) => t.category != '__reversal__').toList()
+        : _allDateFiltered;
+    final qLower = _searchQuery.trim().toLowerCase();
+
+    _filteredTransactions = searchPool.where((tx) {
+      final matchesQuery = qLower.isEmpty ||
+          tx.description.toLowerCase().contains(qLower) ||
+          tx.category.toLowerCase().contains(qLower) ||
+          (tx.notes?.toLowerCase().contains(qLower) ?? false) ||
+          tx.amount.toStringAsFixed(2).contains(qLower) ||
+          tx.amount.toStringAsFixed(0).contains(qLower);
 
       final matchesCategory = _selectedCategory == null ||
           _selectedCategory == 'All' ||

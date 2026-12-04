@@ -732,9 +732,9 @@ void main() {
     await tester.tap(find.text('Open Studio'));
     await tester.pumpAndSettle();
 
-    void assertPreviewAndCtaVisible() {
+    void assertPreviewAndCtaVisible(int expectedSlides) {
       final previewRect = tester.getRect(find.byType(StoryCardPreview));
-      final shareRect = tester.getRect(find.text('Share All (2)'));
+      final shareRect = tester.getRect(find.text('Share All ($expectedSlides)'));
       expect(previewRect.top, greaterThanOrEqualTo(0.0));
       expect(previewRect.bottom, lessThanOrEqualTo(viewportSize.height));
       expect(previewRect.left, greaterThanOrEqualTo(0.0));
@@ -743,17 +743,17 @@ void main() {
       expect(shareRect.bottom, lessThanOrEqualTo(viewportSize.height));
     }
 
-    // 9:16 Story (default)
-    assertPreviewAndCtaVisible();
+    // 9:16 Story (default — 110 words/slide -> 2 slides)
+    assertPreviewAndCtaVisible(2);
 
-    // 1:1 Square
+    // 1:1 Square (65 words/slide -> each 70-word paragraph splits [65, 5], yielding 4 slides)
     await tester.tap(find.text('1:1 Square'));
     await tester.pumpAndSettle();
-    assertPreviewAndCtaVisible();
+    assertPreviewAndCtaVisible(4);
 
-    // 4:5 Portrait
+    // 4:5 Portrait (85 words/slide -> 2 slides)
     await tester.tap(find.text('4:5 Portrait'));
     await tester.pumpAndSettle();
-    assertPreviewAndCtaVisible();
+    assertPreviewAndCtaVisible(2);
   });
 }

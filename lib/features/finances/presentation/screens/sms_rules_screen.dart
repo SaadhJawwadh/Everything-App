@@ -647,87 +647,91 @@ class _SmsRulesScreenState extends State<SmsRulesScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Row(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        // Keyword Badge
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                          decoration: BoxDecoration(
-                                            color: cs.primaryContainer,
-                                            borderRadius: BorderRadius.circular(AppLayout.radiusS),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
+                                        Expanded(
+                                          child: Wrap(
+                                            spacing: 6,
+                                            runSpacing: 6,
+                                            crossAxisAlignment: WrapCrossAlignment.center,
                                             children: [
-                                              Icon(Icons.key_rounded, size: 14, color: cs.onPrimaryContainer),
-                                              const SizedBox(width: 4),
-                                              Text(
-                                                rule.keyword,
-                                                style: tt.labelSmall?.copyWith(
-                                                  fontWeight: FontWeight.bold,
-                                                  color: cs.onPrimaryContainer,
+                                              // Keyword Badge
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                                decoration: BoxDecoration(
+                                                  color: cs.primaryContainer,
+                                                  borderRadius: BorderRadius.circular(AppLayout.radiusS),
+                                                ),
+                                                child: Row(
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    Icon(Icons.key_rounded, size: 14, color: cs.onPrimaryContainer),
+                                                    const SizedBox(width: 4),
+                                                    Text(
+                                                      rule.keyword,
+                                                      style: tt.labelSmall?.copyWith(
+                                                        fontWeight: FontWeight.bold,
+                                                        color: cs.onPrimaryContainer,
+                                                      ),
+                                                    ),
+                                                  ],
                                                 ),
                                               ),
+
+                                              // Type Pill
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                                decoration: BoxDecoration(
+                                                  color: typeColor.withValues(alpha: 0.15),
+                                                  borderRadius: BorderRadius.circular(AppLayout.radiusS),
+                                                ),
+                                                child: Row(
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    Icon(typeIcon, size: 13, color: typeColor),
+                                                    const SizedBox(width: 3),
+                                                    Text(
+                                                      rule.type.label,
+                                                      style: tt.labelSmall?.copyWith(
+                                                        fontWeight: FontWeight.bold,
+                                                        color: typeColor,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+
+                                              // Category Pill (if set)
+                                              if (rule.category != null && rule.category!.isNotEmpty)
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                                  decoration: BoxDecoration(
+                                                    color: cs.surfaceContainerHighest,
+                                                    borderRadius: BorderRadius.circular(AppLayout.radiusS),
+                                                  ),
+                                                  child: Text(
+                                                    rule.category!,
+                                                    style: tt.labelSmall?.copyWith(
+                                                      color: cs.onSurfaceVariant,
+                                                      fontWeight: FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                ),
+
+                                              // OTP Bypass Pill
+                                              if (rule.bypassOtpFilter)
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                                  decoration: BoxDecoration(
+                                                    color: cs.tertiaryContainer.withValues(alpha: 0.5),
+                                                    borderRadius: BorderRadius.circular(AppLayout.radiusS),
+                                                  ),
+                                                  child: Icon(Icons.lock_open_rounded, size: 13, color: cs.onTertiaryContainer),
+                                                ),
                                             ],
                                           ),
                                         ),
-                                        const SizedBox(width: 6),
-
-                                        // Type Pill
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                          decoration: BoxDecoration(
-                                            color: typeColor.withValues(alpha: 0.15),
-                                            borderRadius: BorderRadius.circular(AppLayout.radiusS),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Icon(typeIcon, size: 13, color: typeColor),
-                                              const SizedBox(width: 3),
-                                              Text(
-                                                rule.type.label,
-                                                style: tt.labelSmall?.copyWith(
-                                                  fontWeight: FontWeight.bold,
-                                                  color: typeColor,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        const SizedBox(width: 6),
-
-                                        // Category Pill (if set)
-                                        if (rule.category != null && rule.category!.isNotEmpty)
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                            decoration: BoxDecoration(
-                                              color: cs.surfaceContainerHighest,
-                                              borderRadius: BorderRadius.circular(AppLayout.radiusS),
-                                            ),
-                                            child: Text(
-                                              rule.category!,
-                                              style: tt.labelSmall?.copyWith(
-                                                color: cs.onSurfaceVariant,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                          ),
-
-                                        // OTP Bypass Pill
-                                        if (rule.bypassOtpFilter) ...[
-                                          const SizedBox(width: 6),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                                            decoration: BoxDecoration(
-                                              color: cs.tertiaryContainer.withValues(alpha: 0.5),
-                                              borderRadius: BorderRadius.circular(AppLayout.radiusS),
-                                            ),
-                                            child: Icon(Icons.lock_open_rounded, size: 13, color: cs.onTertiaryContainer),
-                                          ),
-                                        ],
-
-                                        const Spacer(),
-
+                                        const SizedBox(width: 8),
                                         // Enable/Disable Switch
                                         Switch.adaptive(
                                           value: rule.isEnabled,

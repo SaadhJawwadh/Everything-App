@@ -419,6 +419,7 @@ class SettingsDialogs {
     final frequencies = [
       (label: 'Daily', value: 'daily'),
       (label: 'Weekly', value: 'weekly'),
+      (label: 'Monthly', value: 'monthly'),
     ];
 
     AppBottomSheet.show(
@@ -504,7 +505,7 @@ class SettingsDialogs {
   }
 
   static void showDatabaseSnapshotsSheet(BuildContext context) {
-    final snapshotsFuture = DatabaseHelper.instance.getAvailableSnapshots();
+    var snapshotsFuture = DatabaseHelper.instance.getAvailableSnapshots();
     AppBottomSheet.show(
       context: context,
       title: 'Database Snapshots & Local Recovery',
@@ -550,7 +551,9 @@ class SettingsDialogs {
                           AppHaptics.selectionClick();
                           final created = await DatabaseHelper.instance.createManualSnapshot();
                           if (created != null && ctx.mounted) {
-                            setSheetState(() {});
+                            setSheetState(() {
+                              snapshotsFuture = DatabaseHelper.instance.getAvailableSnapshots();
+                            });
                             ScaffoldMessenger.of(ctx).showSnackBar(
                               const SnackBar(
                                 content: Text('Manual database snapshot created'),
@@ -956,7 +959,9 @@ class SettingsDialogs {
   }
 
   static String getFrequencyLabel(String freq) {
-    return freq == 'weekly' ? 'Weekly' : 'Daily';
+    if (freq == 'weekly') return 'Weekly';
+    if (freq == 'monthly') return 'Monthly';
+    return 'Daily';
   }
 
   static String formatLastBackupTime(BuildContext context, dynamic time) {

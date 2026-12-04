@@ -10,7 +10,7 @@ import 'database_constants.dart';
 import 'database_seed.dart';
 
 class DatabaseHelper {
-  static const int _databaseVersion = 28;
+  static const int _databaseVersion = 29;
   static const String _dbName = 'notes.db';
   static const String _prefLastOpenedDbVersion = 'db_last_opened_version';
   static final Set<String> _ddlInitializedPaths = {};
@@ -427,6 +427,7 @@ class DatabaseHelper {
 
       await ensureRecurringRulesColumns(db);
       await _ensureSchemaV28Columns(db);
+      await _ensureSchemaV29Columns(db);
       _ddlInitializedPaths.add(db.path);
     } catch (e) {
       debugPrint('[DatabaseHelper] PRAGMA & Index creation onOpen warning: $e');
@@ -532,7 +533,9 @@ class DatabaseHelper {
         account TEXT NOT NULL DEFAULT 'daily',
         isAiRefined INTEGER NOT NULL DEFAULT 0,
         dateModified TEXT,
-        uuid TEXT
+        uuid TEXT,
+        receiptImagePath TEXT,
+        notes TEXT
       )
     ''');
     await db.execute(
@@ -599,7 +602,8 @@ class DatabaseHelper {
         ${RecurringRuleFields.nextDue} TEXT NOT NULL,
         ${RecurringRuleFields.account} TEXT NOT NULL DEFAULT 'daily',
         ${RecurringRuleFields.anchorDay} INTEGER,
-        ${RecurringRuleFields.updatedAt} TEXT
+        ${RecurringRuleFields.updatedAt} TEXT,
+        ${RecurringRuleFields.isPaused} INTEGER NOT NULL DEFAULT 0
       )
     ''');
 
@@ -671,6 +675,8 @@ class DatabaseHelper {
         ${SavingsGoalFields.updatedAt} TEXT
       )
     ''');
+
+    await _createV29Tables(db);
   }
 
   Future _upgradeDB(Database db, int oldVersion, int newVersion) async {
@@ -908,7 +914,104 @@ class DatabaseHelper {
     if (oldVersion < 28) {
       await _ensureSchemaV28Columns(db);
     }
+    if (oldVersion < 29) {
+      await _ensureSchemaV29Columns(db);
+    }
     await ensureRecurringRulesColumns(db);
+  }
+
+  static Future<void> _createV29Tables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ${TableNames.folders} (
+        ${FolderFields.name} TEXT PRIMARY KEY,
+        ${FolderFields.color} INTEGER NOT NULL DEFAULT 0,
+        ${FolderFields.iconCodePoint} INTEGER,
+        ${FolderFields.sortOrder} INTEGER NOT NULL DEFAULT 0,
+        ${FolderFields.createdAt} TEXT NOT NULL,
+        ${FolderFields.updatedAt} TEXT,
+        ${FolderFields.deletedAt} TEXT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ${TableNames.noteTemplates} (
+        ${NoteTemplateFields.id} TEXT PRIMARY KEY,
+        ${NoteTemplateFields.name} TEXT NOT NULL,
+        ${NoteTemplateFields.content} TEXT NOT NULL,
+        ${NoteTemplateFields.category} TEXT NOT NULL DEFAULT 'Notes',
+        ${NoteTemplateFields.color} INTEGER NOT NULL DEFAULT 0,
+        ${NoteTemplateFields.createdAt} TEXT NOT NULL,
+        ${NoteTemplateFields.updatedAt} TEXT,
+        ${NoteTemplateFields.deletedAt} TEXT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ${TableNames.noteVersions} (
+        ${NoteVersionFields.id} TEXT PRIMARY KEY,
+        ${NoteVersionFields.noteId} TEXT NOT NULL,
+        ${NoteVersionFields.title} TEXT NOT NULL,
+        ${NoteVersionFields.content} TEXT NOT NULL,
+        ${NoteVersionFields.savedAt} TEXT NOT NULL,
+        FOREIGN KEY (${NoteVersionFields.noteId}) REFERENCES ${TableNames.notes} (${NoteFields.id}) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_note_versions_noteId ON ${TableNames.noteVersions}(${NoteVersionFields.noteId});');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ${TableNames.dailyHealthLogs} (
+        ${DailyHealthLogFields.dateKey} TEXT PRIMARY KEY,
+        ${DailyHealthLogFields.flowIntensity} TEXT NOT NULL DEFAULT 'none',
+        ${DailyHealthLogFields.mood} TEXT,
+        ${DailyHealthLogFields.energyLevel} INTEGER,
+        ${DailyHealthLogFields.symptoms} TEXT NOT NULL DEFAULT '[]',
+        ${DailyHealthLogFields.notes} TEXT NOT NULL DEFAULT '',
+        ${DailyHealthLogFields.updatedAt} TEXT NOT NULL,
+        ${DailyHealthLogFields.deletedAt} TEXT
+      )
+    ''');
+  }
+
+  static Future<void> _ensureSchemaV29Columns(Database db) async {
+    try {
+      await _createV29Tables(db);
+
+      final txCols = await db.rawQuery('PRAGMA table_info(${TableNames.transactions})');
+      if (txCols.isNotEmpty) {
+        if (!txCols.any((c) => c['name'] == 'receiptImagePath')) {
+          await db.execute('ALTER TABLE ${TableNames.transactions} ADD COLUMN receiptImagePath TEXT');
+        }
+        if (!txCols.any((c) => c['name'] == 'notes')) {
+          await db.execute('ALTER TABLE ${TableNames.transactions} ADD COLUMN notes TEXT');
+        }
+      }
+
+      // Backfill existing note folders into folders table
+      final noteCols = await db.rawQuery('PRAGMA table_info(${TableNames.notes})');
+      if (noteCols.any((c) => c['name'] == NoteFields.category)) {
+        final nowIso = DateTime.now().toIso8601String();
+        final rows = await db.rawQuery(
+          'SELECT DISTINCT ${NoteFields.category} FROM ${TableNames.notes} '
+          'WHERE ${NoteFields.category} IS NOT NULL AND TRIM(${NoteFields.category}) != \'\'',
+        );
+        int order = 0;
+        for (final row in rows) {
+          final cat = row[NoteFields.category]?.toString().trim();
+          if (cat != null && cat.isNotEmpty) {
+            await db.insert(
+              TableNames.folders,
+              {
+                FolderFields.name: cat,
+                FolderFields.color: 0,
+                FolderFields.sortOrder: order++,
+                FolderFields.createdAt: nowIso,
+                FolderFields.updatedAt: nowIso,
+              },
+              conflictAlgorithm: ConflictAlgorithm.ignore,
+            );
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('[DatabaseHelper] v29 schema check warning: $e');
+    }
   }
 
   static Future<void> _ensureSchemaV28Columns(Database db) async {
@@ -1007,6 +1110,10 @@ class DatabaseHelper {
       final hasAnchorDayCol = cols.any((col) => col['name'] == RecurringRuleFields.anchorDay);
       if (!hasAnchorDayCol) {
         await db.execute("ALTER TABLE ${TableNames.recurringRules} ADD COLUMN ${RecurringRuleFields.anchorDay} INTEGER");
+      }
+      final hasIsPausedCol = cols.any((col) => col['name'] == RecurringRuleFields.isPaused);
+      if (!hasIsPausedCol) {
+        await db.execute('ALTER TABLE ${TableNames.recurringRules} ADD COLUMN ${RecurringRuleFields.isPaused} INTEGER NOT NULL DEFAULT 0');
       }
     } catch (_) {}
   }

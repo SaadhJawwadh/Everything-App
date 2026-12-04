@@ -250,6 +250,8 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
       totalExpense: finProvider.totalExpense,
       dailyCashFlow: finProvider.dailyCashFlow,
       savingsVaultCashFlow: finProvider.savingsVaultCashFlow,
+      dailyBalance: finProvider.dailyBalance,
+      savingsVaultBalance: finProvider.savingsVaultBalance,
       selectedRange: finProvider.selectedRange,
       transactions: finProvider.transactions,
       currency: currency,
@@ -286,11 +288,14 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
       },
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        body: AnimationLimiter(
-          child: CustomScrollView(
-            controller: _scrollController,
-            scrollCacheExtent: const ScrollCacheExtent.pixels(600.0),
-            slivers: _buildSlivers(colorScheme, textTheme, currency, settings, finProvider),
+        body: RefreshIndicator(
+          onRefresh: _refreshTransactions,
+          child: AnimationLimiter(
+            child: CustomScrollView(
+              controller: _scrollController,
+              scrollCacheExtent: const ScrollCacheExtent.pixels(600.0),
+              slivers: _buildSlivers(colorScheme, textTheme, currency, settings, finProvider),
+            ),
           ),
         ),
       ),
@@ -349,7 +354,7 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
                       },
                       onStartSearch: () {
                         setState(() {
-                          if (_selectedTab != 'Ledger') {
+                          if (_selectedTab != 'Ledger' && _selectedTab != 'Split Bills') {
                             _selectedTab = 'Ledger';
                           }
                           _isSearching = true;
@@ -405,52 +410,30 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
                 child: SizedBox(height: 12),
               ),
             if (effectiveTab == 'Ledger') ...[
-        // ── Active search query badge indicator (if query set and top bar not in search mode) ──
-        if (finProvider.searchQuery.isNotEmpty && !_isSearching)
+        // ── Active search query badge indicator & Search All Time toggle ──
+        if (finProvider.searchQuery.isNotEmpty)
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              child: Row(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Semantics(
-                    button: true,
-                    label: 'Clear search filter ${finProvider.searchQuery}',
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
-                      onTap: () {
+                  if (!_isSearching)
+                    InputChip(
+                      avatar: Icon(Icons.search, size: 16, color: colorScheme.onPrimaryContainer),
+                      label: Text('Search: "${finProvider.searchQuery}"'),
+                      backgroundColor: colorScheme.primaryContainer,
+                      onDeleted: () {
                         _searchController.clear();
                         finProvider.setSearchQuery('');
                       },
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: colorScheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.search, size: 14, color: colorScheme.onPrimaryContainer),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Search: "${finProvider.searchQuery}"',
-                                  style: textTheme.labelMedium?.copyWith(
-                                    color: colorScheme.onPrimaryContainer,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Icon(Icons.close_rounded, size: 16, color: colorScheme.onPrimaryContainer),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
                     ),
+                  FilterChip(
+                    label: const Text('Search All Time'),
+                    selected: finProvider.searchAllTime,
+                    onSelected: (val) => finProvider.setSearchAllTime(val),
                   ),
                 ],
               ),
@@ -564,7 +547,7 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
                 builder: (context) {
                   final forecast =
                       SpendingForecastService.calculateMonthlyForecast(
-                    transactions: finProvider.allDateFiltered,
+                    transactions: finProvider.allTransactions,
                     categoryBudgets: settings.categoryBudgets,
                   );
                   return MinimalChartDeck(
@@ -651,15 +634,19 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
                 },
               ),
       ] else if (effectiveTab == 'Budgets') ...[
-        // ── Tab 2: Budgets & Intelligence Dashboard ────────────────────
+        // ── Tab 2: Insights, Budgets & Intelligence Dashboard ─────────────
         FinancialAnalyticsTab(
-          transactions: finProvider.allDateFiltered,
+          transactions: finProvider.accountDateFiltered,
           monthlyData: finProvider.monthlyData,
           currentMonthCategoryExpenses: finProvider.currentMonthCategoryExpenses,
           currency: currency,
           settings: settings,
           onRefresh: _refreshTransactions,
           initialDeckIndex: _analyticsSubView,
+          onCategoryDrillDown: (category) {
+            finProvider.setSelectedCategory(category);
+            _setActiveTab('Ledger');
+          },
         ),
       ] else if (effectiveTab == 'Split Bills') ...[
         // ── Tab 3: Split Bills & Shared Liabilities ──────────────────
@@ -696,10 +683,10 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
             icon: const Icon(Icons.receipt_long_outlined, size: 18),
           ),
           if (showBudgets)
-            ButtonSegment<String>(
+            const ButtonSegment<String>(
               value: 'Budgets',
-              label: Text(l10n?.budgets ?? 'Budgets', maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
-              icon: const Icon(Icons.track_changes_rounded, size: 18),
+              label: Text('Insights', maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
+              icon: Icon(Icons.insights_rounded, size: 18),
             ),
           if (showSplitBills)
             ButtonSegment<String>(

@@ -31,6 +31,7 @@ class P2pSyncProvider with ChangeNotifier, WidgetsBindingObserver {
   static const _autoSyncKey = 'p2p_auto_sync_enabled';
   static const _deviceNameKey = 'p2p_local_device_name_v1';
   static const _pairCodeKey = 'p2p_local_pair_code_v2';
+  static const _webCompanionKey = 'p2p_web_companion_enabled_v1';
 
   final P2pSyncService _service = P2pSyncService.instance;
   List<PairedDevice> _pairedDevices = [];
@@ -62,6 +63,22 @@ class P2pSyncProvider with ChangeNotifier, WidgetsBindingObserver {
   int get connectedRelayCount => P2pRelaySyncService.instance.connectedRelayCount;
   String? _customRelayUrl;
   String? get customRelayUrl => _customRelayUrl;
+  bool _isWebCompanionEnabled = true;
+  bool get isWebCompanionEnabled => _isWebCompanionEnabled;
+  int get activeCompanionSessionCount => _service.webCompanion.activeSessionCount;
+
+  Future<void> setWebCompanionEnabled(bool enabled) async {
+    _isWebCompanionEnabled = enabled;
+    _service.webCompanion.setEnabled(enabled);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_webCompanionKey, enabled);
+    notifyListeners();
+  }
+
+  void revokeCompanionSessions() {
+    _service.webCompanion.revokeAllSessions();
+    notifyListeners();
+  }
 
   Future<void> setCustomRelayUrl(String? url) async {
     await P2pRelaySyncService.instance.setCustomRelayUrl(url);
@@ -82,6 +99,7 @@ class P2pSyncProvider with ChangeNotifier, WidgetsBindingObserver {
   VoidCallback? onInboundSyncMerged;
   final bool autoStartServer;
   bool _hostingScreenActive = false;
+  bool _disposed = false;
 
   bool get _shouldHostServer =>
       autoStartServer && (_pairedDevices.isNotEmpty || _hostingScreenActive);
@@ -93,7 +111,14 @@ class P2pSyncProvider with ChangeNotifier, WidgetsBindingObserver {
   }
 
   @override
+  void notifyListeners() {
+    if (_disposed) return;
+    super.notifyListeners();
+  }
+
+  @override
   void dispose() {
+    _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
     _eventDebounceTimer?.cancel();
     _eventDebounceTimer = null;
@@ -118,10 +143,12 @@ class P2pSyncProvider with ChangeNotifier, WidgetsBindingObserver {
   }
 
   Future<void> _handleAppResumed() async {
-    if (!_shouldHostServer) return;
+    if (_disposed || !_shouldHostServer) return;
     final prevIp = _localIpAddress;
     await refreshDiagnostics();
+    if (_disposed) return;
     final alive = await _service.verifyLocalServerAlive();
+    if (_disposed) return;
     if (!alive || _localIpAddress != prevIp) {
       await startPrimaryHostServer();
     } else {
@@ -131,6 +158,7 @@ class P2pSyncProvider with ChangeNotifier, WidgetsBindingObserver {
 
   Future<void> loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
+    if (_disposed) return;
     _isAutoSyncEnabled = prefs.getBool(_autoSyncKey) ?? true;
     _localDeviceId = await _service.getDeviceId();
     _localDeviceName = prefs.getString(_deviceNameKey) ?? _defaultDeviceName(_localDeviceId);
@@ -138,6 +166,8 @@ class P2pSyncProvider with ChangeNotifier, WidgetsBindingObserver {
     _currentPairCode = prefs.getString(_pairCodeKey) ?? _newPairCode();
     await prefs.setString(_pairCodeKey, _currentPairCode);
     _customRelayUrl = await P2pRelaySyncService.instance.getCustomRelayUrl();
+    _isWebCompanionEnabled = prefs.getBool(_webCompanionKey) ?? true;
+    _service.webCompanion.setEnabled(_isWebCompanionEnabled);
 
     final rawJson = prefs.getString(_storageKey) ?? prefs.getString(_legacyStorageKey);
     if (rawJson != null && rawJson.isNotEmpty) {
@@ -304,15 +334,19 @@ class P2pSyncProvider with ChangeNotifier, WidgetsBindingObserver {
   }
 
   Future<void> refreshDiagnostics({bool fullSubnetScan = false}) async {
+    if (_disposed) return;
     _diagnostics = await _service.runDiagnostics();
+    if (_disposed) return;
     _localIpAddress = _diagnostics?.localIp;
     _localIpAddresses = _diagnostics?.allLocalIps ?? const [];
     if (_shouldHostServer && _localDeviceName.isNotEmpty && _currentPairCode.isNotEmpty) {
       final alive = await _service.verifyLocalServerAlive();
+      if (_disposed) return;
       if (!alive) {
         await startPrimaryHostServer();
       }
     }
+    if (_disposed) return;
     if (_service.isHosting && _localDeviceName.isNotEmpty) {
       unawaited(
         _service.probeHttpDiscovery(
@@ -362,6 +396,47 @@ class P2pSyncProvider with ChangeNotifier, WidgetsBindingObserver {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_autoSyncKey, enabled);
     notifyListeners();
+  }
+
+  Future<void> updatePeerSyncScopes(
+    String deviceId, {
+    bool? syncNotes,
+    bool? syncFinances,
+    bool? syncHealth,
+  }) async {
+    final index = _pairedDevices.indexWhere((device) => device.deviceId == deviceId);
+    if (index == -1) return;
+    _pairedDevices[index] = _pairedDevices[index].copyWith(
+      syncNotes: syncNotes,
+      syncFinances: syncFinances,
+      syncHealth: syncHealth,
+    );
+    await _saveDevicesToStorage();
+    notifyListeners();
+  }
+
+  /// Prunes endpoints not seen or synced in over 30 days (always retains preferred endpoint).
+  Future<int> pruneStaleEndpoints(String deviceId, {Duration maxAge = const Duration(days: 30)}) async {
+    final index = _pairedDevices.indexWhere((d) => d.deviceId == deviceId);
+    if (index == -1) return 0;
+    final device = _pairedDevices[index];
+    if (device.endpoints.length <= 1) return 0;
+    final cutoff = DateTime.now().subtract(maxAge);
+    final preferred = device.preferredEndpoint;
+    final retained = device.endpoints.where((e) {
+      if (preferred != null && e.ipAddress == preferred.ipAddress && e.port == preferred.port) {
+        return true;
+      }
+      final latest = e.lastSeenAt ?? e.lastSyncedAt;
+      return latest != null && latest.isAfter(cutoff);
+    }).toList();
+    final removedCount = device.endpoints.length - retained.length;
+    if (removedCount > 0) {
+      _pairedDevices[index] = device.copyWith(endpoints: retained);
+      await _saveDevicesToStorage();
+      notifyListeners();
+    }
+    return removedCount;
   }
 
   String generateNewPairCode() {
@@ -674,6 +749,10 @@ class P2pSyncProvider with ChangeNotifier, WidgetsBindingObserver {
             code,
             targetPort: endpoint.port,
             allowRelayFallback: shouldAllowRelayFallback,
+            syncNotes: device.syncNotes,
+            syncFinances: device.syncFinances,
+            syncHealth: device.syncHealth,
+            conflictBaseline: device.lastSyncedAt,
           );
           if (result.success) {
             final index = _pairedDevices.indexWhere((item) => item.deviceId == device.deviceId);

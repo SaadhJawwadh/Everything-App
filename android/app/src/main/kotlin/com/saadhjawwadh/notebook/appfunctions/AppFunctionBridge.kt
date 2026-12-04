@@ -30,6 +30,20 @@ object AppFunctionBridge {
     private const val NOTIFICATION_CHANNEL_NAME = "AI Assistant Receipts"
 
     fun logExpense(context: Context, params: LogExpenseParams): ExpenseResult {
+        if (!WidgetCacheStore.isFinancialManagerEnabled(context)) {
+            return ExpenseResult(
+                success = false,
+                transactionId = "",
+                formattedSummary = "Financial Manager is currently disabled in Everything App settings."
+            )
+        }
+        if (WidgetCacheStore.isFinanceLocked(context)) {
+            return ExpenseResult(
+                success = false,
+                transactionId = "",
+                formattedSummary = "Financial logging is disabled while Finances widget privacy lock is active."
+            )
+        }
         val id = UUID.randomUUID().toString()
         val account = if (!params.accountType.isNullOrBlank()) params.accountType else "daily"
         val category = if (!params.category.isNullOrBlank()) params.category else autoDetectCategory(params.description)
@@ -194,6 +208,47 @@ object AppFunctionBridge {
             summaryText = summary,
             netBalance = netBalance,
             currencySymbol = resolvedSymbol
+        )
+    }
+
+    fun getPendingTasks(context: Context, params: GetPendingTasksParams): PendingTasksResult {
+        if (WidgetCacheStore.isTodoLocked(context)) {
+            return PendingTasksResult(
+                success = false,
+                pendingCount = 0,
+                summaryText = "Tasks are hidden while App Lock widget privacy is enabled."
+            )
+        }
+        val filter = params.filterTitle?.trim().orEmpty().lowercase()
+        val tasks = mutableListOf<String>()
+        try {
+            val arr = JSONArray(WidgetCacheStore.getTodoNotesJson(context))
+            for (i in 0 until arr.length()) {
+                val note = arr.getJSONObject(i)
+                val noteTitle = note.optString("title", "Checklist")
+                if (filter.isNotEmpty() && !noteTitle.lowercase().contains(filter)) continue
+                val items = note.optJSONArray("items") ?: continue
+                for (j in 0 until items.length()) {
+                    val item = items.optJSONObject(j) ?: continue
+                    val done = item.optBoolean("isDone", false)
+                    val text = item.optString("text", "").trim()
+                    if (!done && text.isNotEmpty()) {
+                        tasks.add("$text ($noteTitle)")
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+
+        val summary = if (tasks.isEmpty()) {
+            "No pending tasks found."
+        } else {
+            val preview = tasks.take(5).joinToString("; ")
+            "${tasks.size} pending task${if (tasks.size == 1) "" else "s"}: $preview"
+        }
+        return PendingTasksResult(
+            success = true,
+            pendingCount = tasks.size,
+            summaryText = summary
         )
     }
 

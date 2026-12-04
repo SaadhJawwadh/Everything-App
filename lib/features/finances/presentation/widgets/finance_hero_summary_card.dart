@@ -19,12 +19,14 @@ import 'account_transfer_sheet.dart';
 ///
 /// Predictive forecasting metrics (Pacing, Burn Rate gauges, and Month-End
 /// projections) are consolidated cleanly on the Budgets & Analytics tab.
-class FinanceHeroSummaryCard extends StatelessWidget {
+class FinanceHeroSummaryCard extends StatefulWidget {
   final bool isLoading;
   final double totalIncome;
   final double totalExpense;
   final double dailyCashFlow;
   final double savingsVaultCashFlow;
+  final double? dailyBalance;
+  final double? savingsVaultBalance;
   final DateTimeRange selectedRange;
   final List<TransactionModel> transactions;
   final String currency;
@@ -42,6 +44,8 @@ class FinanceHeroSummaryCard extends StatelessWidget {
     required this.totalExpense,
     required this.dailyCashFlow,
     required this.savingsVaultCashFlow,
+    this.dailyBalance,
+    this.savingsVaultBalance,
     required this.selectedRange,
     required this.transactions,
     required this.currency,
@@ -52,6 +56,13 @@ class FinanceHeroSummaryCard extends StatelessWidget {
     this.onModeChanged,
     this.onPauseAutoCycle,
   });
+
+  @override
+  State<FinanceHeroSummaryCard> createState() => _FinanceHeroSummaryCardState();
+}
+
+class _FinanceHeroSummaryCardState extends State<FinanceHeroSummaryCard> {
+  bool _showRunningBalance = false;
 
   Widget _miniStat(
     TextTheme tt,
@@ -93,19 +104,32 @@ class FinanceHeroSummaryCard extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
 
-    if (isLoading) {
+    if (widget.isLoading) {
       return const SizedBox(
         height: 80,
         child: Center(child: CircularProgressIndicator()),
       );
     }
 
-    final net = totalIncome - totalExpense;
+    final totalIncome = widget.totalIncome;
+    final totalExpense = widget.totalExpense;
+    final selectedRange = widget.selectedRange;
+    final currency = widget.currency;
+    final selectedAccount = widget.selectedAccount;
+    final onAccountSelected = widget.onAccountSelected;
+    final hasRunningBalances = widget.dailyBalance != null && widget.savingsVaultBalance != null;
+    final effectiveRunning = _showRunningBalance && hasRunningBalances;
+    final displayDaily = effectiveRunning ? widget.dailyBalance! : widget.dailyCashFlow;
+    final displaySavings = effectiveRunning ? widget.savingsVaultBalance! : widget.savingsVaultCashFlow;
+
+    final net = effectiveRunning ? (displayDaily + displaySavings) : (totalIncome - totalExpense);
     final isPositive = net >= 0;
     final onColor = isPositive ? cs.onTertiaryContainer : cs.onErrorContainer;
-    final rangeLabel = selectedRange.duration.inDays == 0
-        ? DateFormat.MMMMEEEEd().format(selectedRange.start)
-        : '${DateFormat.MMMd().format(selectedRange.start)} – ${DateFormat.MMMd().format(selectedRange.end)}';
+    final rangeLabel = effectiveRunning
+        ? 'All-Time Running Balance'
+        : (selectedRange.duration.inDays == 0
+            ? DateFormat.MMMMEEEEd().format(selectedRange.start)
+            : '${DateFormat.MMMd().format(selectedRange.start)} – ${DateFormat.MMMd().format(selectedRange.end)}');
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final settings = Provider.of<SettingsProvider>(context, listen: false);
@@ -125,7 +149,7 @@ class FinanceHeroSummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top Bar: Range Label + Trend Icon
+          // Top Bar: Range Label + Running Balance Toggle + Trend Icon
           Row(
             children: [
               Expanded(
@@ -136,6 +160,27 @@ class FinanceHeroSummaryCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              if (hasRunningBalances) ...[
+                const SizedBox(width: 8),
+                InkWell(
+                  onTap: () {
+                    AppHaptics.selectionClick();
+                    setState(() => _showRunningBalance = !_showRunningBalance);
+                  },
+                  borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: onColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
+                    ),
+                    child: Text(
+                      effectiveRunning ? 'Running' : 'Period',
+                      style: tt.labelSmall?.copyWith(color: onColor, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(width: 8),
               Icon(
                 isPositive ? Icons.trending_up_rounded : Icons.trending_down_rounded,
@@ -173,7 +218,9 @@ class FinanceHeroSummaryCard extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                isPositive ? 'Net cash flow' : 'Net deficit',
+                effectiveRunning
+                    ? 'Total account balance'
+                    : (isPositive ? 'Net cash flow' : 'Net deficit'),
                 style: tt.labelSmall?.copyWith(color: onColor.withValues(alpha: 0.8)),
               ),
             ],
@@ -241,7 +288,7 @@ class FinanceHeroSummaryCard extends StatelessWidget {
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(
-                                '${settings.account1Name}: $currency ${dailyCashFlow.toStringAsFixed(0)}',
+                                '${settings.account1Name}: $currency ${displayDaily.toStringAsFixed(0)}',
                                 style: tt.labelSmall?.copyWith(
                                   fontFamily: AppTheme.fontGoogleSansFlex,
                                   fontFamilyFallback: AppTheme.fontFallbacks,
@@ -319,7 +366,7 @@ class FinanceHeroSummaryCard extends StatelessWidget {
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(
-                                '${settings.account2Name}: $currency ${savingsVaultCashFlow.toStringAsFixed(0)}',
+                                '${settings.account2Name}: $currency ${displaySavings.toStringAsFixed(0)}',
                                 style: tt.labelSmall?.copyWith(
                                   fontFamily: AppTheme.fontGoogleSansFlex,
                                   fontFamilyFallback: AppTheme.fontFallbacks,

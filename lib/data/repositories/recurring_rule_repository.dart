@@ -180,8 +180,13 @@ class RecurringRuleRepository {
         return Duration.zero;
       case RecurringFrequency.weekly:
         return const Duration(days: 2);
+      case RecurringFrequency.biweekly:
+        return const Duration(days: 3);
       case RecurringFrequency.monthly:
         return const Duration(days: 3);
+      case RecurringFrequency.quarterly:
+      case RecurringFrequency.yearly:
+        return const Duration(days: 5);
     }
   }
 
@@ -214,6 +219,7 @@ class RecurringRuleRepository {
     var created = 0;
 
     for (var rule in rules) {
+      if (rule.isPaused) continue;
       // Cap the catch-up loop so a rule due years in the past can't flood
       // the ledger in one refresh.
       var iterations = 0;

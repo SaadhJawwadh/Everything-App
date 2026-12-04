@@ -295,9 +295,76 @@ class OfflineAiFallbackService {
 
     final lower = trimmed.toLowerCase();
 
-    // 1. Check for Split Bill intent: e.g. "split 1200 dinner by 3", "split 900 cab with 2"
+    // 0. Check for Health / Daily Wellness intent:
+    // e.g. "period started", "log mood calm", "log cramps", "feeling tired"
+    if (RegExp(r'^(?:period\s*started|start\s*period|period\s*ended|stop\s*period)$', caseSensitive: false)
+        .hasMatch(trimmed)) {
+      final isStop = lower.contains('stop') || lower.contains('end');
+      return {
+        'type': 'health_log',
+        'togglePeriod': true,
+        'title': isStop ? 'Stop Ongoing Period' : 'Start Period Today',
+        'subtitle': 'Updates your cycle log for today',
+      };
+    }
+
+    final moodMatch = RegExp(
+      r'^(?:log\s+)?(?:mood\s+|feeling\s+)(calm|happy|sensitive|tired|stressed|anxious|energized)\b',
+      caseSensitive: false,
+    ).firstMatch(trimmed);
+    if (moodMatch != null) {
+      final mood = _capitalizeFirst(moodMatch.group(1)!.toLowerCase());
+      return {
+        'type': 'health_log',
+        'togglePeriod': false,
+        'mood': mood,
+        'title': 'Log Mood: $mood',
+        'subtitle': 'Saves today\'s wellness check-in',
+      };
+    }
+
+    final symptomMatch = RegExp(
+      r'^(?:log\s+|having\s+)(cramps|bloating|headache|fatigue|acne|backache|nausea|insomnia|cravings)\b',
+      caseSensitive: false,
+    ).firstMatch(trimmed);
+    if (symptomMatch != null) {
+      final symptom = _capitalizeFirst(symptomMatch.group(1)!.toLowerCase());
+      return {
+        'type': 'health_log',
+        'togglePeriod': false,
+        'symptom': symptom,
+        'title': 'Log Symptom: $symptom',
+        'subtitle': 'Records $symptom on today\'s wellness check-in',
+      };
+    }
+
+    // 0b. Check for Savings Goal transfer intent: e.g. "transfer 5000 to emergency fund", "save 2000 to laptop"
+    final goalMatch = RegExp(
+      r'^(?:save|transfer|deposit|put|add)\s+(?:rs\.?|lkr|inr|usd|₹|\$|€|£)?\s*([\d,]+(?:\.\d{1,2})?)\s+(?:into|to|for)\s+(.+)$',
+      caseSensitive: false,
+    ).firstMatch(trimmed);
+    if (goalMatch != null) {
+      final amount = double.tryParse((goalMatch.group(1) ?? '').replaceAll(',', ''));
+      final rawTarget = (goalMatch.group(2) ?? '').trim();
+      final lowerTarget = rawTarget.toLowerCase();
+      if (amount != null &&
+          amount > 0 &&
+          rawTarget.isNotEmpty &&
+          lowerTarget != 'vault' &&
+          lowerTarget != 'savings' &&
+          lowerTarget != 'savings vault' &&
+          lowerTarget != 'account') {
+        return {
+          'type': 'savings_goal',
+          'amount': amount,
+          'goalQuery': _capitalizeWords(rawTarget),
+        };
+      }
+    }
+
+    // 1. Check for Split Bill intent: e.g. "split 1200 dinner by 3", "split 900 cab with Alice"
     final splitMatch = RegExp(
-      r'^split\s+(?:rs\.?|lkr|inr|₹|\$|€|£)?\s*([\d,]+(?:\.\d{1,2})?)\s*(.*?)(?:\s+(?:by|with|among|between)\s+(\d+)(?:\s*(?:people|friends|persons|ways))?)?$',
+      r'^split\s+(?:rs\.?|lkr|inr|₹|\$|€|£)?\s*([\d,]+(?:\.\d{1,2})?)\s*(.*?)(?:\s+(?:by|with|among|between)\s+(.+))?$',
       caseSensitive: false,
     ).firstMatch(trimmed);
     if (splitMatch != null) {
@@ -308,8 +375,19 @@ class OfflineAiFallbackService {
         rawTitle = rawTitle
             .replaceAll(RegExp(r'^(?:for|on|at)\s+', caseSensitive: false), '')
             .trim();
-        final countStr = splitMatch.group(3);
-        final count = int.tryParse(countStr ?? '') ?? 2;
+        final tail = (splitMatch.group(3) ?? '').trim();
+        final numericCount = RegExp(r'^(\d+)(?:\s*(?:people|friends|persons|ways))?$', caseSensitive: false)
+            .firstMatch(tail);
+        final contactHints = numericCount == null && tail.isNotEmpty
+            ? tail
+                .split(RegExp(r',|\band\b', caseSensitive: false))
+                .map((s) => s.trim())
+                .where((s) => s.isNotEmpty)
+                .toList()
+            : <String>[];
+        final count = numericCount != null
+            ? (int.tryParse(numericCount.group(1)!) ?? 2)
+            : (contactHints.isNotEmpty ? contactHints.length + 1 : 2);
         final title = rawTitle.isEmpty
             ? 'Group Expense'
             : _capitalizeWords(rawTitle);
@@ -318,6 +396,7 @@ class OfflineAiFallbackService {
           'amount': amount,
           'title': title,
           'participantCount': count.clamp(2, 50),
+          'contactHints': contactHints,
         };
       }
     }

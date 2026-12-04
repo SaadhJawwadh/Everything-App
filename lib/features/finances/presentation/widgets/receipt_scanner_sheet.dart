@@ -51,11 +51,14 @@ class _ReceiptScannerSheetState extends State<ReceiptScannerSheet> {
       final XFile? file = await AppLockScreen.withLockIgnored(() => _picker.pickImage(source: source));
       if (file == null) return;
 
+      final persistentPath =
+          await ReceiptScannerService.instance.persistReceiptImage(file.path) ?? file.path;
+
       if (!mounted) return;
       final settings = Provider.of<SettingsProvider>(context, listen: false);
 
       setState(() {
-        _imagePath = file.path;
+        _imagePath = persistentPath;
         _isScanning = true;
         _scanPhase = 0;
         _errorMessage = null;
@@ -75,7 +78,7 @@ class _ReceiptScannerSheetState extends State<ReceiptScannerSheet> {
       });
 
       final result = await ReceiptScannerService.instance.processReceiptImage(
-        file.path,
+        persistentPath,
         isAiActive: settings.isAiActive,
       );
 
@@ -343,6 +346,8 @@ class _ReceiptScannerSheetState extends State<ReceiptScannerSheet> {
       'title': title.isNotEmpty ? title : 'Scanned Receipt',
       'total': total,
       'imagePath': _imagePath,
+      if (_scanResult?.date != null) 'date': _scanResult!.date!.toIso8601String(),
+      'lineItems': _scanResult?.lineItems.map((e) => e.toJson()).toList() ?? [],
     });
   }
 }

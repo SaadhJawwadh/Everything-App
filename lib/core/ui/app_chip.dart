@@ -204,7 +204,14 @@ class AppChip extends StatelessWidget {
         button: true,
         selected: isSelected,
         label: label,
-        child: chipWidget,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Align(
+            alignment: Alignment.center,
+            widthFactor: 1.0,
+            child: chipWidget,
+          ),
+        ),
       );
     }
     return chipWidget;

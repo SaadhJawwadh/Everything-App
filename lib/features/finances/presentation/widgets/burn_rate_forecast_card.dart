@@ -226,40 +226,48 @@ class BurnRateForecastCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppLayout.spaceXS),
-                Stack(
-                  children: [
-                    // Background track
-                    Container(
-                      height: 8,
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                    // Elapsed Time marker
-                    FractionallySizedBox(
-                      widthFactor: forecast.elapsedFraction.clamp(0.0, 1.0),
-                      child: Container(
+                SizedBox(
+                  height: 14,
+                  child: Stack(
+                    alignment: Alignment.centerLeft,
+                    children: [
+                      // Background track
+                      Container(
                         height: 8,
+                        width: double.infinity,
                         decoration: BoxDecoration(
-                          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+                          color: colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),
-                    ),
-                    // Spent Budget bar
-                    FractionallySizedBox(
-                      widthFactor: forecast.budgetSpentFraction.clamp(0.0, 1.0),
-                      child: Container(
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: statusColor,
-                          borderRadius: BorderRadius.circular(4),
+                      // Spent Budget bar
+                      FractionallySizedBox(
+                        widthFactor: forecast.budgetSpentFraction.clamp(0.0, 1.0),
+                        child: Container(
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: statusColor,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                      // Vertical Elapsed Time tick rendered on top so it's always visible
+                      Align(
+                        alignment: Alignment(
+                          (forecast.elapsedFraction.clamp(0.0, 1.0) * 2.0) - 1.0,
+                          0.0,
+                        ),
+                        child: Container(
+                          width: 2.5,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            color: colorScheme.onSurface,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

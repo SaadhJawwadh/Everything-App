@@ -9,6 +9,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
+import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_dialog.dart';
 import '../../../../data/note_model.dart';
 import '../../../../screens/app_lock_screen.dart';
@@ -22,8 +23,12 @@ import '../../../../widgets/editor/editor_table_dialog.dart';
 import '../../../story_cards/story_cards.dart';
 import '../../data/note_repository.dart';
 import '../../providers/note_provider.dart';
+import '../../services/note_wiki_link_helper.dart';
+import '../screens/note_editor_screen.dart';
+import 'note_color_picker_sheet.dart';
 import 'note_folder_dialog.dart';
 import 'note_share_export_sheet.dart';
+import 'note_version_history_sheet.dart';
 import 'story_card_creator_sheet.dart';
 
 class NoteEditorActions {
@@ -181,22 +186,266 @@ class NoteEditorActions {
     }
   }
 
-  /// Displays word count, character count, reading time, and note timestamps.
+  /// Displays word count, character count, reading time, metadata, and Wiki-Links/Backlinks.
   static void showNoteDetailsSheet({
     required BuildContext context,
     required QuillController quillController,
+    required String noteId,
+    required String noteTitle,
     required String folder,
     required DateTime? createdAt,
     required DateTime? updatedAt,
   }) {
     final plainText = quillController.document.toPlainText();
+    List<Note> activeNotes = const [];
+    try {
+      activeNotes = context.read<NoteProvider>().notes;
+    } catch (_) {}
+    final dummyTarget = Note(
+      id: noteId,
+      title: noteTitle,
+      content: plainText,
+      dateCreated: createdAt ?? DateTime.now(),
+      dateModified: updatedAt ?? DateTime.now(),
+    );
+    final wikiLinks = NoteWikiLinkHelper.extractWikiLinkTitles(plainText);
+    final backlinks = NoteWikiLinkHelper.findBacklinks(dummyTarget, activeNotes);
+
     EditorNoteDetailsSheet.show(
       context,
       plainText: plainText,
       folder: folder,
       createdAt: createdAt,
       updatedAt: updatedAt,
+      wikiLinks: wikiLinks,
+      backlinks: backlinks,
+      onOpenLinkedNote: (target) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => NoteEditorScreen(note: target)),
+        );
+      },
+      onOpenWikiTitle: (title) {
+        final resolved = NoteWikiLinkHelper.resolveNoteByTitle(title, activeNotes);
+        if (resolved != null) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => NoteEditorScreen(note: resolved)),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('No active note titled "$title"'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      },
     );
+  }
+
+  /// Opens a note picker bottom sheet and inserts `[[Note Title]]` at the cursor.
+  static Future<void> showWikiLinkPicker(
+    BuildContext context, {
+    required QuillController quillController,
+    required String currentNoteId,
+    bool stripTrigger = false,
+  }) async {
+    List<Note> notes = const [];
+    try {
+      notes = context.read<NoteProvider>().notes;
+    } catch (_) {}
+    if (notes.isEmpty) {
+      notes = await NoteRepository.instance.readAllNotes(limit: 50);
+    }
+    final candidates = notes
+        .where((n) => n.id != currentNoteId && n.deletedAt == null && n.title.trim().isNotEmpty)
+        .toList();
+    if (!context.mounted) return;
+
+    final chosen = await AppBottomSheet.show<Note>(
+      context: context,
+      title: 'Link to Note [[...]]',
+      isScrollControlled: true,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.5),
+        child: candidates.isEmpty
+            ? const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                child: Text('No other titled notes available to link yet.'),
+              )
+            : ListView.builder(
+                shrinkWrap: true,
+                physics: const BouncingScrollPhysics(),
+                itemCount: candidates.length,
+                itemBuilder: (ctx, idx) {
+                  final item = candidates[idx];
+                  return ListTile(
+                    leading: const Icon(Icons.note_outlined),
+                    title: Text(item.title.trim()),
+                    subtitle: Text(
+                      item.category,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onTap: () => Navigator.pop(ctx, item),
+                  );
+                },
+              ),
+      ),
+    );
+    if (chosen == null) return;
+    final sel = quillController.selection;
+    final docLen = quillController.document.length;
+    var insertAt = (sel.isValid ? sel.extentOffset : docLen - 1).clamp(0, docLen - 1);
+    int deleteLen = 0;
+    if (stripTrigger && insertAt >= 2) {
+      final plain = quillController.document.toPlainText();
+      if (insertAt <= plain.length && plain.substring(insertAt - 2, insertAt) == '[[') {
+        insertAt -= 2;
+        deleteLen = 2;
+      }
+    }
+    final token = '[[${chosen.title.trim()}]] ';
+    quillController.replaceText(
+      insertAt,
+      deleteLen,
+      token,
+      TextSelection.collapsed(offset: insertAt + token.length),
+    );
+    AppHaptics.selectionClick();
+  }
+
+  /// Prompts the user for a template name and saves the current note to `note_templates`.
+  static Future<void> promptSaveAsTemplate(
+    BuildContext context, {
+    required String initialTitle,
+    required QuillController quillController,
+    required String folder,
+    required int color,
+  }) async {
+    final nameCtrl = TextEditingController(
+      text: initialTitle.isEmpty ? 'My Template' : initialTitle,
+    );
+    final name = await AppDialog.show<String>(
+      context: context,
+      builder: (ctx) => AppDialog(
+        title: 'Save as Template',
+        content: TextField(
+          controller: nameCtrl,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Template Name',
+            hintText: 'e.g., Weekly Review',
+          ),
+        ),
+        cancelLabel: 'Cancel',
+        confirmLabel: 'Save',
+        onCancel: () => Navigator.pop(ctx),
+        onConfirm: () {
+          final cleaned = nameCtrl.text.trim();
+          Navigator.pop(ctx, cleaned.isEmpty ? 'Untitled Template' : cleaned);
+        },
+      ),
+    ).whenComplete(nameCtrl.dispose);
+
+    if (name == null) return;
+    final deltaJson = jsonEncode(quillController.document.toDelta().toJson());
+    final now = DateTime.now();
+    await NoteRepository.instance.saveTemplate(
+      SavedNoteTemplate(
+        id: 'tpl_${now.microsecondsSinceEpoch}',
+        name: name,
+        content: deltaJson,
+        category: folder == 'All Notes' ? 'Notes' : folder,
+        color: color,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    AppHaptics.mediumImpact();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Saved template "$name"'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  /// Builds the compact inline Replace bar shown below the top search bar.
+  static Widget buildFindReplaceBar(
+    BuildContext context, {
+    required TextEditingController replaceController,
+    required bool hasMatches,
+    required VoidCallback onReplaceOne,
+    required VoidCallback onReplaceAll,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 12, 6),
+      child: Row(
+        children: [
+          Icon(Icons.find_replace_rounded, size: 18, color: colorScheme.onSurfaceVariant),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: replaceController,
+              decoration: InputDecoration(
+                hintText: 'Replace with...',
+                isDense: true,
+                filled: true,
+                fillColor: colorScheme.surfaceContainerLow,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          TextButton(
+            onPressed: hasMatches ? onReplaceOne : null,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 40),
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ),
+            child: const Text('Replace'),
+          ),
+          TextButton(
+            onPressed: hasMatches ? onReplaceAll : null,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 40),
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ),
+            child: const Text('All'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Shows note color picker and returns the selected color value, or `null` if dismissed.
+  static Future<int?> pickNoteColor(BuildContext context, int currentColor) async {
+    int? chosen;
+    await NoteColorPickerSheet.show(
+      context: context,
+      selectedColor: currentColor,
+      onColorSelected: (c) {
+        chosen = c;
+      },
+    );
+    return chosen;
+  }
+
+  /// Shows Version History sheet and returns the selected version to restore.
+  static Future<NoteVersion?> pickVersionToRestore(
+    BuildContext context, {
+    required String noteId,
+  }) {
+    return NoteVersionHistorySheet.show(context, noteId: noteId);
   }
 
   /// Displays sharing options for exporting plain text, markdown, or copying to clipboard.
@@ -690,6 +939,11 @@ class NoteEditorActions {
 
     bool nextIsSaved = isNoteSaved;
     if (exists) {
+      if (!isAutoSave && initialNote != null) {
+        try {
+          await NoteRepository.instance.saveNoteVersion(initialNote);
+        } catch (_) {}
+      }
       await NoteRepository.instance.updateNote(note);
     } else {
       await NoteRepository.instance.createNote(note);
@@ -782,8 +1036,32 @@ class NoteEditorActions {
     required Future<void> Function() onShowTableDialog,
     required Future<void> Function() onDeleteNote,
     required VoidCallback onStartSearch,
+    VoidCallback? onTogglePin,
+    Future<void> Function()? onPickColor,
+    Future<void> Function()? onInsertWikiLink,
+    Future<void> Function()? onShowVersions,
+    Future<void> Function()? onSaveAsTemplate,
+    Future<void> Function()? onToggleArchive,
   }) async {
     switch (value) {
+      case 'pin':
+        onTogglePin?.call();
+        break;
+      case 'color':
+        await onPickColor?.call();
+        break;
+      case 'wiki_link':
+        await onInsertWikiLink?.call();
+        break;
+      case 'versions':
+        await onShowVersions?.call();
+        break;
+      case 'save_template':
+        await onSaveAsTemplate?.call();
+        break;
+      case 'archive':
+        await onToggleArchive?.call();
+        break;
       case 'reminder':
         await onPickReminder();
         break;

@@ -6,6 +6,7 @@ import '../../../../core/ui/app_dialog.dart';
 import 'package:note_taking_app/features/settings/providers/settings_provider.dart';
 import '../../../../data/transaction_model.dart';
 import '../../data/models/savings_goal_model.dart';
+import '../../providers/financial_manager_provider.dart';
 import '../../providers/savings_goal_provider.dart';
 import 'savings_goal_deposit_sheet.dart';
 import 'savings_goal_editor_sheet.dart';
@@ -160,6 +161,9 @@ class SavingsGoalsCard extends StatelessWidget {
     final totalTarget = goals.fold<double>(0.0, (acc, g) => acc + g.targetAmount);
     final ratio = totalTarget > 0 ? (totalSaved / totalTarget).clamp(0.0, 1.0) : 0.0;
     final activeCount = goals.where((g) => !g.isCompleted).length;
+    final fmProvider = Provider.of<FinancialManagerProvider?>(context);
+    final vaultBalance = fmProvider?.savingsVaultBalance ?? 0.0;
+    final unallocatedVault = (vaultBalance - totalSaved) > 0 ? (vaultBalance - totalSaved) : 0.0;
 
     return Container(
       padding: const EdgeInsets.all(AppLayout.spaceL),
@@ -241,6 +245,17 @@ class SavingsGoalsCard extends StatelessWidget {
               ),
             ],
           ),
+          if (unallocatedVault > 0) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Unallocated Vault Cash: $currency ${unallocatedVault.toStringAsFixed(0)}',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: colorScheme.primary,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
         ],
       ),
     );

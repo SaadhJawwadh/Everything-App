@@ -56,6 +56,21 @@ class _SettleUpSheetState extends State<SettleUpSheet> {
   bool _recordInLedger = true;
   bool _isProcessing = false;
   bool _isSettledSuccess = false;
+  late TextEditingController _amountController;
+
+  @override
+  void initState() {
+    super.initState();
+    _amountController = TextEditingController(
+      text: widget.netAmount.abs().toStringAsFixed(2).replaceAll('.00', ''),
+    );
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -109,6 +124,26 @@ class _SettleUpSheetState extends State<SettleUpSheet> {
                   style: theme.textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: cardAccentColor,
+                  ),
+                ),
+                const SizedBox(height: AppLayout.spaceS),
+                TextField(
+                  controller: _amountController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  textAlign: TextAlign.center,
+                  decoration: InputDecoration(
+                    labelText: 'Settlement Amount ($currency)',
+                    isDense: true,
+                    suffixIcon: TextButton(
+                      onPressed: () {
+                        _amountController.text =
+                            absAmount.toStringAsFixed(2).replaceAll('.00', '');
+                      },
+                      child: const Text('Full'),
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                    ),
                   ),
                 ),
                 if (widget.specificBill != null) ...[
@@ -261,7 +296,19 @@ class _SettleUpSheetState extends State<SettleUpSheet> {
 
     try {
       final isContactOwingUser = widget.netAmount >= 0;
-      final absAmount = widget.netAmount.abs();
+      final fullAbsAmount = widget.netAmount.abs();
+      final parsedInput = double.tryParse(_amountController.text.trim());
+      if (parsedInput == null || parsedInput <= 0 || parsedInput > fullAbsAmount + 0.01) {
+        setState(() => _isProcessing = false);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Enter a valid amount up to the balance due.')),
+          );
+        }
+        return;
+      }
+      final absAmount = parsedInput.clamp(0.0, fullAbsAmount).toDouble();
+      final isPartial = (fullAbsAmount - absAmount) > 0.01;
 
       // 1. Optionally record in Daily Financial Ledger first (only if involving user) to obtain createdTxId
       final isFriendSettlingWithFriend = widget.specificBill != null &&
@@ -300,7 +347,15 @@ class _SettleUpSheetState extends State<SettleUpSheet> {
       }
 
       // 2. Settle in Split Module linking the createdTxId
-      if (widget.specificParticipant != null) {
+      if (isPartial) {
+        await splitProvider.recordPartialSettlement(
+          widget.contactName,
+          absAmount,
+          specificBill: widget.specificBill,
+          specificParticipant: widget.specificParticipant,
+          settlementTransactionId: createdTxId,
+        );
+      } else if (widget.specificParticipant != null) {
         await splitProvider.toggleParticipantPaid(
           widget.specificParticipant!.id,
           true,

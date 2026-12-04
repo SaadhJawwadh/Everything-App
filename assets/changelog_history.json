@@ -1,5 +1,33 @@
 [
   {
+    "version": "v3.9.0",
+    "date": "December 2, 2026",
+    "isLatest": false,
+    "categories": [
+      {
+        "title": "What's New",
+        "items": [
+          "Hardened Security & P2P Sync: Upgraded backup and P2P sync cryptography with Encrypt-then-MAC authentication, safer SQLite concurrency, and resilient multi-network peer merging.",
+          "Upgraded Home Widgets & 8 Languages: Improved Material You widget responsiveness, instant quick-add reliability, Android 16 AppFunctions, and complete 8-locale parity.",
+          "Universal Shortcuts & iOS Readiness: Added Ctrl/Cmd + K (Search) and Ctrl/Cmd + E (New Expense) shortcuts alongside iOS WidgetKit, AppIntents, and Shortcuts readiness."
+        ]
+      },
+      {
+        "title": "Improvements",
+        "items": [
+          "Polished M3 Expressive UI & Accessibility: Enhanced SnackBar contrast, toolbar IconTheme inheritance, RTL wavy slider painting, progress Semantics, and 48dp touch targets.",
+          "Settings & Onboarding Polish: Expanded Settings Search, fixed module-lock controls, and added QR pairing progress & 5-provider sync refresh in onboarding."
+        ]
+      },
+      {
+        "title": "Fixes",
+        "items": [
+          "Reliability, Finance & Note Editor Fixes: Fixed notification currency symbols, clamped Unicode search highlights, guarded cross-platform SMS/share APIs, and hardened atomic ledger & split-bill updates."
+        ]
+      }
+    ]
+  },
+  {
     "version": "v3.8.4",
     "date": "November 28, 2026",
     "isLatest": false,

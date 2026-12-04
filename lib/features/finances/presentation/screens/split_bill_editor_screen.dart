@@ -1,9 +1,12 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../../../core/services/app_haptics.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../core/theme/app_layout.dart';
+import '../../../../core/ui/app_bottom_sheet.dart';
+import '../../../../core/ui/app_card.dart';
 import '../widgets/split_bill_editor_sections.dart';
 import '../widgets/split_bill_tax_tip_sheet.dart';
 import '../../../../core/ui/app_dialog.dart';
@@ -16,6 +19,7 @@ import '../../data/models/split_bill_model.dart';
 import '../../data/repositories/split_bill_repository.dart';
 import '../../providers/financial_manager_provider.dart';
 import '../../providers/split_bill_provider.dart';
+import '../../services/receipt_scanner_service.dart';
 import '../widgets/receipt_scanner_sheet.dart';
 import '../../../../data/transaction_model.dart';
 import '../../../../utils/app_globals.dart';
@@ -49,6 +53,7 @@ class _SplitBillEditorScreenState extends State<SplitBillEditorScreen> {
   final _newParticipantFocusNode = FocusNode();
   final _payerFriendController = TextEditingController();
   final _notesController = TextEditingController();
+  final _groupTagController = TextEditingController();
   final _userExactAmountController = TextEditingController();
 
   DateTime _selectedDate = DateTime.now();
@@ -57,6 +62,7 @@ class _SplitBillEditorScreenState extends State<SplitBillEditorScreen> {
   SplitMode _splitMode = SplitMode.equal;
   String _selectedCategory = CategoryConstants.food;
   String? _receiptImagePath;
+  List<ReceiptLineItem> _receiptLineItems = const [];
   bool _isSaving = false;
   bool _isLoadingBill = false;
   SplitBillModel? _loadedBill;
@@ -103,7 +109,7 @@ class _SplitBillEditorScreenState extends State<SplitBillEditorScreen> {
     _selectedDate = b.date;
     _isPayerUser = b.isPayerUser;
     _splitMode = b.splitMode;
-    _selectedCategory = b.groupTag ?? CategoryConstants.food;
+    _groupTagController.text = b.groupTag ?? '';
     _notesController.text = b.notes ?? '';
     _receiptImagePath = b.receiptImagePath;
 
@@ -175,6 +181,7 @@ class _SplitBillEditorScreenState extends State<SplitBillEditorScreen> {
     _newParticipantFocusNode.dispose();
     _payerFriendController.dispose();
     _notesController.dispose();
+    _groupTagController.dispose();
     _userExactAmountController.dispose();
     for (final c in _exactAmountControllers.values) {
       c.dispose();
@@ -285,8 +292,120 @@ class _SplitBillEditorScreenState extends State<SplitBillEditorScreen> {
         if (result['imagePath'] != null) {
           _receiptImagePath = result['imagePath'] as String;
         }
+        final rawItems = result['lineItems'];
+        if (rawItems is List) {
+          _receiptLineItems = rawItems
+              .whereType<Map>()
+              .map((m) => ReceiptLineItem.fromJson(Map<String, dynamic>.from(m)))
+              .toList();
+        }
       });
     }
+  }
+
+  Future<void> _showItemizedLineAllocator() async {
+    if (_receiptLineItems.isEmpty) return;
+    final partyNames = <String>[
+      if (_includeUserShare) 'You',
+      ..._participantsData.map((p) => p['name'] as String),
+    ];
+    if (partyNames.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Add at least one participant first.')),
+      );
+      return;
+    }
+    final assigned = List<Set<String>>.generate(
+      _receiptLineItems.length,
+      (_) => {partyNames.first},
+    );
+    await AppBottomSheet.show<void>(
+      context: context,
+      title: 'Assign Receipt Line Items',
+      isScrollControlled: true,
+      child: StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          return ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.65),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: _receiptLineItems.length,
+                    separatorBuilder: (_, __) => const Divider(height: 12),
+                    itemBuilder: (_, idx) {
+                      final item = _receiptLineItems[idx];
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w600))),
+                              Text(item.amount.toStringAsFixed(2), style: const TextStyle(fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            children: partyNames.map((name) {
+                              final selected = assigned[idx].contains(name);
+                              return FilterChip(
+                                label: Text(name),
+                                selected: selected,
+                                onSelected: (val) {
+                                  setSheetState(() {
+                                    if (val) {
+                                      assigned[idx].add(name);
+                                    } else if (assigned[idx].length > 1) {
+                                      assigned[idx].remove(name);
+                                    }
+                                  });
+                                },
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: () {
+                    final totals = <String, double>{for (final n in partyNames) n: 0.0};
+                    for (int i = 0; i < _receiptLineItems.length; i++) {
+                      final owners = assigned[i];
+                      if (owners.isEmpty) continue;
+                      final each = _receiptLineItems[i].amount / owners.length;
+                      for (final o in owners) {
+                        totals[o] = (totals[o] ?? 0.0) + each;
+                      }
+                    }
+                    setState(() {
+                      _splitMode = SplitMode.exact;
+                      if (_includeUserShare) {
+                        _userExactAmountController.text =
+                            (totals['You'] ?? 0.0).toStringAsFixed(2).replaceAll('.00', '');
+                      }
+                      for (final p in _participantsData) {
+                        final name = p['name'] as String;
+                        _exactAmountControllers[name]?.text =
+                            (totals[name] ?? 0.0).toStringAsFixed(2).replaceAll('.00', '');
+                      }
+                    });
+                    Navigator.pop(ctx);
+                  },
+                  child: const Text('Apply Itemized Shares'),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
 
   Future<void> _openCalculator([TextEditingController? targetController]) async {
@@ -545,6 +664,81 @@ class _SplitBillEditorScreenState extends State<SplitBillEditorScreen> {
                     onSelectDate: _selectDate,
                     onCategorySelected: (cat) =>
                         setState(() => _selectedCategory = cat),
+                  ),
+
+                  const SizedBox(height: AppLayout.spaceM),
+
+                  // Group Tag, Notes & Receipt Card
+                  AppCard(
+                    padding: const EdgeInsets.all(AppLayout.spaceM),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextField(
+                          controller: _groupTagController,
+                          textCapitalization: TextCapitalization.words,
+                          decoration: const InputDecoration(
+                            labelText: 'Trip / Group Tag (optional)',
+                            hintText: 'e.g., Goa Trip, Apartment, Office Lunch',
+                            prefixIcon: Icon(Icons.folder_shared_outlined),
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                        const SizedBox(height: AppLayout.spaceM),
+                        TextField(
+                          controller: _notesController,
+                          maxLines: 2,
+                          minLines: 1,
+                          textCapitalization: TextCapitalization.sentences,
+                          decoration: const InputDecoration(
+                            labelText: 'Bill Notes (optional)',
+                            hintText: 'Split context, tax %, or extra details...',
+                            prefixIcon: Icon(Icons.notes_rounded),
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                        if (_receiptImagePath != null) ...[
+                          const SizedBox(height: AppLayout.spaceM),
+                          Row(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(AppLayout.radiusS),
+                                child: Image.file(
+                                  File(_receiptImagePath!),
+                                  width: 48,
+                                  height: 48,
+                                  cacheWidth: 300,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => const Icon(Icons.receipt_long_outlined),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  _receiptLineItems.isEmpty
+                                      ? 'Receipt attached'
+                                      : 'Receipt attached · ${_receiptLineItems.length} items detected',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
+                              if (_receiptLineItems.isNotEmpty)
+                                TextButton(
+                                  onPressed: _showItemizedLineAllocator,
+                                  child: const Text('Assign Items'),
+                                ),
+                              IconButton(
+                                icon: const Icon(Icons.close_rounded, size: 18),
+                                tooltip: 'Remove receipt',
+                                onPressed: () => setState(() {
+                                  _receiptImagePath = null;
+                                  _receiptLineItems = const [];
+                                }),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
 
                   const SizedBox(height: AppLayout.spaceM),
@@ -893,7 +1087,7 @@ class _SplitBillEditorScreenState extends State<SplitBillEditorScreen> {
         payerName: payer,
         isPayerUser: _isPayerUser,
         splitMode: _splitMode,
-        groupTag: _selectedCategory,
+        groupTag: _groupTagController.text.trim().isNotEmpty ? _groupTagController.text.trim() : null,
         date: _selectedDate,
         notes: _notesController.text.trim().isNotEmpty ? _notesController.text.trim() : null,
         receiptImagePath: _receiptImagePath,

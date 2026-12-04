@@ -8,6 +8,8 @@ import 'package:note_taking_app/core/ui/app_card.dart';
 import 'package:note_taking_app/core/ui/app_chip.dart';
 import 'package:note_taking_app/core/ui/app_dialog.dart';
 import 'package:note_taking_app/core/ui/expressive_sliver_app_bar.dart';
+import 'package:note_taking_app/core/ui/module_lock_gate.dart';
+import 'package:note_taking_app/features/settings/providers/settings_provider.dart';
 import 'package:note_taking_app/widgets/bouncing_widget.dart';
 import 'package:note_taking_app/features/notes/providers/note_provider.dart';
 import 'package:note_taking_app/features/finances/providers/financial_manager_provider.dart';
@@ -15,11 +17,11 @@ import 'package:note_taking_app/features/finances/providers/savings_goal_provide
 import 'package:note_taking_app/features/finances/providers/split_bill_provider.dart';
 import 'package:note_taking_app/features/health/providers/period_tracker_provider.dart';
 import 'package:note_taking_app/l10n/app_localizations.dart';
-import 'package:note_taking_app/services/backup_service.dart';
 import 'package:note_taking_app/services/p2p_sync_service.dart';
 import 'package:note_taking_app/features/sync/providers/p2p_sync_provider.dart';
 import '../widgets/p2p_sync_modals.dart';
 import '../widgets/sync_activity_sheet.dart';
+import '../widgets/web_companion_card.dart';
 
 class P2pSyncScreen extends StatefulWidget {
   const P2pSyncScreen({super.key});
@@ -32,6 +34,28 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
   final TextEditingController _pairCodeController = TextEditingController();
   final TextEditingController _deviceNameController = TextEditingController();
   final TextEditingController _targetIpController = TextEditingController();
+
+  Future<bool> _ensureSensitiveModulesUnlocked() async {
+    final settings = context.read<SettingsProvider>();
+    if (!await ModuleLockGate.ensureUnlocked(
+      context,
+      settings,
+      moduleKey: 'finances',
+      moduleTitle: 'Finances',
+    )) {
+      return false;
+    }
+    if (!mounted) return false;
+    if (!await ModuleLockGate.ensureUnlocked(
+      context,
+      settings,
+      moduleKey: 'health',
+      moduleTitle: 'Health',
+    )) {
+      return false;
+    }
+    return mounted;
+  }
 
   void _refreshAllDomainProviders(
     NoteProvider noteProvider,
@@ -585,6 +609,10 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
 
                     const SizedBox(height: AppLayout.spaceL),
 
+                    WebCompanionCard(syncProvider: syncProvider),
+
+                    const SizedBox(height: AppLayout.spaceL),
+
                     // Discovered Nearby Devices (via UDP Radio Beacon)
                     Builder(
                       builder: (context) {
@@ -834,6 +862,26 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                         currentName: device.deviceName,
                                         onSave: (name) => syncProvider.renamePairedDevice(device.deviceId, name),
                                       );
+                                    } else if (value == 'scopes') {
+                                      await P2pSyncModals.showPeerSyncScopesSheet(
+                                        context: context,
+                                        syncProvider: syncProvider,
+                                        device: device,
+                                      );
+                                    } else if (value == 'prune') {
+                                      final removed = await syncProvider.pruneStaleEndpoints(device.deviceId);
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              removed > 0
+                                                  ? 'Removed $removed stale endpoint${removed == 1 ? '' : 's'}'
+                                                  : 'No stale endpoints found',
+                                            ),
+                                            behavior: SnackBarBehavior.floating,
+                                          ),
+                                        );
+                                      }
                                     } else if (value == 'unpair') {
                                       final confirmed = await AppDialog.showConfirm(
                                         context: context,
@@ -859,6 +907,27 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                       ),
                                     ),
                                     PopupMenuItem(
+                                      value: 'scopes',
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.tune_rounded, size: 18, color: colorScheme.primary),
+                                          const SizedBox(width: AppLayout.spaceS),
+                                          const Text('Sync Scopes'),
+                                        ],
+                                      ),
+                                    ),
+                                    if (device.endpoints.length > 1)
+                                      PopupMenuItem(
+                                        value: 'prune',
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.cleaning_services_outlined, size: 18, color: colorScheme.onSurface),
+                                            const SizedBox(width: AppLayout.spaceS),
+                                            const Text('Prune Stale IPs'),
+                                          ],
+                                        ),
+                                      ),
+                                    PopupMenuItem(
                                       value: 'unpair',
                                       child: Row(
                                         children: [
@@ -878,66 +947,8 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
 
                     const SizedBox(height: AppLayout.spaceL),
 
-                    // Offline Backup File Fallback Card
-                    AppCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(Icons.folder_zip_rounded, color: colorScheme.secondary, size: 20),
-                              const SizedBox(width: AppLayout.spaceS),
-                              Text(
-                                'Offline Backup File Fallback',
-                                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Share offline backup files via Bluetooth, Nearby Share, or Google Drive as a manual fallback.',
-                            style: theme.textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
-                          ),
-                          const SizedBox(height: AppLayout.spaceM),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: SizedBox(
-                                  height: 48,
-                                  child: OutlinedButton.icon(
-                                    onPressed: () {
-                                      BackupService.exportBackup(context);
-                                    },
-                                    icon: const Icon(Icons.share_rounded, size: 18),
-                                    label: const Text(
-                                      'Export & Share',
-                                      maxLines: 1,
-                                      softWrap: false,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: AppLayout.spaceS),
-                              Expanded(
-                                child: SizedBox(
-                                  height: 48,
-                                  child: FilledButton.tonalIcon(
-                                    onPressed: () {
-                                      BackupService.importBackup(context);
-                                    },
-                                    icon: const Icon(Icons.file_open_rounded, size: 18),
-                                    label: const Text(
-                                      'Import File',
-                                      maxLines: 1,
-                                      softWrap: false,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                    OfflineBackupFallbackCard(
+                      onEnsureUnlocked: _ensureSensitiveModulesUnlocked,
                     ),
 
                     const SizedBox(height: AppLayout.spaceL),

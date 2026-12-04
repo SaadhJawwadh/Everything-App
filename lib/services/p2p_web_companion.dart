@@ -6,10 +6,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/note_model.dart';
 import '../features/notes/data/note_repository.dart';
+import '../utils/rich_text_utils.dart';
 import 'backup_service.dart';
 
 typedef CompanionNotesLoader = Future<List<Note>> Function();
 typedef CompanionBackupLoader = Future<String> Function();
+typedef CompanionNoteWriter = Future<Note?> Function({
+  String? id,
+  required String title,
+  required String body,
+  List<String> tags,
+  String category,
+});
 
 class _CompanionSession {
   final String token;
@@ -32,14 +40,84 @@ class P2pWebCompanion {
 
   final CompanionNotesLoader _notesLoader;
   final CompanionBackupLoader _backupLoader;
+  final CompanionNoteWriter _noteWriter;
   final Random _random = Random.secure();
   final Map<String, _CompanionSession> _sessions = <String, _CompanionSession>{};
+  bool _isEnabled = true;
+
+  bool get isEnabled => _isEnabled;
+
+  void setEnabled(bool enabled) {
+    _isEnabled = enabled;
+    if (!enabled) {
+      _sessions.clear();
+    }
+  }
+
+  int get activeSessionCount {
+    _pruneExpiredSessions();
+    return _sessions.length;
+  }
+
+  void revokeAllSessions() => clearSessions();
 
   P2pWebCompanion({
     CompanionNotesLoader? notesLoader,
     CompanionBackupLoader? backupLoader,
+    CompanionNoteWriter? noteWriter,
   })  : _notesLoader = notesLoader ?? _defaultNotesLoader,
-        _backupLoader = backupLoader ?? _defaultSafeBackupLoader;
+        _backupLoader = backupLoader ?? _defaultSafeBackupLoader,
+        _noteWriter = noteWriter ?? _defaultNoteWriter;
+
+  static Future<Note?> _defaultNoteWriter({
+    String? id,
+    required String title,
+    required String body,
+    List<String> tags = const [],
+    String category = 'Notes',
+  }) async {
+    final normalizedBody = body.endsWith('\n') ? body : '$body\n';
+    final deltaJson = json.encode([
+      {'insert': normalizedBody},
+    ]);
+    final preview = RichTextUtils.contentToPlainText(deltaJson, maxLines: 6);
+    final search = RichTextUtils.contentToSearchText(deltaJson);
+    final now = DateTime.now();
+
+    if (id != null && id.isNotEmpty) {
+      final existing = await NoteRepository.instance.readNote(id);
+      if (existing != null) {
+        if (existing.isLocked || existing.deletedAt != null) {
+          return null;
+        }
+        final updated = existing.copyWith(
+          title: title.isEmpty ? existing.title : title,
+          content: deltaJson,
+          previewText: preview,
+          searchText: search,
+          dateModified: now,
+          tags: tags.isEmpty ? existing.tags : tags,
+          category: category.isEmpty ? existing.category : category,
+        );
+        await NoteRepository.instance.updateNote(updated);
+        return updated;
+      }
+    }
+
+    final created = Note(
+      id: id != null && id.isNotEmpty ? id : 'comp_${now.millisecondsSinceEpoch}',
+      title: title.isEmpty ? 'Quick Note' : title,
+      content: deltaJson,
+      dateCreated: now,
+      dateModified: now,
+      tags: tags,
+      category: category.isEmpty ? 'Notes' : category,
+      previewText: preview,
+      searchText: search,
+    );
+    await NoteRepository.instance.createNote(created);
+    return created;
+  }
 
   static Future<String> _defaultSafeBackupLoader() async {
     final raw = await generateBackupJson();
@@ -73,8 +151,12 @@ class P2pWebCompanion {
     if (hideFinancesOverride == null) {
       try {
         final prefs = await SharedPreferences.getInstance();
-        hideFinances = (prefs.getBool('app_lock_enabled') ?? false) ||
-            (prefs.getBool('lock_finances') ?? false);
+        hideFinances = (prefs.getBool('appLockEnabled') ??
+                prefs.getBool('app_lock_enabled') ??
+                false) ||
+            (prefs.getBool('lockFinances') ??
+                prefs.getBool('lock_finances') ??
+                false);
       } catch (_) {
         hideFinances = true;
       }
@@ -111,6 +193,7 @@ class P2pWebCompanion {
     return path == '/' ||
         path == '/api/companion/unlock' ||
         path == '/api/companion/notes' ||
+        path == '/api/companion/note' ||
         path == '/api/companion/backup';
   }
 
@@ -129,6 +212,13 @@ class P2pWebCompanion {
     // Closed by P2pSyncService._handlePrimaryHttpRequest's finally block.
     // ignore: close_sinks
     final response = request.response;
+
+    if (!_isEnabled) {
+      await request.drain<void>().catchError((_) {});
+      response.statusCode = HttpStatus.forbidden;
+      response.write(json.encode({'error': 'Web Companion is disabled on the host device.'}));
+      return true;
+    }
 
     if (path == '/' && method == 'GET') {
       await request.drain<void>().catchError((_) {});
@@ -203,6 +293,72 @@ class P2pWebCompanion {
         'notes': visibleNotes,
       }));
       return true;
+    }
+
+    if (path == '/api/companion/note' && method == 'POST') {
+      final contentType = request.headers.contentType;
+      if (contentType == null || contentType.mimeType.toLowerCase() != 'application/json') {
+        await request.drain<void>().catchError((_) {});
+        response.statusCode = HttpStatus.unsupportedMediaType;
+        response.write(json.encode({'error': 'Content-Type application/json is required.'}));
+        return true;
+      }
+      if (!_isAuthorized(request)) {
+        await request.drain<void>().catchError((_) {});
+        response.statusCode = HttpStatus.unauthorized;
+        response.write(json.encode({'error': 'Valid pair-code session token required.'}));
+        return true;
+      }
+      final body = await readBoundedBody();
+      if (body == null) {
+        response.statusCode = HttpStatus.requestEntityTooLarge;
+        response.write(json.encode({'error': 'Payload exceeds limit.'}));
+        return true;
+      }
+      try {
+        final decoded = json.decode(body);
+        if (decoded is! Map) {
+          response.statusCode = HttpStatus.badRequest;
+          response.write(json.encode({'error': 'Invalid note payload.'}));
+          return true;
+        }
+        final id = decoded['id']?.toString().trim();
+        final title = (decoded['title']?.toString() ?? '').trim();
+        final noteBody = decoded['body']?.toString() ?? decoded['plainText']?.toString() ?? '';
+        final rawTags = decoded['tags'];
+        final tags = rawTags is List
+            ? rawTags.map((t) => t.toString().trim()).where((t) => t.isNotEmpty).toList()
+            : <String>[];
+        final category = (decoded['category']?.toString() ?? 'Notes').trim();
+        if (title.isEmpty && noteBody.trim().isEmpty) {
+          response.statusCode = HttpStatus.badRequest;
+          response.write(json.encode({'error': 'Note title or body is required.'}));
+          return true;
+        }
+        final saved = await _noteWriter(
+          id: (id == null || id.isEmpty) ? null : id,
+          title: title,
+          body: noteBody,
+          tags: tags,
+          category: category,
+        );
+        if (saved == null) {
+          response.statusCode = HttpStatus.forbidden;
+          response.write(json.encode({'error': 'Locked or trashed notes cannot be modified.'}));
+          return true;
+        }
+        response.statusCode = HttpStatus.ok;
+        response.headers.contentType = ContentType.json;
+        response.headers.set('Cache-Control', 'no-store');
+        response.write(json.encode({
+          'note': _serializeNote(saved),
+        }));
+        return true;
+      } catch (_) {
+        response.statusCode = HttpStatus.badRequest;
+        response.write(json.encode({'error': 'Malformed JSON payload.'}));
+        return true;
+      }
     }
 
     if (path == '/api/companion/backup' && method == 'GET') {
@@ -310,6 +466,7 @@ class P2pWebCompanion {
       'title': note.title,
       'previewText': note.previewText ?? '',
       'plainText': _extractPlainText(note.content),
+      'contentHtml': deltaToSafeHtml(note.content),
       'tags': note.tags,
       'category': note.category,
       'isPinned': note.isPinned,
@@ -317,6 +474,86 @@ class P2pWebCompanion {
       'dateCreated': note.dateCreated.toIso8601String(),
       'dateModified': note.dateModified.toIso8601String(),
     };
+  }
+
+  /// Safely converts Quill Delta JSON (or plain text) into sanitized HTML fragments.
+  static String deltaToSafeHtml(String rawContent) {
+    const esc = HtmlEscape(HtmlEscapeMode.element);
+    final trimmed = rawContent.trim();
+    if (trimmed.isEmpty) return '<p></p>';
+
+    List<dynamic>? ops;
+    if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+      try {
+        final decoded = json.decode(trimmed);
+        ops = decoded is List
+            ? decoded
+            : (decoded is Map && decoded['ops'] is List ? decoded['ops'] as List<dynamic> : null);
+      } catch (_) {}
+    }
+
+    if (ops == null) {
+      return trimmed
+          .split('\n')
+          .map((line) => '<p>${esc.convert(line)}</p>')
+          .join();
+    }
+
+    final linesHtml = <String>[];
+    final currentLine = StringBuffer();
+
+    String wrapInline(String text, Map<String, dynamic> attrs) {
+      var out = esc.convert(text);
+      if (attrs['code'] == true) out = '<code>$out</code>';
+      if (attrs['bold'] == true) out = '<strong>$out</strong>';
+      if (attrs['italic'] == true) out = '<em>$out</em>';
+      if (attrs['underline'] == true) out = '<u>$out</u>';
+      if (attrs['strike'] == true) out = '<s>$out</s>';
+      return out;
+    }
+
+    void flushLine([Map<String, dynamic>? blockAttrs]) {
+      final content = currentLine.toString();
+      currentLine.clear();
+      final header = blockAttrs?['header'];
+      final list = blockAttrs?['list']?.toString();
+      if (header is int && header >= 1 && header <= 3) {
+        linesHtml.add('<h$header>$content</h$header>');
+      } else if (list == 'checked') {
+        linesHtml.add('<div class="chk">[x] $content</div>');
+      } else if (list == 'unchecked') {
+        linesHtml.add('<div class="chk">[ ] $content</div>');
+      } else if (list == 'bullet') {
+        linesHtml.add('<li>$content</li>');
+      } else if (list == 'ordered') {
+        linesHtml.add('<li data-ord="1">$content</li>');
+      } else {
+        linesHtml.add('<p>$content</p>');
+      }
+    }
+
+    for (final op in ops) {
+      if (op is! Map) continue;
+      final insert = op['insert'];
+      if (insert is! String) continue;
+      final attrs = op['attributes'] is Map
+          ? Map<String, dynamic>.from(op['attributes'] as Map)
+          : const <String, dynamic>{};
+
+      final parts = insert.split('\n');
+      for (int i = 0; i < parts.length; i++) {
+        if (parts[i].isNotEmpty) {
+          currentLine.write(wrapInline(parts[i], attrs));
+        }
+        if (i < parts.length - 1) {
+          flushLine(i == parts.length - 1 ? null : attrs);
+        }
+      }
+    }
+    if (currentLine.isNotEmpty) {
+      flushLine();
+    }
+    return linesHtml.isEmpty ? '<p></p>' : linesHtml.join();
   }
 
   /// Extracts readable plain text from Quill Delta JSON or raw string content.
@@ -616,14 +853,24 @@ class P2pWebCompanion {
     <section id="workspace-view" class="hidden">
       <div class="workspace-bar">
         <input class="search-input" id="search-input" type="search" placeholder="Filter unlocked notes">
+        <button class="action-btn" id="new-note-btn" type="button">+ New Note</button>
         <button class="action-btn" id="download-backup-btn" type="button">Download backup JSON</button>
       </div>
       <div class="workspace-grid">
         <div class="note-list" id="note-list" role="listbox" aria-label="Unlocked notes"></div>
         <article class="reader-pane" id="reader-pane">
           <h2 class="reader-title" id="reader-title">Select a note</h2>
-          <p class="reader-meta" id="reader-meta">Read-only local Wi-Fi session. Locked notes remain hidden on device.</p>
-          <p class="reader-body" id="reader-body"></p>
+          <p class="reader-meta" id="reader-meta">Local Wi-Fi session. Locked notes remain hidden on device.</p>
+          <div class="reader-body" id="reader-body"></div>
+          <form id="compose-form" class="hidden" style="margin-top:16px; display:none; gap:8px; flex-direction:column;">
+            <input class="search-input" id="compose-title" type="text" placeholder="Note title" style="max-width:none;">
+            <textarea class="search-input" id="compose-body" rows="7" placeholder="Write note content..." style="max-width:none; font-family:inherit;"></textarea>
+            <div style="display:flex; gap:8px;">
+              <button class="primary-btn" type="submit" style="margin-top:0;">Save to Phone</button>
+              <button class="action-btn" id="cancel-compose-btn" type="button">Cancel</button>
+            </div>
+          </form>
+          <button class="action-btn hidden" id="edit-note-btn" type="button" style="margin-top:16px;">Edit in Browser</button>
         </article>
       </div>
     </section>
@@ -646,6 +893,13 @@ class P2pWebCompanion {
       var readerMeta = document.getElementById('reader-meta');
       var readerBody = document.getElementById('reader-body');
       var backupBtn = document.getElementById('download-backup-btn');
+      var newNoteBtn = document.getElementById('new-note-btn');
+      var editNoteBtn = document.getElementById('edit-note-btn');
+      var composeForm = document.getElementById('compose-form');
+      var composeTitle = document.getElementById('compose-title');
+      var composeBody = document.getElementById('compose-body');
+      var cancelComposeBtn = document.getElementById('cancel-compose-btn');
+      var editingNoteId = '';
 
       unlockForm.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -732,12 +986,69 @@ class P2pWebCompanion {
         activeNoteId = id;
         var note = allNotes.find(function (n) { return n.id === id; });
         if (!note) return;
+        composeForm.style.display = 'none';
+        editNoteBtn.classList.remove('hidden');
         readerTitle.textContent = note.title || 'Untitled';
         var tagsText = (note.tags && note.tags.length) ? ' · Tags: ' + note.tags.join(', ') : '';
         readerMeta.textContent = 'Modified ' + (note.dateModified || '').slice(0, 16).replace('T', ' ') + tagsText;
-        readerBody.textContent = note.plainText || note.previewText || '';
+        readerBody.innerHTML = note.contentHtml || '';
+        if (!readerBody.textContent.trim()) {
+          readerBody.textContent = note.plainText || note.previewText || '';
+        }
         renderList();
       }
+
+      newNoteBtn.addEventListener('click', function () {
+        editingNoteId = '';
+        composeTitle.value = '';
+        composeBody.value = '';
+        composeForm.style.display = 'flex';
+        editNoteBtn.classList.add('hidden');
+      });
+
+      editNoteBtn.addEventListener('click', function () {
+        var note = allNotes.find(function (n) { return n.id === activeNoteId; });
+        if (!note) return;
+        editingNoteId = note.id;
+        composeTitle.value = note.title || '';
+        composeBody.value = note.plainText || '';
+        composeForm.style.display = 'flex';
+      });
+
+      cancelComposeBtn.addEventListener('click', function () {
+        composeForm.style.display = 'none';
+        if (activeNoteId) editNoteBtn.classList.remove('hidden');
+      });
+
+      composeForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!sessionToken) return;
+        fetch('/api/companion/note', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + sessionToken
+          },
+          body: JSON.stringify({
+            id: editingNoteId,
+            title: composeTitle.value,
+            body: composeBody.value
+          })
+        })
+          .then(function (res) {
+            if (!res.ok) throw new Error('Save failed');
+            return res.json();
+          })
+          .then(function (data) {
+            composeForm.style.display = 'none';
+            return loadNotes().then(function () {
+              if (data.note && data.note.id) selectNote(data.note.id);
+            });
+          })
+          .catch(function (err) {
+            readerMeta.textContent = err.message || 'Unable to save note.';
+          });
+      });
 
       searchInput.addEventListener('input', renderList);
 

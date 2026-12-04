@@ -11,6 +11,7 @@ import '../../../../core/utils/app_formatters.dart';
 import 'burn_rate_forecast_card.dart';
 import 'category_budgets_card.dart';
 import 'savings_goals_card.dart';
+import '../../services/finance_anomaly_detector_service.dart';
 import '../../services/spending_forecast_service.dart';
 
 /// Modular Budgets & Intelligence Tab widget displaying:
@@ -25,6 +26,7 @@ class FinancialAnalyticsTab extends StatefulWidget {
   final SettingsProvider settings;
   final VoidCallback onRefresh;
   final int initialDeckIndex; // 0: Breakdown, 1: Budgets
+  final ValueChanged<String>? onCategoryDrillDown;
 
   const FinancialAnalyticsTab({
     super.key,
@@ -35,6 +37,7 @@ class FinancialAnalyticsTab extends StatefulWidget {
     required this.settings,
     required this.onRefresh,
     this.initialDeckIndex = 0,
+    this.onCategoryDrillDown,
   });
 
   @override
@@ -341,18 +344,20 @@ class _FinancialAnalyticsTabState extends State<FinancialAnalyticsTab> {
       );
     }
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return InkWell(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: AppLayout.animDefault,
-        curve: AppLayout.curveExpressiveSpatial,
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: isSelected ? colorScheme.secondaryContainer : Colors.transparent,
-          borderRadius: effectiveRadius,
-        ),
+      borderRadius: effectiveRadius,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: AnimatedContainer(
+          duration: AppLayout.animDefault,
+          curve: AppLayout.curveExpressiveSpatial,
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isSelected ? colorScheme.secondaryContainer : Colors.transparent,
+            borderRadius: effectiveRadius,
+          ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
@@ -387,6 +392,7 @@ class _FinancialAnalyticsTabState extends State<FinancialAnalyticsTab> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );
@@ -726,6 +732,17 @@ class _FinancialAnalyticsTabState extends State<FinancialAnalyticsTab> {
                           ),
                         ],
                       ),
+                      if (widget.onCategoryDrillDown != null) ...[
+                        const SizedBox(width: 4),
+                        IconButton(
+                          tooltip: 'Filter ledger by $cat',
+                          icon: Icon(Icons.chevron_right_rounded, color: colorScheme.onSurfaceVariant),
+                          onPressed: () {
+                            AppHaptics.selectionClick();
+                            widget.onCategoryDrillDown!(cat);
+                          },
+                        ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -741,6 +758,67 @@ class _FinancialAnalyticsTabState extends State<FinancialAnalyticsTab> {
             ),
           );
         }),
+        Builder(
+          builder: (context) {
+            final insights = FinanceAnomalyDetectorService.analyze(
+              transactions: widget.transactions,
+              currency: widget.currency,
+            );
+            if (insights.isEmpty) return const SizedBox.shrink();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 16),
+                Text(
+                  'Smart Insights',
+                  style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                ...insights.map((ins) {
+                  final IconData insIcon = switch (ins.kind) {
+                    FinanceInsightKind.duplicateCharge => Icons.content_copy_rounded,
+                    FinanceInsightKind.categorySpike => Icons.trending_up_rounded,
+                    FinanceInsightKind.undetectedSubscription => Icons.autorenew_rounded,
+                  };
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                        border: Border.all(
+                          color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(insIcon, size: 18, color: colorScheme.primary),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  ins.title,
+                                  style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                                Text(
+                                  ins.subtitle,
+                                  style: textTheme.labelSmall?.copyWith(color: colorScheme.onSurfaceVariant),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            );
+          },
+        ),
       ],
     );
       },

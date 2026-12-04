@@ -9,7 +9,9 @@ import 'package:uuid/uuid.dart';
 import '../../../data/database_helper.dart';
 import '../../../data/database_constants.dart';
 import '../../../data/note_model.dart';
+import '../../../features/sync/providers/p2p_sync_provider.dart';
 import '../../../utils/rich_text_utils.dart';
+import '../../../utils/widget_helper.dart';
 import '../../../screens/app_lock_screen.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_sqlcipher/sqflite.dart';
@@ -33,7 +35,7 @@ class NoteMigrationResult {
 
 class NoteMigrationService {
   static const Map<String, int> _keepColorMap = {
-    'DEFAULT': 0xFF252529,
+    'DEFAULT': 0,
     'RED': 0xFF5C2B29,
     'ORANGE': 0xFF614A19,
     'YELLOW': 0xFF635D19,
@@ -185,6 +187,9 @@ class NoteMigrationService {
     }
   }
 
+  @visibleForTesting
+  static Future<Note?> parseMarkdownFileForTest(File file) => _parseMarkdownFile(file);
+
   static Future<Note?> _parseMarkdownFile(File file) async {
     try {
       final content = await file.readAsString();
@@ -302,17 +307,23 @@ class NoteMigrationService {
 
       final isPinned = data['isPinned'] == true;
       final isArchived = data['isArchived'] == true;
+      final isTrashed = data['isTrashed'] == true;
 
       // Color mapping
-      int noteColor = 0xFF252529;
+      int noteColor = 0;
       if (data['color'] != null) {
         final colorKey = data['color'].toString().toUpperCase();
-        noteColor = _keepColorMap[colorKey] ?? 0xFF252529;
+        noteColor = _keepColorMap[colorKey] ?? 0;
       }
 
-      // Extract image attachment if present in ZIP archive or local extracted folder
+      // Extract all image attachments into <appDocs>/note_images/
       String? savedImagePath;
+      final List<String> savedAttachmentPaths = [];
       if (data['attachments'] is List && targetDir != null) {
+        final imagesDir = Directory('${targetDir.path}/note_images');
+        if (!await imagesDir.exists()) {
+          await imagesDir.create(recursive: true);
+        }
         for (final att in (data['attachments'] as List)) {
           if (att is Map && att['filePath'] != null) {
             final rawPath = att['filePath'].toString();
@@ -323,11 +334,12 @@ class NoteMigrationService {
             if (imageFiles != null) {
               final matchedFile = imageFiles[attName.toLowerCase()];
               if (matchedFile != null) {
-                final outPath = '${targetDir.path}/keep_att_${const Uuid().v4()}$ext';
+                final outPath = '${imagesDir.path}/keep_att_${const Uuid().v4()}$ext';
                 final outFile = File(outPath);
                 await outFile.writeAsBytes(matchedFile.content as List<int>);
-                savedImagePath = outPath;
-                break;
+                savedImagePath ??= outPath;
+                savedAttachmentPaths.add(outPath);
+                continue;
               }
             }
 
@@ -335,10 +347,10 @@ class NoteMigrationService {
             if (sourceDir != null) {
               final localFile = File('${sourceDir.path}/$attName');
               if (await localFile.exists()) {
-                final outPath = '${targetDir.path}/keep_att_${const Uuid().v4()}$ext';
+                final outPath = '${imagesDir.path}/keep_att_${const Uuid().v4()}$ext';
                 await localFile.copy(outPath);
-                savedImagePath = outPath;
-                break;
+                savedImagePath ??= outPath;
+                savedAttachmentPaths.add(outPath);
               }
             }
           }
@@ -422,6 +434,11 @@ class NoteMigrationService {
         }
       }
 
+      for (final imgPath in savedAttachmentPaths) {
+        delta.insert({'image': imgPath});
+        delta.insert('\n');
+      }
+
       final contentJson = RichTextUtils.deltaToJson(delta);
 
       return Note(
@@ -433,6 +450,7 @@ class NoteMigrationService {
         color: noteColor,
         isPinned: isPinned,
         isArchived: isArchived,
+        deletedAt: isTrashed ? DateTime.now() : null,
         tags: tags,
         imagePath: savedImagePath,
       );
@@ -490,7 +508,7 @@ class NoteMigrationService {
       content: contentJson,
       dateCreated: dateCreated ?? DateTime.now(),
       dateModified: dateModified ?? DateTime.now(),
-      color: 0xFF252529,
+      color: 0,
       tags: tags,
     );
   }
@@ -557,6 +575,13 @@ class NoteMigrationService {
         importedCount++;
       }
     });
+
+    if (importedCount > 0) {
+      try {
+        await WidgetHelper.updateTodoWidgetData();
+        P2pSyncProvider.activeInstance?.triggerEventSync();
+      } catch (_) {}
+    }
 
     return NoteMigrationResult(
       totalImported: importedCount,

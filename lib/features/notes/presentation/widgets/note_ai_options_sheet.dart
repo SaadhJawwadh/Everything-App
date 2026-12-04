@@ -3,6 +3,8 @@ import 'package:flutter_quill/flutter_quill.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/app_card.dart';
+import '../../../../core/ui/app_dialog.dart';
+import '../../../../utils/quill_checklist_helper.dart';
 import '../../../settings/providers/settings_provider.dart';
 import '../../../../services/local_ai_service.dart';
 
@@ -15,6 +17,7 @@ class NoteAiOptionsSheet {
     required QuillController quillController,
     required LocalAiService aiService,
     required SettingsProvider settings,
+    List<String> existingTags = const [],
     required void Function(String newTitle) onTitleSuggested,
     required void Function(List<String> newTags) onTagsSuggested,
     required void Function(String summary) onSummaryGenerated,
@@ -82,9 +85,10 @@ class NoteAiOptionsSheet {
               );
             }
 
-            final engineSummary = settings.isDeviceAiSupported
+            final bool hasGenAi = settings.isGenAiActive;
+            final engineSummary = hasGenAi
                 ? 'Android AI Core · 100% offline'
-                : 'Offline NLP engine · 100% private';
+                : 'On-Device Embeddings · 100% offline';
             final scopeSummary = isSelection
                 ? 'Selected text (${targetText.length} chars)'
                 : 'Entire note (${targetText.length} chars)';
@@ -117,7 +121,7 @@ class NoteAiOptionsSheet {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'On-Device Gemini AI',
+                          hasGenAi ? 'On-Device Gemini AI' : 'Offline Smart Assist',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontFamily: AppTheme.fontGoogleSansFlex,
                             fontFamilyFallback: AppTheme.fontFallbacks,
@@ -199,7 +203,8 @@ class NoteAiOptionsSheet {
                           ),
                           const SizedBox(height: 12),
                         ] else ...[
-                          buildSectionHeader('Writing & Style', Icons.edit_note_rounded),
+                          if (hasGenAi) ...[
+                            buildSectionHeader('Writing & Style', Icons.edit_note_rounded),
                           _buildAiTile(
                             context: sheetContext,
                             icon: Icons.spellcheck_rounded,
@@ -401,6 +406,7 @@ class NoteAiOptionsSheet {
                           ),
 
                           // Section 2: Smart Metadata & Organization
+                          ],
                           if (!isSelection) ...[
                             buildSectionHeader('Smart Metadata & Organization', Icons.auto_awesome_mosaic_rounded),
                             _buildAiTile(
@@ -459,7 +465,7 @@ class NoteAiOptionsSheet {
                                   isLoading = true;
                                   statusText = 'Detecting tags...';
                                 });
-                                final split = await aiService.suggestTags(targetText, const []);
+                                final split = await aiService.suggestTags(targetText, existingTags);
                                 if (!sheetContext.mounted) return;
                                 if (split.isNotEmpty) {
                                   onTagsSuggested(split.take(4).toList());
@@ -477,8 +483,8 @@ class NoteAiOptionsSheet {
                               context: sheetContext,
                               icon: Icons.summarize_outlined,
                               title: 'Generate Summary Card',
-                              subtitle: 'Create a permanent summary header on this note',
-                              groupPosition: AppCardGroupPosition.last,
+                              subtitle: 'Preview an AI summary to copy or append',
+                              groupPosition: AppCardGroupPosition.middle,
                               onTap: () async {
                                 final nav = Navigator.of(sheetContext);
                                 if (targetText.isEmpty) {
@@ -499,6 +505,77 @@ class NoteAiOptionsSheet {
                                     isLoading = false;
                                     statusText = 'Failed to generate summary.';
                                   });
+                                }
+                              },
+                            ),
+                            const SizedBox(height: 2),
+                            _buildAiTile(
+                              context: sheetContext,
+                              icon: Icons.checklist_rtl_rounded,
+                              title: 'Extract Action Items to Checklist',
+                              subtitle: 'Turn tasks and to-dos into interactive checkboxes',
+                              groupPosition: AppCardGroupPosition.last,
+                              onTap: () async {
+                                final nav = Navigator.of(sheetContext);
+                                if (targetText.isEmpty) {
+                                  setModalState(() => statusText = 'Note is empty.');
+                                  return;
+                                }
+                                setModalState(() {
+                                  isLoading = true;
+                                  statusText = 'Extracting action items...';
+                                });
+                                List<String> extracted = [];
+                                if (hasGenAi) {
+                                  final prompt =
+                                      'Extract actionable to-do tasks from this note. '
+                                      'Return ONLY one short task per line without numbers or bullets:\n\n$targetText';
+                                  final aiOut = await aiService.generateText(prompt);
+                                  if (aiOut != null && aiOut.trim().isNotEmpty) {
+                                    extracted = aiOut
+                                        .split(RegExp(r'\r?\n'))
+                                        .map((l) => l.replaceFirst(RegExp(r'^\s*[-*•\d.)]+\s*'), '').trim())
+                                        .where((l) => l.isNotEmpty)
+                                        .take(12)
+                                        .toList();
+                                  }
+                                }
+                                if (extracted.isEmpty) {
+                                  final actionPattern = RegExp(
+                                    r'^(?:[-*•]\s+|\d+[.)]\s+|todo:\s*|action:\s*|remember to\s+|need to\s+|call\s+|email\s+|buy\s+|pay\s+|send\s+|finish\s+|check\s+)',
+                                    caseSensitive: false,
+                                  );
+                                  for (final rawLine in targetText.split(RegExp(r'\r?\n'))) {
+                                    final line = rawLine.trim();
+                                    if (line.length < 3) continue;
+                                    if (actionPattern.hasMatch(line)) {
+                                      final clean = line
+                                          .replaceFirst(RegExp(r'^(?:[-*•]\s+|\d+[.)]\s+|todo:\s*|action:\s*)', caseSensitive: false), '')
+                                          .trim();
+                                      if (clean.isNotEmpty) extracted.add(clean);
+                                    }
+                                  }
+                                }
+                                if (!sheetContext.mounted) return;
+                                if (extracted.isEmpty) {
+                                  setModalState(() {
+                                    isLoading = false;
+                                    statusText = 'No clear action items found.';
+                                  });
+                                  return;
+                                }
+                                for (final item in extracted) {
+                                  QuillChecklistHelper.appendChecklistItem(quillController.document, item);
+                                }
+                                onContentModified();
+                                nav.pop();
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Added ${extracted.length} checklist task${extracted.length == 1 ? '' : 's'}'),
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
                                 }
                               },
                             ),
@@ -618,10 +695,10 @@ class NoteAiOptionsSheet {
                       },
                     ),
                     const SizedBox(width: 10),
-                    FilledButton.icon(
+                      FilledButton.icon(
                       icon: const Icon(Icons.check, size: 18),
                       label: Text(isSelection ? 'Replace Selection' : 'Replace All'),
-                      onPressed: () {
+                      onPressed: () async {
                         final docLen = quillController.document.length;
                         final safeLen = docLen > 0 ? docLen - 1 : 0;
                         if (isSelection && selection != null) {
@@ -634,6 +711,21 @@ class NoteAiOptionsSheet {
                             null,
                           );
                         } else {
+                          final hasRichEmbeds = quillController.document
+                              .toDelta()
+                              .toList()
+                              .any((op) => op.data is Map);
+                          if (hasRichEmbeds && context.mounted) {
+                            final confirmed = await AppDialog.showConfirm(
+                              context: context,
+                              title: 'Replace entire note?',
+                              message:
+                                  'This note contains embedded images or tables that will be replaced by plain text.',
+                              confirmLabel: 'Replace All',
+                              isDestructive: true,
+                            );
+                            if (confirmed != true) return;
+                          }
                           quillController.replaceText(
                             0,
                             safeLen,
@@ -642,7 +734,9 @@ class NoteAiOptionsSheet {
                           );
                         }
                         onContentModified();
-                        Navigator.of(ctx).pop();
+                        if (ctx.mounted) {
+                          Navigator.of(ctx).pop();
+                        }
                       },
                     ),
                   ],

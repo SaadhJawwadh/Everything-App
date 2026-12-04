@@ -170,30 +170,47 @@ class P2pSyncModals {
                                   const QrScannerScreen(),
                                 );
                                 if (scanned != null && scanned.isNotEmpty) {
+                                  String parsedCode = scanned;
+                                  String? parsedIp;
+                                  String? parsedName;
+                                  String? parsedDeviceId;
+                                  int parsedPort = 8765;
+                                  List<String> parsedCandidateIps = const [];
                                   try {
                                     final map = json.decode(scanned) as Map<String, dynamic>;
-                                    setDialogState(() {
-                                      pairCodeController.text = map['code']?.toString() ?? scanned;
-                                      if (map['ip'] != null) targetIpController.text = map['ip'].toString();
-                                      if (map['name'] != null) deviceNameController.text = map['name'].toString();
-                                      scannedDeviceId = map['deviceId']?.toString();
-                                      scannedTargetPort = map['port'] is int
-                                          ? map['port'] as int
-                                          : int.tryParse('${map['port']}') ?? 8765;
-                                      if (map['ips'] is List) {
-                                        scannedCandidateIps = (map['ips'] as List)
-                                            .map((e) => e.toString())
-                                            .where((e) => e.isNotEmpty)
-                                            .toList();
-                                      } else {
-                                        scannedCandidateIps = const [];
-                                      }
-                                    });
-                                  } catch (_) {
-                                    setDialogState(() {
-                                      pairCodeController.text = scanned;
-                                    });
-                                  }
+                                    parsedCode = map['code']?.toString() ?? scanned;
+                                    parsedIp = map['ip']?.toString();
+                                    parsedName = map['name']?.toString();
+                                    parsedDeviceId = map['deviceId']?.toString();
+                                    parsedPort = map['port'] is int
+                                        ? map['port'] as int
+                                        : int.tryParse('${map['port']}') ?? 8765;
+                                    if (map['ips'] is List) {
+                                      parsedCandidateIps = (map['ips'] as List)
+                                          .map((e) => e.toString())
+                                          .where((e) => e.isNotEmpty)
+                                          .toList();
+                                    }
+                                  } catch (_) {}
+
+                                  if (!context.mounted) return;
+                                  final confirmed = await AppDialog.showConfirm(
+                                    context: context,
+                                    title: 'Confirm QR Device Pair',
+                                    message:
+                                        'Pair with "${parsedName ?? 'Host Device'}" at ${parsedIp ?? 'Relay'}?',
+                                    confirmLabel: 'Confirm Pair',
+                                  );
+                                  if (confirmed != true) return;
+
+                                  setDialogState(() {
+                                    pairCodeController.text = parsedCode;
+                                    if (parsedIp != null) targetIpController.text = parsedIp;
+                                    if (parsedName != null) deviceNameController.text = parsedName;
+                                    scannedDeviceId = parsedDeviceId;
+                                    scannedTargetPort = parsedPort;
+                                    scannedCandidateIps = parsedCandidateIps;
+                                  });
                                 }
                               },
                         icon: const Icon(Icons.qr_code_scanner_rounded),
@@ -402,5 +419,59 @@ class P2pSyncModals {
         ),
       ),
     ).whenComplete(controller.dispose);
+  }
+
+  static Future<void> showPeerSyncScopesSheet({
+    required BuildContext context,
+    required P2pSyncProvider syncProvider,
+    required PairedDevice device,
+  }) {
+    bool syncNotes = device.syncNotes;
+    bool syncFinances = device.syncFinances;
+    bool syncHealth = device.syncHealth;
+
+    return AppBottomSheet.show<void>(
+      context: context,
+      title: 'Sync Scopes · ${device.deviceName}',
+      child: StatefulBuilder(
+        builder: (context, setModalState) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SwitchListTile.adaptive(
+                title: const Text('Notes, Tags & Folders'),
+                subtitle: const Text('Include notes and checklists when syncing with this peer'),
+                value: syncNotes,
+                onChanged: (val) async {
+                  AppHaptics.selectionClick();
+                  setModalState(() => syncNotes = val);
+                  await syncProvider.updatePeerSyncScopes(device.deviceId, syncNotes: val);
+                },
+              ),
+              SwitchListTile.adaptive(
+                title: const Text('Finances, Budgets & Splits'),
+                subtitle: const Text('Include transactions, recurring rules, and split bills'),
+                value: syncFinances,
+                onChanged: (val) async {
+                  AppHaptics.selectionClick();
+                  setModalState(() => syncFinances = val);
+                  await syncProvider.updatePeerSyncScopes(device.deviceId, syncFinances: val);
+                },
+              ),
+              SwitchListTile.adaptive(
+                title: const Text('Health & Wellness Journal'),
+                subtitle: const Text('Include cycle logs and daily wellness check-ins'),
+                value: syncHealth,
+                onChanged: (val) async {
+                  AppHaptics.selectionClick();
+                  setModalState(() => syncHealth = val);
+                  await syncProvider.updatePeerSyncScopes(device.deviceId, syncHealth: val);
+                },
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 }

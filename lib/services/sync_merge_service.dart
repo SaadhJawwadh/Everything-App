@@ -13,6 +13,9 @@ class SyncMergeResult {
   final int categoriesMerged;
   final int splitBillsMerged;
   final int savingsGoalsMerged;
+  final int foldersMerged;
+  final int noteTemplatesMerged;
+  final int dailyHealthLogsMerged;
 
   SyncMergeResult({
     this.notesMerged = 0,
@@ -21,6 +24,9 @@ class SyncMergeResult {
     this.categoriesMerged = 0,
     this.splitBillsMerged = 0,
     this.savingsGoalsMerged = 0,
+    this.foldersMerged = 0,
+    this.noteTemplatesMerged = 0,
+    this.dailyHealthLogsMerged = 0,
   });
 
   int get totalMerged =>
@@ -29,7 +35,10 @@ class SyncMergeResult {
       periodLogsMerged +
       categoriesMerged +
       splitBillsMerged +
-      savingsGoalsMerged;
+      savingsGoalsMerged +
+      foldersMerged +
+      noteTemplatesMerged +
+      dailyHealthLogsMerged;
 }
 
 class SyncMergeService {
@@ -38,7 +47,14 @@ class SyncMergeService {
   factory SyncMergeService() => instance;
 
   /// Performs an atomic, non-destructive bi-directional Last-Write-Wins (LWW) merge.
-  Future<SyncMergeResult> mergeRemoteData(Map<String, dynamic> remoteData) async {
+  Future<SyncMergeResult> mergeRemoteData(
+    Map<String, dynamic> remoteData, {
+    DateTime? conflictBaseline,
+  }) async {
+    final effectiveBaseline = conflictBaseline ??
+        (remoteData['lastSyncedAt'] != null
+            ? DateTime.tryParse(remoteData['lastSyncedAt'].toString())
+            : null);
     // Automatically capture a pre-sync local rolling snapshot before executing remote merge
     await DatabaseHelper.instance.createPreSyncSnapshot();
 
@@ -50,6 +66,9 @@ class SyncMergeService {
     int categoriesMerged = 0;
     int splitBillsMerged = 0;
     int savingsGoalsMerged = 0;
+    int foldersMerged = 0;
+    int noteTemplatesMerged = 0;
+    int dailyHealthLogsMerged = 0;
 
     await db.transaction((txn) async {
       Future<Set<String>> allowedCols(String table) async {
@@ -220,6 +239,9 @@ class SyncMergeService {
           if (!remoteRow.containsKey('category') || remoteRow['category'] == null || (remoteRow['category'] as String).isEmpty) {
             remoteRow['category'] = 'Notes';
           }
+          if (!remoteRow.containsKey('color') || remoteRow['color'] == null) {
+            remoteRow['color'] = 0;
+          }
           if (!remoteRow.containsKey('searchText') || remoteRow['searchText'] == null) {
             final content = remoteRow['content'] as String? ?? '';
             remoteRow['searchText'] = RichTextUtils.contentToSearchText(content);
@@ -279,6 +301,40 @@ class SyncMergeService {
                 (remoteMod.isAtSameMomentAs(localMod) &&
                     remoteRow['content'] != localRow['content'] &&
                     remoteRow['content'].toString().compareTo(localRow['content'].toString()) > 0);
+
+            // Preserve a Conflict Copy when both local and remote active notes were
+            // concurrently edited since the last sync baseline with differing content.
+            if (localDeletedAt == null &&
+                remoteDeletedAt == null &&
+                effectiveBaseline != null &&
+                localMod.isAfter(effectiveBaseline) &&
+                remoteMod.isAfter(effectiveBaseline) &&
+                remoteMod.difference(localMod).inSeconds.abs() > 5 &&
+                (remoteRow['content']?.toString() ?? '') !=
+                    (localRow['content']?.toString() ?? '')) {
+              final Map<String, Object?> losingSource = shouldUpdate
+                  ? Map<String, Object?>.from(localRow)
+                  : Map<String, Object?>.from(remoteRow);
+              final losingMod = shouldUpdate ? localMod : remoteMod;
+              final conflictId =
+                  '${id}_conflict_${losingMod.millisecondsSinceEpoch}';
+              if (!localNotesMap.containsKey(conflictId)) {
+                final baseTitle =
+                    (losingSource['title']?.toString() ?? '').trim();
+                losingSource['id'] = conflictId;
+                losingSource['title'] =
+                    '${baseTitle.isEmpty ? 'Untitled' : baseTitle} (Conflict Copy)';
+                losingSource['dateModified'] = DateTime.now().toIso8601String();
+                filterCols(losingSource, allowedNoteCols);
+                batch.insert(
+                  'notes',
+                  losingSource,
+                  conflictAlgorithm: ConflictAlgorithm.ignore,
+                );
+                localNotesMap[conflictId] = losingSource;
+                notesMerged++;
+              }
+            }
 
             if (shouldUpdate) {
               batch.update(
@@ -1016,6 +1072,114 @@ class SyncMergeService {
         }
         await batch.commit(noResult: true);
       }
+
+      // 10. Merge Folders (v29)
+      final foldersList = remoteData['folders'];
+      if (foldersList is List) {
+        try {
+          final allowedFolderCols = await allowedCols('folders');
+          final localFolders = await txn.query('folders');
+          final localFolderMap = {
+            for (final f in localFolders)
+              if (f['name'] != null) f['name'].toString(): f,
+          };
+          final batch = txn.batch();
+          for (final item in foldersList) {
+            if (item is! Map) continue;
+            final map = filterCols(Map<String, Object?>.from(item), allowedFolderCols);
+            final name = map['name']?.toString();
+            if (name == null || name.isEmpty) continue;
+            final local = localFolderMap[name];
+            if (local == null) {
+              map['createdAt'] ??= DateTime.now().toIso8601String();
+              batch.insert('folders', map, conflictAlgorithm: ConflictAlgorithm.replace);
+              foldersMerged++;
+            } else {
+              final localMod = DateTime.tryParse(local['updatedAt']?.toString() ?? local['createdAt']?.toString() ?? '') ??
+                  DateTime.fromMillisecondsSinceEpoch(0);
+              final remoteMod = DateTime.tryParse(map['updatedAt']?.toString() ?? map['createdAt']?.toString() ?? '') ??
+                  DateTime.fromMillisecondsSinceEpoch(0);
+              if (remoteMod.isAfter(localMod) || remoteMod.difference(localMod).inSeconds.abs() <= 5) {
+                batch.update('folders', map, where: 'name = ?', whereArgs: [name]);
+                foldersMerged++;
+              }
+            }
+          }
+          await batch.commit(noResult: true);
+        } catch (_) {}
+      }
+
+      // 11. Merge Note Templates (v29)
+      final templatesList = remoteData['noteTemplates'] ?? remoteData['note_templates'];
+      if (templatesList is List) {
+        try {
+          final allowedTplCols = await allowedCols('note_templates');
+          final localTpls = await txn.query('note_templates');
+          final localTplMap = {
+            for (final t in localTpls)
+              if (t['id'] != null) t['id'].toString(): t,
+          };
+          final batch = txn.batch();
+          for (final item in templatesList) {
+            if (item is! Map) continue;
+            final map = filterCols(Map<String, Object?>.from(item), allowedTplCols);
+            final id = map['id']?.toString();
+            if (id == null || id.isEmpty) continue;
+            final local = localTplMap[id];
+            if (local == null) {
+              map['createdAt'] ??= DateTime.now().toIso8601String();
+              batch.insert('note_templates', map, conflictAlgorithm: ConflictAlgorithm.replace);
+              noteTemplatesMerged++;
+            } else {
+              final localMod = DateTime.tryParse(local['updatedAt']?.toString() ?? local['createdAt']?.toString() ?? '') ??
+                  DateTime.fromMillisecondsSinceEpoch(0);
+              final remoteMod = DateTime.tryParse(map['updatedAt']?.toString() ?? map['createdAt']?.toString() ?? '') ??
+                  DateTime.fromMillisecondsSinceEpoch(0);
+              if (remoteMod.isAfter(localMod) || remoteMod.difference(localMod).inSeconds.abs() <= 5) {
+                batch.update('note_templates', map, where: 'id = ?', whereArgs: [id]);
+                noteTemplatesMerged++;
+              }
+            }
+          }
+          await batch.commit(noResult: true);
+        } catch (_) {}
+      }
+
+      // 12. Merge Daily Health Logs (v29)
+      final dailyHealthList = remoteData['dailyHealthLogs'] ?? remoteData['daily_health_logs'];
+      if (dailyHealthList is List) {
+        try {
+          final allowedHealthCols = await allowedCols('daily_health_logs');
+          final localLogs = await txn.query('daily_health_logs');
+          final localLogMap = {
+            for (final l in localLogs)
+              if (l['dateKey'] != null) l['dateKey'].toString(): l,
+          };
+          final batch = txn.batch();
+          for (final item in dailyHealthList) {
+            if (item is! Map) continue;
+            final map = filterCols(Map<String, Object?>.from(item), allowedHealthCols);
+            final dateKey = map['dateKey']?.toString();
+            if (dateKey == null || dateKey.isEmpty) continue;
+            final local = localLogMap[dateKey];
+            if (local == null) {
+              map['updatedAt'] ??= DateTime.now().toIso8601String();
+              batch.insert('daily_health_logs', map, conflictAlgorithm: ConflictAlgorithm.replace);
+              dailyHealthLogsMerged++;
+            } else {
+              final localMod = DateTime.tryParse(local['updatedAt']?.toString() ?? '') ??
+                  DateTime.fromMillisecondsSinceEpoch(0);
+              final remoteMod = DateTime.tryParse(map['updatedAt']?.toString() ?? '') ??
+                  DateTime.fromMillisecondsSinceEpoch(0);
+              if (remoteMod.isAfter(localMod) || remoteMod.difference(localMod).inSeconds.abs() <= 5) {
+                batch.update('daily_health_logs', map, where: 'dateKey = ?', whereArgs: [dateKey]);
+                dailyHealthLogsMerged++;
+              }
+            }
+          }
+          await batch.commit(noResult: true);
+        } catch (_) {}
+      }
     });
 
     if (categoriesMerged > 0) {
@@ -1055,6 +1219,9 @@ class SyncMergeService {
       categoriesMerged: categoriesMerged,
       splitBillsMerged: splitBillsMerged,
       savingsGoalsMerged: savingsGoalsMerged,
+      foldersMerged: foldersMerged,
+      noteTemplatesMerged: noteTemplatesMerged,
+      dailyHealthLogsMerged: dailyHealthLogsMerged,
     );
   }
 }

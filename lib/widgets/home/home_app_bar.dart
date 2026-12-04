@@ -84,6 +84,13 @@ class _HomeAppBarState extends State<HomeAppBar> {
   @override
   Widget build(BuildContext context) {
     final noteProvider = context.watch<NoteProvider>();
+    if (_skipNextSearchAnimation) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _skipNextSearchAnimation) {
+          _skipNextSearchAnimation = false;
+        }
+      });
+    }
     if (_isSearching &&
         noteProvider.searchQuery.isEmpty &&
         _searchController.text.isNotEmpty &&
@@ -102,7 +109,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
     final noteViewMode = context.select<SettingsProvider, NoteViewMode>((s) => s.noteViewMode);
     final statusBarHeight = MediaQuery.paddingOf(context).top;
 
-    final totalHeight = statusBarHeight + 72.0;
+    final totalHeight = statusBarHeight + 84.0;
 
     return SliverAppBar(
       pinned: true,
@@ -116,10 +123,10 @@ class _HomeAppBarState extends State<HomeAppBar> {
       automaticallyImplyLeading: false,
       flexibleSpace: Container(
         padding: EdgeInsets.only(
-          top: statusBarHeight + 6,
+          top: statusBarHeight + 2,
           left: 16,
           right: 16,
-          bottom: 6,
+          bottom: 2,
         ),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surfaceContainerLow,
@@ -128,7 +135,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
         child: Align(
           alignment: Alignment.center,
           child: SizedBox(
-            height: 60,
+            height: 80,
             child: AnimatedSwitcher(
               duration: (_skipNextSearchAnimation || _isSearching || AppLayout.shouldReduceMotion(context))
                   ? Duration.zero
@@ -362,6 +369,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
           ...folders.map((folder) {
             final isSelected = !noteProvider.filterChecklistsOnly && folder == currentFolder;
             final count = noteProvider.folderCounts[folder];
+            final isCustomFolder = folder != 'Notes' && folder != 'All Notes';
             return ListTile(
               leading: Icon(
                 folder == 'Notes'
@@ -383,7 +391,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
                 children: [
                   if (count != null)
                     Padding(
-                      padding: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.only(right: 4),
                       child: Text(
                         '$count',
                         style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -396,7 +404,57 @@ class _HomeAppBarState extends State<HomeAppBar> {
                       ),
                     ),
                   if (isSelected)
-                    Icon(Icons.check, color: Theme.of(context).colorScheme.primary),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 2),
+                      child: Icon(Icons.check, color: Theme.of(context).colorScheme.primary),
+                    ),
+                  if (isCustomFolder)
+                    PopupMenuButton<String>(
+                      icon: const Icon(Icons.more_vert_rounded, size: 20),
+                      tooltip: 'Manage folder $folder',
+                      onSelected: (action) async {
+                        Navigator.pop(context);
+                        if (action == 'rename') {
+                          final renameCtrl = TextEditingController(text: folder);
+                          await AppDialog.show(
+                            context: context,
+                            builder: (ctx) => AppDialog(
+                              title: 'Rename Folder',
+                              content: TextField(
+                                controller: renameCtrl,
+                                autofocus: true,
+                                decoration: const InputDecoration(labelText: 'Folder name'),
+                              ),
+                              cancelLabel: l10n?.cancel ?? 'Cancel',
+                              confirmLabel: l10n?.save ?? 'Save',
+                              onCancel: () => Navigator.pop(ctx),
+                              onConfirm: () {
+                                final newName = renameCtrl.text.trim();
+                                if (newName.isNotEmpty) {
+                                  unawaited(noteProvider.renameFolder(folder, newName));
+                                }
+                                Navigator.pop(ctx);
+                              },
+                            ),
+                          ).whenComplete(renameCtrl.dispose);
+                        } else if (action == 'delete') {
+                          final confirm = await AppDialog.showConfirm(
+                            context: context,
+                            title: 'Delete Folder?',
+                            message: 'Notes in "$folder" will be moved to Notes.',
+                            confirmLabel: 'Delete',
+                            isDestructive: true,
+                          );
+                          if (confirm == true) {
+                            await noteProvider.deleteFolder(folder);
+                          }
+                        }
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'rename', child: Text('Rename folder')),
+                        PopupMenuItem(value: 'delete', child: Text('Delete folder')),
+                      ],
+                    ),
                 ],
               ),
               onTap: () {
@@ -554,8 +612,13 @@ class _HomeAppBarState extends State<HomeAppBar> {
                         onTap: () {
                           _showFolderPicker(context, noteProvider);
                         },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            widthFactor: 1.0,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                           decoration: BoxDecoration(
                             color: colorScheme.primaryContainer.withValues(alpha: isDark ? 0.35 : 0.45),
                             borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
@@ -601,17 +664,19 @@ class _HomeAppBarState extends State<HomeAppBar> {
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
+      ),
+    ),
         IconButton(
           icon: const Icon(Icons.search),
           tooltip: l10n?.searchNotes ?? 'Search notes',
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           visualDensity: VisualDensity.compact,
           onPressed: () {
             setState(() {
@@ -624,7 +689,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
           icon: const Icon(Icons.sort_rounded),
           tooltip: l10n?.sortNotes ?? 'Sort notes',
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           elevation: 3,
           shadowColor: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.15),
           shape: RoundedRectangleBorder(

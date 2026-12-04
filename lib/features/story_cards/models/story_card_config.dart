@@ -119,7 +119,16 @@ class StoryCardConfig {
     final cleaned = cleanMarkdownForCard(resolvedText).trim();
     if (cleaned.isEmpty) return const [''];
 
-    final maxWords = layoutMode == StoryCardLayoutMode.quote ? 60 : 110;
+    final int maxWords;
+    if (layoutMode == StoryCardLayoutMode.quote) {
+      maxWords = 60;
+    } else {
+      maxWords = switch (aspectRatio) {
+        StoryCardAspectRatio.square => 65,
+        StoryCardAspectRatio.portrait => 85,
+        StoryCardAspectRatio.story => 110,
+      };
+    }
     if (wordLimit != StoryCardWordLimit.all || countWords(cleaned) <= maxWords) {
       return [cleaned];
     }

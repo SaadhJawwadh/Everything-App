@@ -8,6 +8,7 @@ import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../core/utils/app_formatters.dart';
+import '../../../settings/providers/settings_provider.dart';
 import '../../providers/financial_manager_provider.dart';
 import '../screens/transaction_editor_screen.dart';
 
@@ -78,6 +79,16 @@ class FinancialLedgerTab extends StatelessWidget {
     }
 
     final reduceMotion = AppLayout.shouldReduceMotion(context);
+    final settings = Provider.of<SettingsProvider?>(context);
+
+    AppCardGroupPosition resolveGroupPos(int idx) {
+      final hasPrevTx = idx > 0 && groupedTransactions[idx - 1] is TransactionModel;
+      final hasNextTx = idx + 1 < groupedTransactions.length && groupedTransactions[idx + 1] is TransactionModel;
+      if (!hasPrevTx && !hasNextTx) return AppCardGroupPosition.single;
+      if (!hasPrevTx && hasNextTx) return AppCardGroupPosition.first;
+      if (hasPrevTx && hasNextTx) return AppCardGroupPosition.middle;
+      return AppCardGroupPosition.last;
+    }
 
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, AppLayout.fabBottomPadding + AppLayout.spaceM),
@@ -152,8 +163,14 @@ class FinancialLedgerTab extends StatelessWidget {
                         final isDark = theme.brightness == Brightness.dark;
                         final formattedAmount = AppFormatters.formatAmountFixed(transaction.amount);
                         final formattedTime = AppFormatters.formatTime12h(transaction.date);
+                        final isTransfer = transaction.isTransfer;
+                        final accountLabel = transaction.account == AccountType.savings
+                            ? (settings?.account2Name ?? 'Savings')
+                            : (settings?.account1Name ?? 'Daily');
+                        final iconColor = isTransfer ? colorScheme.onSurfaceVariant : catColor;
 
                         return AppCard(
+                          groupPosition: resolveGroupPos(index),
                           padding: const EdgeInsets.symmetric(horizontal: AppLayout.spaceM, vertical: AppLayout.spaceXS),
                           backgroundColor: isSelected
                               ? colorScheme.primaryContainer.withValues(alpha: isDark ? 0.35 : 0.45)
@@ -200,16 +217,18 @@ class FinancialLedgerTab extends StatelessWidget {
                                             key: const ValueKey('category_icon'),
                                             padding: const EdgeInsets.all(AppLayout.spaceS),
                                             decoration: BoxDecoration(
-                                              color: catColor.withValues(alpha: 0.15),
+                                              color: iconColor.withValues(alpha: 0.15),
                                               shape: BoxShape.circle,
                                               border: Border.all(
-                                                color: catColor.withValues(alpha: 0.3),
+                                                color: iconColor.withValues(alpha: 0.3),
                                                 width: 1,
                                               ),
                                             ),
                                             child: Icon(
-                                              TransactionCategory.iconFor(transaction.category),
-                                              color: catColor,
+                                              isTransfer
+                                                  ? Icons.swap_horiz_rounded
+                                                  : TransactionCategory.iconFor(transaction.category),
+                                              color: iconColor,
                                               size: 20,
                                             ),
                                           ),
@@ -221,20 +240,20 @@ class FinancialLedgerTab extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                               ),
                               subtitle: Text(
-                                '${transaction.account == AccountType.savings ? 'Savings • ' : ''}${transaction.category} • $formattedTime',
+                                '$accountLabel • ${transaction.category} • $formattedTime',
                                 style: textTheme.bodySmall?.copyWith(
                                   color: colorScheme.onSurfaceVariant,
                                   fontFeatures: const [FontFeature.tabularFigures()],
                                 ),
                               ),
                               trailing: Text(
-                                '${transaction.isExpense ? '-' : '+'}$currency $formattedAmount',
+                                '${isTransfer ? '' : (transaction.isExpense ? '-' : '+')}$currency $formattedAmount',
                                 style: textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
                                   fontFeatures: const [FontFeature.tabularFigures()],
-                                  color: transaction.isExpense
-                                      ? colorScheme.error
-                                      : colorScheme.primary,
+                                  color: isTransfer
+                                      ? colorScheme.onSurfaceVariant
+                                      : (transaction.isExpense ? colorScheme.error : colorScheme.primary),
                                 ),
                               ),
                               onTap: () {

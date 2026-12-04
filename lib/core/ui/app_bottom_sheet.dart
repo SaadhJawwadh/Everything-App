@@ -107,7 +107,13 @@ class AppBottomSheet extends StatelessWidget {
               ),
             Flexible(
               child: Padding(
-                padding: padding ?? const EdgeInsets.all(AppLayout.spaceL),
+                padding: padding ??
+                    EdgeInsets.fromLTRB(
+                      AppLayout.spaceL,
+                      AppLayout.spaceL,
+                      AppLayout.spaceL,
+                      AppLayout.spaceL + MediaQuery.viewPaddingOf(context).bottom,
+                    ),
                 child: child,
               ),
             ),

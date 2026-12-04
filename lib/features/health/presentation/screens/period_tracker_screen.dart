@@ -17,10 +17,14 @@ import '../widgets/period_log_dashboard_card.dart';
 import '../widgets/period_calendar_card.dart';
 import '../widgets/period_log_editor_sheet.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../screens/app_lock_screen.dart';
+import '../widgets/cycle_history_and_correlations_card.dart';
+import '../widgets/period_alert_preferences_sheet.dart';
 
 class PeriodTrackerScreen extends StatefulWidget {
   static final ValueNotifier<DateTime?> openLogEditorNotifier = ValueNotifier<DateTime?>(null);
   static final ValueNotifier<int> selectTodayNotifier = ValueNotifier<int>(0);
+  static final ValueNotifier<DateTime?> focusDayNotifier = ValueNotifier<DateTime?>(null);
 
   const PeriodTrackerScreen({super.key});
 
@@ -28,7 +32,7 @@ class PeriodTrackerScreen extends StatefulWidget {
   State<PeriodTrackerScreen> createState() => _PeriodTrackerScreenState();
 }
 
-class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> with WidgetsBindingObserver {
+class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
   DateTime _focusedDay = DateTime.utc(DateTime.now().year, DateTime.now().month, DateTime.now().day);
   DateTime? _selectedDay;
   final ScrollController _scrollController = ScrollController();
@@ -39,6 +43,20 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> with WidgetsB
     _selectedDay = _focusedDay;
     PeriodTrackerScreen.openLogEditorNotifier.addListener(_handleLogEditorNotifier);
     PeriodTrackerScreen.selectTodayNotifier.addListener(_handleSelectTodayNotifier);
+    PeriodTrackerScreen.focusDayNotifier.addListener(_handleFocusDayNotifier);
+  }
+
+  void _handleFocusDayNotifier() {
+    if (!mounted) return;
+    final day = PeriodTrackerScreen.focusDayNotifier.value;
+    if (day != null) {
+      final target = DateTime.utc(day.year, day.month, day.day);
+      setState(() {
+        _focusedDay = target;
+        _selectedDay = target;
+      });
+      PeriodTrackerScreen.focusDayNotifier.value = null;
+    }
   }
 
   void _handleSelectTodayNotifier() {
@@ -75,6 +93,7 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> with WidgetsB
   void dispose() {
     PeriodTrackerScreen.openLogEditorNotifier.removeListener(_handleLogEditorNotifier);
     PeriodTrackerScreen.selectTodayNotifier.removeListener(_handleSelectTodayNotifier);
+    PeriodTrackerScreen.focusDayNotifier.removeListener(_handleFocusDayNotifier);
     _scrollController.dispose();
     super.dispose();
   }
@@ -237,7 +256,8 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> with WidgetsB
         final colorScheme = theme.colorScheme;
         final isDark = theme.brightness == Brightness.dark;
         final phaseColor = _resolvePhaseColor(context, provider.currentPhase);
-        final isDiscreet = context.select<SettingsProvider, bool>((s) => s.isDiscreetHealthMode);
+        final settings = context.watch<SettingsProvider>();
+        final isDiscreet = settings.isDiscreetHealthMode;
         final reduceMotion = AppLayout.shouldReduceMotion(context);
 
         final daysUntilNext = provider.daysUntilNext;
@@ -358,6 +378,22 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> with WidgetsB
                                   ],
                                 ),
                               ),
+                              if (settings.lockHealth || settings.appLockEnabled)
+                                IconButton(
+                                  icon: const Icon(Icons.lock_outline_rounded),
+                                  tooltip: 'Lock Now',
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () {
+                                    AppHaptics.mediumImpact();
+                                    if (settings.lockHealth && !settings.appLockEnabled) {
+                                      AppLockScreen.lockModule('health');
+                                    } else {
+                                      AppLockScreen.lockNow();
+                                    }
+                                  },
+                                ),
                               IconButton(
                                 icon: const Icon(Icons.today_outlined),
                                 tooltip: 'Today',
@@ -407,6 +443,8 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> with WidgetsB
                                     );
                                   } else if (value == 'phase_guide') {
                                     _showPhaseGuideDialog(context);
+                                  } else if (value == 'alert_prefs') {
+                                    PeriodAlertPreferencesSheet.show(context);
                                   }
                                 },
                                 itemBuilder: (ctx) => [
@@ -450,6 +488,17 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> with WidgetsB
                                         Icon(Icons.menu_book_rounded, size: 20, color: colorScheme.onSurfaceVariant),
                                         const SizedBox(width: 12),
                                         Text('Cycle Phase Guide', style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                                      ],
+                                    ),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'alert_prefs',
+                                    height: 48,
+                                    child: Row(
+                                      children: [
+                                        Icon(Icons.notifications_active_outlined, size: 20, color: colorScheme.primary),
+                                        const SizedBox(width: 12),
+                                        Text('Alert Preferences', style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
                                       ],
                                     ),
                                   ),
@@ -515,6 +564,7 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> with WidgetsB
                             children: [
                               CycleInsightsCard(
                                 stats: provider.cycleStats,
+                                isDiscreetMode: isDiscreet,
                               ),
                             ],
                           ),
@@ -539,6 +589,7 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> with WidgetsB
                           child: PeriodLogDashboardCard(
                             selectedDay: _selectedDay ?? _focusedDay,
                             provider: provider,
+                            isDiscreetMode: isDiscreet,
                           ),
                         ),
                       ),
@@ -557,11 +608,12 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> with WidgetsB
                       child: FadeInAnimation(
                         curve: AppLayout.curveStrongEaseOut,
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, AppLayout.fabBottomPadding),
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                           child: PeriodCalendarCard(
                             focusedDay: _focusedDay,
                             selectedDay: _selectedDay,
                             provider: provider,
+                            isDiscreetMode: isDiscreet,
                             onDaySelected: (selected, focused) {
                               AppHaptics.selectionClick();
                               setState(() {
@@ -574,6 +626,28 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> with WidgetsB
                                 _focusedDay = focused;
                               });
                             },
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                // ── Cycle History & Phase-Symptom Correlations ─────────────
+                SliverToBoxAdapter(
+                  child: AnimationConfiguration.staggeredList(
+                    position: 4,
+                    duration: AppLayout.animShort,
+                    child: SlideAnimation(
+                      verticalOffset: reduceMotion ? 0.0 : 16.0,
+                      curve: AppLayout.curveStrongEaseOut,
+                      child: FadeInAnimation(
+                        curve: AppLayout.curveStrongEaseOut,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, AppLayout.fabBottomPadding),
+                          child: CycleHistoryAndCorrelationsCard(
+                            provider: provider,
+                            isDiscreetMode: isDiscreet,
                           ),
                         ),
                       ),

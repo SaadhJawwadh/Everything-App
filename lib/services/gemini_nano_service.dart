@@ -198,10 +198,12 @@ Respond with ONLY the refined description (max 30 characters). No punctuation at
   Future<String?> refineText(String text, String mode) async {
     String instruction;
     switch (mode.toLowerCase()) {
-      case 'polish':
       case 'proofread':
+        instruction = "Fix only spelling, grammar, and punctuation errors in the text while strictly preserving the original wording and voice. Respond with ONLY the proofread text, with no explanations, introduction, or quotes.";
+        break;
+      case 'polish':
       case 'improve':
-        instruction = "Correct any grammar, spelling, punctuation, and style issues in the text. Respond with ONLY the corrected text, with no explanations, introduction, or quotes.";
+        instruction = "Improve clarity, flow, and readability while keeping the exact meaning intact. Respond with ONLY the improved text, with no explanations, introduction, or quotes.";
         break;
       case 'shorten':
         instruction = "Summarize or shorten the text to make it extremely concise and direct while preserving all essential information. Respond with ONLY the shortened version.";

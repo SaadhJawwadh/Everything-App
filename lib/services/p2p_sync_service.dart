@@ -97,6 +97,7 @@ class P2pSyncService {
 
   final SyncCryptoService _crypto = SyncCryptoService.instance;
   P2pWebCompanion _webCompanion = P2pWebCompanion.instance;
+  P2pWebCompanion get webCompanion => _webCompanion;
 
   /// Replaces the browser companion handler (used in tests).
   @visibleForTesting
@@ -1647,6 +1648,42 @@ class P2pSyncService {
     }
   }
 
+  /// Filters backup payload keys by selective sync domain scopes.
+  static String filterPayloadByScopes(
+    String rawJson, {
+    bool syncNotes = true,
+    bool syncFinances = true,
+    bool syncHealth = true,
+  }) {
+    if (syncNotes && syncFinances && syncHealth) return rawJson;
+    final decoded = json.decode(rawJson);
+    if (decoded is! Map<String, dynamic>) return rawJson;
+    if (!syncNotes) {
+      decoded.remove('notes');
+      decoded.remove('noteTags');
+      decoded.remove('folders');
+      decoded.remove('noteTemplates');
+      decoded.remove('deletedNoteIds');
+    }
+    if (!syncFinances) {
+      decoded.remove('transactions');
+      decoded.remove('categories');
+      decoded.remove('recurringRules');
+      decoded.remove('splitBills');
+      decoded.remove('splitParticipants');
+      decoded.remove('splitContacts');
+      decoded.remove('savingsGoals');
+      decoded.remove('deletedTransactionSmsIds');
+      decoded.remove('deletedTransactionUuids');
+    }
+    if (!syncHealth) {
+      decoded.remove('periodLogs');
+      decoded.remove('deletedPeriodLogs');
+      decoded.remove('dailyHealthLogs');
+    }
+    return json.encode(decoded);
+  }
+
   /// Performs non-destructive Bi-Directional Delta Merge with Target Peer Device
   /// (with automatic Cross-Network E2EE Relay fallback for AP Isolation or Mobile Data).
   Future<SyncResult> syncBiDirectional(
@@ -1654,6 +1691,10 @@ class P2pSyncService {
     String pairCode, {
     int targetPort = httpSyncPort,
     bool allowRelayFallback = true,
+    bool syncNotes = true,
+    bool syncFinances = true,
+    bool syncHealth = true,
+    DateTime? conflictBaseline,
   }) async {
     final trimmedTarget = targetIp.trim();
     final isExplicitRelayTarget = trimmedTarget.isEmpty ||
@@ -1673,7 +1714,13 @@ class P2pSyncService {
     final String clientBackupJson;
     final String? encrypted;
     try {
-      clientBackupJson = await generateBackupJson();
+      final rawBackup = await generateBackupJson();
+      clientBackupJson = filterPayloadByScopes(
+        rawBackup,
+        syncNotes: syncNotes,
+        syncFinances: syncFinances,
+        syncHealth: syncHealth,
+      );
       encrypted = await _crypto.encryptPayloadAsync(clientBackupJson, pairCode);
       if (encrypted == null) {
         return SyncResult(success: false, errorMessage: 'Encryption error');
@@ -1693,8 +1740,17 @@ class P2pSyncService {
         timeout: const Duration(seconds: 25),
       );
       if (decryptedReply == null) return null;
-      final Map<String, dynamic> replyMap = json.decode(decryptedReply);
-      final mergeResult = await SyncMergeService.instance.mergeRemoteData(replyMap);
+      final scopedReply = filterPayloadByScopes(
+        decryptedReply,
+        syncNotes: syncNotes,
+        syncFinances: syncFinances,
+        syncHealth: syncHealth,
+      );
+      final Map<String, dynamic> replyMap = json.decode(scopedReply);
+      final mergeResult = await SyncMergeService.instance.mergeRemoteData(
+        replyMap,
+        conflictBaseline: conflictBaseline,
+      );
       if (mergeResult.totalMerged > 0) {
         FinancialManagerScreen.refreshNotifier.value = DateTime.now().millisecondsSinceEpoch;
       }
@@ -1789,10 +1845,19 @@ class P2pSyncService {
           final responseBody = await utf8.decoder.bind(res).join().timeout(const Duration(seconds: 45));
           final decryptedReply = await _crypto.decryptPayloadAsync(responseBody, pairCode);
           if (decryptedReply != null) {
-            final Map<String, dynamic> replyMap = json.decode(decryptedReply);
+            final scopedReply = filterPayloadByScopes(
+              decryptedReply,
+              syncNotes: syncNotes,
+              syncFinances: syncFinances,
+              syncHealth: syncHealth,
+            );
+            final Map<String, dynamic> replyMap = json.decode(scopedReply);
 
             // Non-destructive Last-Write-Wins Merge on client device
-            final mergeResult = await SyncMergeService.instance.mergeRemoteData(replyMap);
+            final mergeResult = await SyncMergeService.instance.mergeRemoteData(
+              replyMap,
+              conflictBaseline: conflictBaseline,
+            );
             if (mergeResult.totalMerged > 0) {
               FinancialManagerScreen.refreshNotifier.value = DateTime.now().millisecondsSinceEpoch;
             }

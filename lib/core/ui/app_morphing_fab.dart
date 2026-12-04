@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/bouncing_widget.dart';
 import '../services/app_haptics.dart';
 import '../theme/app_layout.dart';
 
@@ -37,7 +38,7 @@ class AppMorphingFab extends StatelessWidget {
     final fg = foregroundColor ?? colorScheme.onPrimaryContainer;
     final reduceMotion = AppLayout.shouldReduceMotion(context);
 
-    return Material(
+    final fabSurface = Material(
       elevation: AppLayout.floatingElevation,
       borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
       color: bg,
@@ -55,57 +56,65 @@ class AppMorphingFab extends StatelessWidget {
         child: AnimatedSize(
           duration: reduceMotion ? Duration.zero : AppLayout.animFast,
           curve: AppLayout.curveStrongEaseInOut,
-          child: !isExpanded
-              ? SizedBox(
-                  width: 56,
-                  height: 56,
-                  child: IconButton(
-                    icon: Icon(collapsedIcon ?? icon, color: fg),
-                    tooltip: tooltip ?? label,
-                    onPressed: () {
-                      AppHaptics.lightImpact();
-                      onPressed();
-                    },
-                  ),
-                )
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextButton.icon(
-                      style: TextButton.styleFrom(
-                        foregroundColor: fg,
-                        shape: const StadiumBorder(),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                      ),
+          child: AnimatedSwitcher(
+            duration: reduceMotion ? Duration.zero : AppLayout.animMicro,
+            switchInCurve: AppLayout.curveStrongEaseOut,
+            switchOutCurve: AppLayout.curveEmphasizedAccelerate,
+            child: !isExpanded
+                ? SizedBox(
+                    key: const ValueKey('fab_collapsed'),
+                    width: 56,
+                    height: 56,
+                    child: IconButton(
+                      icon: Icon(collapsedIcon ?? icon, color: fg),
+                      tooltip: tooltip ?? label,
                       onPressed: () {
                         AppHaptics.lightImpact();
                         onPressed();
                       },
-                      icon: Icon(icon, color: fg),
-                      label: Text(
-                        label,
-                        style: TextStyle(
-                          color: fg,
-                          fontWeight: FontWeight.bold,
+                    ),
+                  )
+                : Row(
+                    key: const ValueKey('fab_expanded'),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: fg,
+                          shape: const StadiumBorder(),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                        ),
+                        onPressed: () {
+                          AppHaptics.lightImpact();
+                          onPressed();
+                        },
+                        icon: Icon(icon, color: fg),
+                        label: Text(
+                          label,
+                          style: TextStyle(
+                            color: fg,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
-                    ),
-                    if (secondaryAction != null) ...[
-                      Container(
-                        height: 24,
-                        width: 1,
-                        color: fg.withValues(alpha: 0.25),
-                      ),
-                      secondaryAction!,
-                      const SizedBox(width: 4),
+                      if (secondaryAction != null) ...[
+                        Container(
+                          height: 24,
+                          width: 1,
+                          color: fg.withValues(alpha: 0.25),
+                        ),
+                        secondaryAction!,
+                        const SizedBox(width: 4),
+                      ],
                     ],
-                  ],
-                ),
+                  ),
+          ),
         ),
       ),
     );
+    return reduceMotion ? fabSurface : BouncingWidget(scaleFactor: 0.96, child: fabSurface);
   }
 }

@@ -56,6 +56,12 @@ class AppLockScreen extends StatefulWidget {
     moduleSessionEpoch.value++;
   }
 
+  /// Immediately locks a specific module (e.g. 'finances' or 'health') for the current session.
+  static void lockModule(String moduleKey) {
+    unlockedModules.remove(moduleKey);
+    moduleSessionEpoch.value++;
+  }
+
   static void invalidateModuleSessions() {
     if (unlockedModules.isNotEmpty) {
       unlockedModules.clear();

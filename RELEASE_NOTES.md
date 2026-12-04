@@ -1,13 +1,13 @@
 
 ### 🌟 What's New
-- **Hardened Security & P2P Sync**: Upgraded AES-256-CBC encryption to Encrypt-then-MAC (HMAC-SHA256), tightened SQLCipher/SQLite concurrency and crash-safe WAL snapshots, and improved P2P peer discovery and merge resilience.
-- **Upgraded Home Widgets & 8 Languages**: Improved Android Material You widget responsiveness, instant quick-add reliability, Android 16 AppFunctions integration, and complete 8-locale parity across all widgets and app metadata.
-- **Universal Shortcuts & iOS Readiness**: Added `Ctrl/Cmd + K` (Search) and `Ctrl/Cmd + E` (New Expense) keyboard shortcuts, iPad-safe share anchors, and full iOS WidgetKit / AppIntents / Shortcuts readiness.
+- **Daily Wellness Journal & Cycle Insights**: Log daily mood, energy, and symptoms alongside 4-cycle projections, fertile and ovulation windows, phase-symptom patterns, and custom reminder times.
+- **Web Companion 2.0 & Scoped P2P Sync**: Compose and edit notes directly from your desktop browser, revoke active web sessions, choose which modules sync per paired device, and safely merge or replace encrypted backups.
+- **Command Palette, OLED Pitch-Black & Home Quick-Add**: Jump anywhere with `Ctrl/Cmd + K`, enable true OLED pitch-black dark mode, and log expenses straight from the Home screen widget.
 
 ### 🚀 Improvements
-- **Polished M3 Expressive UI & Accessibility**: Improved `AppSnackBar` contrast on inverse surfaces, preserved `IconTheme` colors in `ExpressiveFloatingToolbar`, added RTL sinusoidal track painting to `ExpressiveWavySlider`, added `Semantics` to `ExpressiveWavyLinearProgress`, and enforced 48×48dp touch targets in `ClarityMosaicStrip`.
-- **Settings & Onboarding Polish**: Expanded `SettingsSearchIndex`, fixed Security Settings module-lock controls, added QR pairing progress feedback and 5-provider refresh during onboarding, and restored `PopScope` back navigation.
+- **Smarter Notes, Receipt Vault & Story Cards**: Added note links and backlinks, persistent receipt photo storage, aspect-aware Story Card pagination, subscription summaries, and 1-tap module locking.
+- **Refined Controls & Larger Touch Targets**: Smoother spring animations, 48dp touch targets across top bars and chips, monthly auto-backup cadence, and an in-app auto-backup browser.
 
 ### 🐛 Fixes
-- **Reliability, Finance & Note Editor Fixes**: Preserved recurring rule propagation and dual-account routing, clamped Unicode search highlight indices, guarded `SmsService` cleanly across platforms, and fixed notification currency symbol resolution.
+- **Privacy, Receipt & Sync Reliability**: Tightened Home widget lock privacy and lock-screen notification discretion, fixed 4-digit receipt total scanning, and preserved conflict copies during offline device sync.
 

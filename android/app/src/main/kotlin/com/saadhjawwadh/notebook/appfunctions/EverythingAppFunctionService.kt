@@ -60,4 +60,15 @@ abstract class BaseEverythingAppFunctionService : AppFunctionService() {
     suspend fun getCashFlowSummary(params: GetCashFlowSummaryParams): CashFlowSummaryResult {
         return AppFunctionBridge.getCashFlowSummary(applicationContext, params)
     }
+
+    /**
+     * Reads pending checklist tasks from Everything App notes.
+     *
+     * @param params Optional checklist note title filter.
+     * @return Result containing pending task count and summary list.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun getPendingTasks(params: GetPendingTasksParams): PendingTasksResult {
+        return AppFunctionBridge.getPendingTasks(applicationContext, params)
+    }
 }

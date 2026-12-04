@@ -182,13 +182,41 @@ class _FilteredNotesScreenState extends State<FilteredNotesScreen> {
 
     if (widget.filterType == FilterType.archived) {
       displayedNotes = await NoteRepository.instance.readAllNotes(isArchived: true);
+      displayedNotes.sort((a, b) => b.dateModified.compareTo(a.dateModified));
     } else {
       displayedNotes = await NoteRepository.instance.readTrashedNotes();
+      displayedNotes.sort((a, b) {
+        final aDt = a.deletedAt ?? a.dateModified;
+        final bDt = b.deletedAt ?? b.dateModified;
+        return bDt.compareTo(aDt);
+      });
     }
 
-    displayedNotes.sort((a, b) => b.dateModified.compareTo(a.dateModified));
-
     setState(() => isLoading = false);
+  }
+
+  Future<void> _emptyTrash() async {
+    if (displayedNotes.isEmpty) return;
+    final confirmed = await AppDialog.showConfirm(
+      context: context,
+      title: 'Empty Trash?',
+      message: 'Permanently delete all ${displayedNotes.length} notes in Trash? This cannot be undone.',
+      confirmLabel: 'Empty Trash',
+      isDestructive: true,
+    );
+    if (confirmed != true) return;
+    AppHaptics.heavyImpact();
+    await NoteRepository.instance.emptyTrash();
+    await refreshNotes();
+    if (mounted) {
+      unawaited(context.read<NoteProvider>().refreshNotes());
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Trash emptied'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Widget _buildSelectionToolbar(BuildContext context, ColorScheme colorScheme) {
@@ -276,7 +304,15 @@ class _FilteredNotesScreenState extends State<FilteredNotesScreen> {
                               onPressed: allSelected ? _clearSelection : _selectAll,
                             ),
                           ]
-                        : null,
+                        : (widget.filterType == FilterType.trash && displayedNotes.isNotEmpty
+                            ? [
+                                TextButton.icon(
+                                  onPressed: _emptyTrash,
+                                  icon: Icon(Icons.delete_sweep_outlined, size: 18, color: colorScheme.error),
+                                  label: Text('Empty Trash', style: TextStyle(color: colorScheme.error)),
+                                ),
+                              ]
+                            : null),
                   ),
                   if (widget.filterType == FilterType.trash && !isLoading && !_isSelectionMode)
                     SliverToBoxAdapter(
@@ -399,7 +435,7 @@ class _FilteredNotesScreenState extends State<FilteredNotesScreen> {
                                   }
                                 },
                                 closedBuilder: (context, openContainer) {
-                                  return NoteCard(
+                                  final card = NoteCard(
                                     note: note,
                                     onTap: () {
                                       if (_isSelectionMode) {
@@ -414,6 +450,33 @@ class _FilteredNotesScreenState extends State<FilteredNotesScreen> {
                                       _toggleSelection(note.id);
                                     },
                                   );
+                                  if (widget.filterType == FilterType.trash &&
+                                      settings.trashAutoPurgeDays > 0 &&
+                                      note.deletedAt != null) {
+                                    final daysElapsed = DateTime.now().difference(note.deletedAt!).inDays;
+                                    final remaining = (settings.trashAutoPurgeDays - daysElapsed).clamp(0, settings.trashAutoPurgeDays);
+                                    return Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        card,
+                                        Padding(
+                                          padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                                          child: Row(
+                                            children: [
+                                              Icon(Icons.schedule_rounded, size: 14, color: colorScheme.error),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                remaining == 0 ? 'Purges soon' : 'Purges in $remaining day${remaining == 1 ? "" : "s"}',
+                                                style: textTheme.labelSmall?.copyWith(color: colorScheme.error),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  }
+                                  return card;
                                 },
                               ),
                             );

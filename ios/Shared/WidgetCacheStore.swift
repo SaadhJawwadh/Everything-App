@@ -164,9 +164,33 @@ final class WidgetCacheStore {
     }
 
     static func mirrorAppFunctionsQueueToFlutterStandardDefaults() {
-        guard let raw = defaults.string(forKey: keyPendingAppFunctions),
-              !raw.isEmpty, raw != "[]" else { return }
-        UserDefaults.standard.set(raw, forKey: "flutter.\(keyPendingAppFunctions)")
+        let d = defaults
+        guard let raw = d.string(forKey: keyPendingAppFunctions),
+              !raw.isEmpty, raw != "[]",
+              let incoming = (try? JSONSerialization.jsonObject(with: Data(raw.utf8))) as? [[String: Any]],
+              !incoming.isEmpty else { return }
+
+        let flutterKey = "flutter.\(keyPendingAppFunctions)"
+        var existing: [[String: Any]] = []
+        if let existingRaw = UserDefaults.standard.string(forKey: flutterKey),
+           let existingArr = (try? JSONSerialization.jsonObject(with: Data(existingRaw.utf8))) as? [[String: Any]] {
+            existing = existingArr
+        }
+
+        let existingIds = Set(existing.compactMap { $0["id"] as? String })
+        for item in incoming {
+            if let itemId = item["id"] as? String, existingIds.contains(itemId) {
+                continue
+            }
+            existing.append(item)
+        }
+
+        if let data = try? JSONSerialization.data(withJSONObject: existing),
+           let str = String(data: data, encoding: .utf8) {
+            UserDefaults.standard.set(str, forKey: flutterKey)
+        }
+        // Clear App Group queue atomically after mirroring to prevent replay loops on resume.
+        d.set("[]", forKey: keyPendingAppFunctions)
     }
 
     private static func currentDayKey() -> String {

@@ -96,7 +96,11 @@ class NoteCard extends StatelessWidget {
     int checkedCount = 0;
     int uncheckedCount = 0;
     if (!note.isLocked &&
-        (note.content.contains('"checked"') || note.content.contains('"unchecked"'))) {
+        (note.content.contains('"checked"') ||
+            note.content.contains('"unchecked"') ||
+            note.content.contains('- [ ]') ||
+            note.content.contains('- [x]') ||
+            note.content.contains('- [X]'))) {
       final parsed = _getCachedChecklist(note);
       checklistItems = parsed.items;
       checkedCount = parsed.checked;
@@ -423,32 +427,35 @@ class NoteCard extends StatelessWidget {
                 }
               },
               borderRadius: BorderRadius.circular(AppLayout.radiusS),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3.5),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Icon(
-                      item.isDone ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
-                      size: 20,
-                      color: item.isDone ? theme.colorScheme.primary : theme.colorScheme.outline,
-                    ),
-                    const SizedBox(width: AppLayout.spaceS),
-                    Expanded(
-                      child: Text(
-                        item.text,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: item.isDone
-                              ? theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6)
-                              : theme.colorScheme.onSurface,
-                          decoration: item.isDone ? TextDecoration.lineThrough : null,
-                          decorationColor: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 40),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6.0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Icon(
+                        item.isDone ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                        size: 20,
+                        color: item.isDone ? theme.colorScheme.primary : theme.colorScheme.outline,
+                      ),
+                      const SizedBox(width: AppLayout.spaceS),
+                      Expanded(
+                        child: Text(
+                          item.text,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: item.isDone
+                                ? theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6)
+                                : theme.colorScheme.onSurface,
+                            decoration: item.isDone ? TextDecoration.lineThrough : null,
+                            decorationColor: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

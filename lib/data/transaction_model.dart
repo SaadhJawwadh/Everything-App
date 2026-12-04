@@ -19,6 +19,8 @@ class TransactionModel {
   final bool isAiRefined;
   final DateTime? dateModified;
   final String? uuid;
+  final String? receiptImagePath;
+  final String? notes;
 
   bool get isTransfer => category.trim().toLowerCase() == 'transfer';
 
@@ -35,6 +37,8 @@ class TransactionModel {
     this.isAiRefined = false,
     this.dateModified,
     String? uuid,
+    this.receiptImagePath,
+    this.notes,
   }) : uuid = uuid ?? (smsId == null ? const Uuid().v4() : null);
 
   TransactionModel copy({
@@ -50,6 +54,8 @@ class TransactionModel {
     bool? isAiRefined,
     DateTime? dateModified,
     String? uuid,
+    String? receiptImagePath,
+    String? notes,
   }) =>
       TransactionModel(
         id: id ?? this.id,
@@ -64,6 +70,8 @@ class TransactionModel {
         isAiRefined: isAiRefined ?? this.isAiRefined,
         dateModified: dateModified ?? this.dateModified,
         uuid: uuid ?? this.uuid,
+        receiptImagePath: receiptImagePath ?? this.receiptImagePath,
+        notes: notes ?? this.notes,
       );
 
   static TransactionModel fromJson(Map<String, Object?> json) =>
@@ -87,6 +95,8 @@ class TransactionModel {
             ? DateTime.tryParse(json[TransactionFields.dateModified] as String)
             : null,
         uuid: json[TransactionFields.uuid] as String?,
+        receiptImagePath: json[TransactionFields.receiptImagePath] as String?,
+        notes: json[TransactionFields.notes] as String?,
       );
 
   Map<String, Object?> toJson() => {
@@ -102,6 +112,8 @@ class TransactionModel {
         TransactionFields.isAiRefined: isAiRefined ? 1 : 0,
         TransactionFields.dateModified: (dateModified ?? date).toIso8601String(),
         TransactionFields.uuid: uuid,
+        TransactionFields.receiptImagePath: receiptImagePath,
+        TransactionFields.notes: notes,
       };
 }
 
@@ -119,6 +131,8 @@ class TransactionFields {
     isAiRefined,
     dateModified,
     uuid,
+    receiptImagePath,
+    notes,
   ];
 
   static const String id = '_id';
@@ -133,4 +147,6 @@ class TransactionFields {
   static const String isAiRefined = 'isAiRefined';
   static const String dateModified = 'dateModified';
   static const String uuid = 'uuid';
+  static const String receiptImagePath = 'receiptImagePath';
+  static const String notes = 'notes';
 }

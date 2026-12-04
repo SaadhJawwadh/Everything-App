@@ -21,8 +21,8 @@ class QuillCursorHelper {
 
     final currentExtent = selection.extentOffset;
     final int newExtent;
+    final text = controller.document.toPlainText();
     if (byWord) {
-      final text = controller.document.toPlainText();
       int idx = currentExtent.clamp(0, text.length) - 1;
       while (idx > 0 && text[idx].trim().isEmpty) {
         idx--;
@@ -32,7 +32,13 @@ class QuillCursorHelper {
       }
       newExtent = idx.clamp(0, docLen - 1);
     } else {
-      newExtent = (currentExtent - 1).clamp(0, docLen - 1);
+      final before = text.substring(0, currentExtent.clamp(0, text.length));
+      if (before.isEmpty) {
+        newExtent = 0;
+      } else {
+        final clusterLen = before.characters.last.length;
+        newExtent = (currentExtent - clusterLen).clamp(0, docLen - 1);
+      }
     }
 
     controller.updateSelection(
@@ -59,8 +65,8 @@ class QuillCursorHelper {
 
     final currentExtent = selection.extentOffset;
     final int newExtent;
+    final text = controller.document.toPlainText();
     if (byWord) {
-      final text = controller.document.toPlainText();
       int idx = currentExtent.clamp(0, text.length);
       while (idx < text.length && text[idx].trim().isNotEmpty) {
         idx++;
@@ -70,7 +76,14 @@ class QuillCursorHelper {
       }
       newExtent = idx.clamp(0, docLen - 1);
     } else {
-      newExtent = (currentExtent + 1).clamp(0, docLen - 1);
+      final clamped = currentExtent.clamp(0, text.length);
+      final after = text.substring(clamped);
+      if (after.isEmpty) {
+        newExtent = (docLen - 1).clamp(0, docLen - 1);
+      } else {
+        final clusterLen = after.characters.first.length;
+        newExtent = (currentExtent + clusterLen).clamp(0, docLen - 1);
+      }
     }
 
     controller.updateSelection(

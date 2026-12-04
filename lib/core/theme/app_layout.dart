@@ -5,12 +5,14 @@ import 'package:flutter/physics.dart';
 class ExpressiveSpringCurve extends Curve {
   final SpringDescription spring;
   final double startVelocity;
+  final double settleSeconds;
 
   static final Map<(double, double, double, double), SpringSimulation> _simCache = {};
 
   const ExpressiveSpringCurve({
     this.spring = AppLayout.springSpatial,
     this.startVelocity = 0.0,
+    this.settleSeconds = 0.55,
   });
 
   @override
@@ -22,7 +24,13 @@ class ExpressiveSpringCurve extends Curve {
       key,
       () => SpringSimulation(spring, 0.0, 1.0, startVelocity),
     );
-    return sim.x(t);
+    final raw = sim.x(t * settleSeconds);
+    // Guarantee continuity to 1.0 at end of normalized [0..1] window.
+    if (t > 0.90) {
+      final blend = (t - 0.90) / 0.10;
+      return raw + (1.0 - raw) * blend;
+    }
+    return raw;
   }
 }
 

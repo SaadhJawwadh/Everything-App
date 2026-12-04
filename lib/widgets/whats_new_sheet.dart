@@ -39,24 +39,19 @@ class WhatsNewSheet extends StatelessWidget {
         bgColor: theme.colorScheme.primaryContainer.withValues(alpha: isDark ? 0.3 : 0.4),
         items: [
           _WhatsNewItem(
-            icon: Icons.security_rounded,
-            title: "Hardened security & P2P sync",
-            desc: "Encrypt-then-MAC backup & P2P crypto, safer SQLite concurrency, and resilient multi-network device merging.",
-            actionLabel: "Open Security Settings",
-            onAction: () {
-              Navigator.pop(context);
-              AppRouter.push(context, const SecuritySettingsScreen());
-            },
+            icon: Icons.favorite_outline_rounded,
+            title: "Daily wellness journal & cycle insights",
+            desc: "Log daily mood and symptoms with 4-cycle projections, fertile & ovulation windows, and custom alert timing.",
           ),
           _WhatsNewItem(
-            icon: Icons.widgets_outlined,
-            title: "Upgraded Home widgets & 8 languages",
-            desc: "Responsive Material You widgets, instant quick-add, Android 16 AppFunctions, and complete 8-locale parity.",
+            icon: Icons.devices_rounded,
+            title: "Web Companion 2.0 & merge backups",
+            desc: "Compose and edit notes from your browser, scope P2P sync per device, and safely merge encrypted backups.",
           ),
           _WhatsNewItem(
-            icon: Icons.keyboard_command_key_rounded,
-            title: "Faster search, shortcuts & iOS readiness",
-            desc: "Added Ctrl/Cmd + K search and Ctrl/Cmd + E expense shortcuts alongside iOS WidgetKit & AppIntents readiness.",
+            icon: Icons.bolt_rounded,
+            title: "Command palette, OLED dark & quick-add",
+            desc: "Launch actions via Ctrl/Cmd + K, switch to true OLED pitch-black mode, and log expenses right from your Home widget.",
           ),
         ],
       ),
@@ -68,8 +63,8 @@ class WhatsNewSheet extends StatelessWidget {
         items: [
           _WhatsNewItem(
             icon: Icons.auto_awesome_rounded,
-            title: "Polished M3 Expressive UI & accessibility",
-            desc: "High-contrast SnackBar icons, RTL wavy slider tracks, Semantics labels, 48dp touch targets, and expanded Settings Search.",
+            title: "Smarter notes, receipts & Story Cards",
+            desc: "Wiki-links and backlinks, persistent receipt photos, aspect-aware Story Card slides, and 1-tap module locks.",
           ),
         ],
       ),
@@ -81,8 +76,13 @@ class WhatsNewSheet extends StatelessWidget {
         items: [
           _WhatsNewItem(
             icon: Icons.verified_user_rounded,
-            title: "Reliability, finance & note editor fixes",
-            desc: "Resolved notification currency symbols, Unicode search highlights, cross-platform share/SMS guards, and atomic ledger saves.",
+            title: "Privacy, receipt & sync reliability",
+            desc: "Stricter widget and lock-screen privacy, accurate 4-digit receipt totals, and conflict-safe offline sync.",
+            actionLabel: "Open Security Settings",
+            onAction: () {
+              Navigator.pop(context);
+              AppRouter.push(context, const SecuritySettingsScreen());
+            },
           ),
         ],
       ),

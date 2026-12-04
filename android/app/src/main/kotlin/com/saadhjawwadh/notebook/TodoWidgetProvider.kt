@@ -250,6 +250,20 @@ class TodoWidgetProvider : AppWidgetProvider() {
             )
         }
 
+        private fun applyBrandPaletteIfNeeded(
+            context: Context,
+            views: RemoteViews,
+            isStrip: Boolean = false
+        ) {
+            if (WidgetCacheStore.isUseDynamicColor(context)) return
+            views.setInt(android.R.id.background, "setBackgroundResource", R.drawable.widget_background_brand_shape)
+            if (isStrip) {
+                views.setInt(R.id.todo_strip_new_task, "setBackgroundResource", R.drawable.widget_cta_primary_brand_shape)
+                views.setInt(R.id.todo_strip_new_note, "setBackgroundResource", R.drawable.widget_cta_secondary_brand_shape)
+                views.setInt(R.id.todo_strip_search, "setBackgroundResource", R.drawable.widget_cta_secondary_brand_shape)
+            }
+        }
+
         private fun buildStripViews(
             context: Context,
             appWidgetId: Int,
@@ -257,6 +271,7 @@ class TodoWidgetProvider : AppWidgetProvider() {
             isNarrow: Boolean = false
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.todo_widget_strip)
+            applyBrandPaletteIfNeeded(context, views, isStrip = true)
             val unlockIntent = activityIntent(context, appWidgetId, 6, ACTION_VIEW_NOTES)
 
             if (WidgetCacheStore.isTodoLocked(context)) {
@@ -309,6 +324,7 @@ class TodoWidgetProvider : AppWidgetProvider() {
             state: TodoWidgetState
         ): RemoteViews {
             val views = RemoteViews(context.packageName, layoutRes)
+            applyBrandPaletteIfNeeded(context, views)
 
             val unlockPendingIntent = activityIntent(context, appWidgetId, 6, ACTION_VIEW_NOTES)
             views.setOnClickPendingIntent(android.R.id.background, unlockPendingIntent)

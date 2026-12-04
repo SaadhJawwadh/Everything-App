@@ -360,10 +360,21 @@ class UnifiedWidgetProvider : AppWidgetProvider() {
                 )
             )
 
-            val addTxIntent = Intent(context, MainActivity::class.java).apply {
-                action = "com.saadhjawwadh.notebook.ADD_TRANSACTION"
-                data = Uri.parse("widget://unified/$appWidgetId/add_tx")
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            val addTxIntent = if (isFinanceEnabled && !WidgetCacheStore.isFinanceLocked(context)) {
+                Intent(context, FinanceQuickAddActivity::class.java).apply {
+                    data = Uri.parse("widget://unified/$appWidgetId/add_tx")
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                }
+            } else {
+                Intent(context, MainActivity::class.java).apply {
+                    action = if (isFinanceEnabled) {
+                        "com.saadhjawwadh.notebook.ADD_TRANSACTION"
+                    } else {
+                        "com.saadhjawwadh.notebook.OPEN_FINANCE_SETTINGS"
+                    }
+                    data = Uri.parse("widget://unified/$appWidgetId/add_tx")
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                }
             }
             views.setOnClickPendingIntent(
                 R.id.unified_btn_add_tx,

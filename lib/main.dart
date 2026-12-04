@@ -190,10 +190,11 @@ class NoteApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appConfig = context.select<SettingsProvider,
-        ({ThemeMode themeMode, bool useDynamicColor, Locale? currentLocale, double textSize})>(
+        ({ThemeMode themeMode, bool useDynamicColor, bool oledDarkMode, Locale? currentLocale, double textSize})>(
       (s) => (
         themeMode: s.themeMode,
         useDynamicColor: s.useDynamicColor,
+        oledDarkMode: s.oledDarkMode,
         currentLocale: s.currentLocale,
         textSize: s.textSize,
       ),
@@ -210,7 +211,9 @@ class NoteApp extends StatelessWidget {
           theme: AppTheme.createTheme(
               appConfig.useDynamicColor ? lightDynamic : null, Brightness.light),
           darkTheme: AppTheme.createTheme(
-              appConfig.useDynamicColor ? darkDynamic : null, Brightness.dark),
+              appConfig.useDynamicColor ? darkDynamic : null,
+              Brightness.dark,
+              oledDarkMode: appConfig.oledDarkMode),
           themeMode: appConfig.themeMode,
           locale: appConfig.currentLocale,
           home: const HomeScreen(),

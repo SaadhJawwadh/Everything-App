@@ -33,9 +33,9 @@ class RoundedImageEmbedBuilder extends EmbedBuilder {
         ? Image.network(
             imageUrl,
             cacheWidth: 1080,
-            fit: BoxFit.cover,
-            alignment: Alignment.topCenter,
+            fit: BoxFit.contain,
             errorBuilder: (context, error, stackTrace) => Container(
+              height: 160,
               color: Theme.of(context).colorScheme.surfaceContainerHighest,
               child: const Center(
                 child: Icon(Icons.broken_image_outlined, size: 36),
@@ -45,9 +45,9 @@ class RoundedImageEmbedBuilder extends EmbedBuilder {
         : Image.file(
             file!,
             cacheWidth: 1080,
-            fit: BoxFit.cover,
-            alignment: Alignment.topCenter,
+            fit: BoxFit.contain,
             errorBuilder: (context, error, stackTrace) => Container(
+              height: 160,
               color: Theme.of(context).colorScheme.surfaceContainerHighest,
               child: const Center(
                 child: Icon(Icons.broken_image_outlined, size: 36),
@@ -74,8 +74,8 @@ class RoundedImageEmbedBuilder extends EmbedBuilder {
       },
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 8),
-        width: double.infinity, // Mobile friendly: use full width
-        height: 200,
+        width: double.infinity,
+        constraints: const BoxConstraints(maxHeight: 280),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(AppLayout.radiusL),
           child: imageWidget,
@@ -448,6 +448,18 @@ class _TableWidgetState extends State<TableWidget> {
     _triggerSave();
   }
 
+  void _deleteTable() {
+    _debounce?.cancel();
+    final offset = widget.node.documentOffset;
+    if (offset < 0 || offset >= widget.controller.document.length) return;
+    widget.controller.replaceText(
+      offset,
+      1,
+      '',
+      TextSelection.collapsed(offset: offset),
+    );
+  }
+
   Widget _buildTableStructureActionIcon({
     required IconData structureIcon,
     required IconData actionIcon,
@@ -491,50 +503,58 @@ class _TableWidgetState extends State<TableWidget> {
                 border: Border.all(color: borderColor),
               ),
               clipBehavior: Clip.antiAlias,
-              child: Table(
-                border: TableBorder.symmetric(
-                  inside: BorderSide(color: borderColor),
-                ),
-                children: List.generate(_cells.length, (rIndex) {
-                  final isHeader = rIndex == 0;
-                  return TableRow(
-                    decoration: BoxDecoration(
-                      color: isHeader
-                          ? theme.colorScheme.surfaceContainerHigh
-                          : (rIndex % 2 == 1
-                              ? theme.colorScheme.surface
-                              : theme.colorScheme.surfaceContainerLowest),
-                    ),
-                    children: List.generate(_cells[rIndex].length, (cIndex) {
-                      return TableCell(
-                        verticalAlignment: TableCellVerticalAlignment.middle,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          child: TextField(
-                            controller: _controllers[rIndex][cIndex],
-                            focusNode: _focusNodes[rIndex][cIndex],
-                            readOnly: widget.readOnly,
-                            style: TextStyle(
-                              color: theme.colorScheme.onSurface,
-                              fontSize: 13,
-                              fontWeight: isHeader ? FontWeight.w600 : FontWeight.normal,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Table(
+                  defaultColumnWidth: const IntrinsicColumnWidth(),
+                  border: TableBorder.symmetric(
+                    inside: BorderSide(color: borderColor),
+                  ),
+                  children: List.generate(_cells.length, (rIndex) {
+                    final isHeader = rIndex == 0;
+                    return TableRow(
+                      decoration: BoxDecoration(
+                        color: isHeader
+                            ? theme.colorScheme.surfaceContainerHigh
+                            : (rIndex % 2 == 1
+                                ? theme.colorScheme.surface
+                                : theme.colorScheme.surfaceContainerLowest),
+                      ),
+                      children: List.generate(_cells[rIndex].length, (cIndex) {
+                        return TableCell(
+                          verticalAlignment: TableCellVerticalAlignment.middle,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minWidth: 100, maxWidth: 240),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              child: TextField(
+                                controller: _controllers[rIndex][cIndex],
+                                focusNode: _focusNodes[rIndex][cIndex],
+                                readOnly: widget.readOnly,
+                                style: TextStyle(
+                                  color: theme.colorScheme.onSurface,
+                                  fontSize: 13,
+                                  fontWeight: isHeader ? FontWeight.w600 : FontWeight.normal,
+                                ),
+                                decoration: const InputDecoration(
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  filled: false,
+                                  fillColor: Colors.transparent,
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                                ),
+                                onChanged: (text) => _onCellChanged(rIndex, cIndex, text),
+                              ),
                             ),
-                            decoration: const InputDecoration(
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              filled: false,
-                              fillColor: Colors.transparent,
-                              isDense: true,
-                              contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                            ),
-                            onChanged: (text) => _onCellChanged(rIndex, cIndex, text),
                           ),
-                        ),
-                      );
-                    }),
-                  );
-                }),
+                        );
+                      }),
+                    );
+                  }),
+                ),
               ),
             ),
             if (!widget.readOnly)
@@ -584,6 +604,15 @@ class _TableWidgetState extends State<TableWidget> {
                             ),
                             tooltip: 'Remove Column',
                             onPressed: _cells.isNotEmpty && _cells[0].length > 1 ? _removeColumn : null,
+                          ),
+                          IconButton(
+                            icon: Icon(
+                              Icons.delete_outline_rounded,
+                              size: 20,
+                              color: theme.colorScheme.error,
+                            ),
+                            tooltip: 'Delete Table',
+                            onPressed: _deleteTable,
                           ),
                         ],
                       ),

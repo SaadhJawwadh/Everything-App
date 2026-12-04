@@ -4,7 +4,10 @@ import 'transaction_model.dart';
 enum RecurringFrequency {
   daily('daily', 'Daily', 'day'),
   weekly('weekly', 'Weekly', 'week'),
-  monthly('monthly', 'Monthly', 'month');
+  biweekly('biweekly', 'Biweekly', '2 weeks'),
+  monthly('monthly', 'Monthly', 'month'),
+  quarterly('quarterly', 'Quarterly', 'quarter'),
+  yearly('yearly', 'Yearly', 'year');
 
   final String value;
   final String label;
@@ -31,6 +34,25 @@ class RecurringRule {
   final String account;
   final int? _anchorDay;
   final DateTime? updatedAt;
+  final bool isPaused;
+
+  /// Normalized monthly cost/income for budgeting & fixed-commitments header.
+  double get monthlyEquivalent {
+    switch (frequency) {
+      case RecurringFrequency.daily:
+        return amount * 30.0;
+      case RecurringFrequency.weekly:
+        return amount * 4.333;
+      case RecurringFrequency.biweekly:
+        return amount * 2.167;
+      case RecurringFrequency.monthly:
+        return amount;
+      case RecurringFrequency.quarterly:
+        return amount / 3.0;
+      case RecurringFrequency.yearly:
+        return amount / 12.0;
+    }
+  }
 
   /// The original intended day-of-month for recurrence (e.g. 31),
   /// preserved across month-length clamping in shorter months.
@@ -47,6 +69,7 @@ class RecurringRule {
     this.account = AccountType.daily,
     int? anchorDay,
     this.updatedAt,
+    this.isPaused = false,
   }) : _anchorDay = anchorDay;
 
   RecurringRule copyWith({
@@ -60,6 +83,7 @@ class RecurringRule {
     String? account,
     int? anchorDay,
     DateTime? updatedAt,
+    bool? isPaused,
   }) =>
       RecurringRule(
         id: id ?? this.id,
@@ -72,17 +96,17 @@ class RecurringRule {
         account: account ?? this.account,
         anchorDay: anchorDay ?? this.anchorDay,
         updatedAt: updatedAt ?? this.updatedAt,
+        isPaused: isPaused ?? this.isPaused,
       );
 
-  /// The due date that follows [from], respecting month-length clamping
-  /// (a rule due on the 31st fires on the 30th/28th in shorter months,
-  /// but retains its anchor day for subsequent longer months).
   DateTime advance(DateTime from) {
     switch (frequency) {
       case RecurringFrequency.daily:
         return DateTime(from.year, from.month, from.day + 1, from.hour, from.minute);
       case RecurringFrequency.weekly:
         return DateTime(from.year, from.month, from.day + 7, from.hour, from.minute);
+      case RecurringFrequency.biweekly:
+        return DateTime(from.year, from.month, from.day + 14, from.hour, from.minute);
       case RecurringFrequency.monthly:
         final targetDay = anchorDay;
         final nextMonth = DateTime(from.year, from.month + 1, 1);
@@ -90,6 +114,28 @@ class RecurringRule {
         return DateTime(
           nextMonth.year,
           nextMonth.month,
+          targetDay > lastDay ? lastDay : targetDay,
+          from.hour,
+          from.minute,
+        );
+      case RecurringFrequency.quarterly:
+        final targetDay = anchorDay;
+        final nextMonth = DateTime(from.year, from.month + 3, 1);
+        final lastDay = DateTime(nextMonth.year, nextMonth.month + 1, 0).day;
+        return DateTime(
+          nextMonth.year,
+          nextMonth.month,
+          targetDay > lastDay ? lastDay : targetDay,
+          from.hour,
+          from.minute,
+        );
+      case RecurringFrequency.yearly:
+        final targetDay = anchorDay;
+        final nextYearMonth = DateTime(from.year + 1, from.month, 1);
+        final lastDay = DateTime(nextYearMonth.year, nextYearMonth.month + 1, 0).day;
+        return DateTime(
+          nextYearMonth.year,
+          nextYearMonth.month,
           targetDay > lastDay ? lastDay : targetDay,
           from.hour,
           from.minute,
@@ -108,6 +154,7 @@ class RecurringRule {
         RecurringRuleFields.account: account,
         RecurringRuleFields.anchorDay: anchorDay,
         if (updatedAt != null) RecurringRuleFields.updatedAt: updatedAt!.toIso8601String(),
+        RecurringRuleFields.isPaused: isPaused ? 1 : 0,
       };
 
   static RecurringRule fromJson(Map<String, Object?> json) {
@@ -129,6 +176,7 @@ class RecurringRule {
       updatedAt: json[RecurringRuleFields.updatedAt] != null
           ? DateTime.tryParse(json[RecurringRuleFields.updatedAt] as String)
           : null,
+      isPaused: ((json[RecurringRuleFields.isPaused] as num?)?.toInt() ?? 0) == 1,
     );
   }
 }

@@ -49,29 +49,29 @@ class ChangelogRelease {
 
 /// Latest release kept in Dart for synchronous rendering.
 final ChangelogRelease kLatestChangelog = ChangelogRelease(
-  version: 'v3.9.0',
-  date: 'December 2, 2026',
+  version: 'v4.0.0',
+  date: 'December 4, 2026',
   isLatest: true,
   categories: [
     ChangelogCategory(
       title: "What's New",
       items: [
-        'Hardened Security & P2P Sync: Upgraded backup and P2P sync cryptography with Encrypt-then-MAC authentication, safer SQLite concurrency, and resilient multi-network peer merging.',
-        'Upgraded Home Widgets & 8 Languages: Improved Material You widget responsiveness, instant quick-add reliability, Android 16 AppFunctions, and complete 8-locale parity.',
-        'Universal Shortcuts & iOS Readiness: Added Ctrl/Cmd + K (Search) and Ctrl/Cmd + E (New Expense) shortcuts alongside iOS WidgetKit, AppIntents, and Shortcuts readiness.',
+        'Daily Wellness Journal & Cycle Insights: Log daily mood, energy, and symptoms alongside 4-cycle projections, fertile and ovulation windows, phase-symptom patterns, and custom reminder times.',
+        'Web Companion 2.0 & Scoped P2P Sync: Compose and edit notes directly from your desktop browser, revoke active web sessions, choose which modules sync per paired device, and safely merge or replace encrypted backups.',
+        'Command Palette, OLED Pitch-Black & Home Quick-Add: Jump anywhere with Ctrl/Cmd + K, enable true OLED pitch-black dark mode, and log expenses straight from the Home screen widget.',
       ],
     ),
     ChangelogCategory(
       title: 'Improvements',
       items: [
-        'Polished M3 Expressive UI & Accessibility: Enhanced SnackBar contrast, toolbar IconTheme inheritance, RTL wavy slider painting, progress Semantics, and 48dp touch targets.',
-        'Settings & Onboarding Polish: Expanded Settings Search, fixed module-lock controls, and added QR pairing progress & 5-provider sync refresh in onboarding.',
+        'Smarter Notes, Receipt Vault & Story Cards: Added note links and backlinks, persistent receipt photo storage, aspect-aware Story Card pagination, subscription summaries, and 1-tap module locking.',
+        'Refined Controls & Larger Touch Targets: Smoother spring animations, 48dp touch targets across top bars and chips, monthly auto-backup cadence, and an in-app auto-backup browser.',
       ],
     ),
     ChangelogCategory(
       title: 'Fixes',
       items: [
-        'Reliability, Finance & Note Editor Fixes: Fixed notification currency symbols, clamped Unicode search highlights, guarded cross-platform SMS/share APIs, and hardened atomic ledger & split-bill updates.',
+        'Privacy, Receipt & Sync Reliability: Tightened Home widget lock privacy and lock-screen notification discretion, fixed 4-digit receipt total scanning, and preserved conflict copies during offline device sync.',
       ],
     ),
   ],

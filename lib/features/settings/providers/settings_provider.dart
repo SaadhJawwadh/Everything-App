@@ -33,6 +33,9 @@ class SettingsProvider extends ChangeNotifier {
   bool _useDynamicColor = true;
   bool get useDynamicColor => _useDynamicColor;
 
+  bool _oledDarkMode = false;
+  bool get oledDarkMode => _oledDarkMode;
+
   NoteViewMode _noteViewMode = NoteViewMode.grid;
 
   NoteViewMode get noteViewMode => _noteViewMode;
@@ -133,6 +136,24 @@ class SettingsProvider extends ChangeNotifier {
 
   bool _hideWidgetDataWhenLocked = false;
   bool get hideWidgetDataWhenLocked => _hideWidgetDataWhenLocked;
+
+  bool _privateLockScreenNotifications = true;
+  bool get privateLockScreenNotifications => _privateLockScreenNotifications;
+
+  bool _periodNotify2DaysBefore = true;
+  bool get periodNotify2DaysBefore => _periodNotify2DaysBefore;
+
+  bool _periodNotify1DayBefore = true;
+  bool get periodNotify1DayBefore => _periodNotify1DayBefore;
+
+  bool _periodNotify1DayLate = true;
+  bool get periodNotify1DayLate => _periodNotify1DayLate;
+
+  String _periodNotifyTime = '09:00';
+  String get periodNotifyTime => _periodNotifyTime;
+
+  bool _fetchLinkPreviews = false;
+  bool get fetchLinkPreviews => _fetchLinkPreviews;
 
   bool _budgetAlertsEnabled = true;
   bool get budgetAlertsEnabled => _budgetAlertsEnabled;
@@ -296,6 +317,13 @@ class SettingsProvider extends ChangeNotifier {
     _lockHealth = prefs.getBool('lockHealth') ?? false;
     _screenshotShieldEnabled = prefs.getBool('screenshotShieldEnabled') ?? false;
     _hideWidgetDataWhenLocked = prefs.getBool('hideWidgetDataWhenLocked') ?? false;
+    _privateLockScreenNotifications =
+        prefs.getBool('privateLockScreenNotifications') ?? true;
+    _periodNotify2DaysBefore = prefs.getBool('periodNotify2DaysBefore') ?? true;
+    _periodNotify1DayBefore = prefs.getBool('periodNotify1DayBefore') ?? true;
+    _periodNotify1DayLate = prefs.getBool('periodNotify1DayLate') ?? true;
+    _periodNotifyTime = prefs.getString('periodNotifyTime') ?? '09:00';
+    _fetchLinkPreviews = prefs.getBool('fetchLinkPreviews') ?? false;
     _budgetAlertsEnabled = prefs.getBool('budgetAlertsEnabled') ?? true;
     _billRemindersEnabled = prefs.getBool('billRemindersEnabled') ?? true;
     _weeklyDigestEnabled = prefs.getBool('weeklyDigestEnabled') ?? false;
@@ -347,6 +375,7 @@ class SettingsProvider extends ChangeNotifier {
 
     _useOnDeviceAi = prefs.getBool('useOnDeviceAi') ?? false;
     _useDynamicColor = prefs.getBool('useDynamicColor') ?? true;
+    _oledDarkMode = prefs.getBool('oledDarkMode') ?? false;
     _dailySyncEnabled = prefs.getBool('dailySyncEnabled') ?? false;
     _dailySyncTime = prefs.getString('dailySyncTime') ?? '20:00';
     _smsSyncFrequency = prefs.getString('smsSyncFrequency') ?? '12';
@@ -788,6 +817,13 @@ class SettingsProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> setOledDarkMode(bool value) async {
+    _oledDarkMode = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('oledDarkMode', value);
+    notifyListeners();
+  }
+
   Future<void> setIsPeriodTrackerEnabled(bool enabled) async {
     _isPeriodTrackerEnabled = enabled;
     final prefs = await SharedPreferences.getInstance();
@@ -807,6 +843,13 @@ class SettingsProvider extends ChangeNotifier {
     _isDiscreetHealthMode = enabled;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('isDiscreetHealthMode', enabled);
+    notifyListeners();
+  }
+
+  Future<void> setFetchLinkPreviews(bool enabled) async {
+    _fetchLinkPreviews = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('fetchLinkPreviews', enabled);
     notifyListeners();
   }
 
@@ -904,6 +947,53 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setPeriodNotify2DaysBefore(bool enabled) async {
+    _periodNotify2DaysBefore = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('periodNotify2DaysBefore', enabled);
+    if (!kIsWeb) {
+      await NotificationService.schedulePeriodNotifications();
+    }
+    notifyListeners();
+  }
+
+  Future<void> setPeriodNotify1DayBefore(bool enabled) async {
+    _periodNotify1DayBefore = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('periodNotify1DayBefore', enabled);
+    if (!kIsWeb) {
+      await NotificationService.schedulePeriodNotifications();
+    }
+    notifyListeners();
+  }
+
+  Future<void> setPeriodNotify1DayLate(bool enabled) async {
+    _periodNotify1DayLate = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('periodNotify1DayLate', enabled);
+    if (!kIsWeb) {
+      await NotificationService.schedulePeriodNotifications();
+    }
+    notifyListeners();
+  }
+
+  Future<void> setPeriodNotifyTime(String hhmm) async {
+    _periodNotifyTime = hhmm;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('periodNotifyTime', hhmm);
+    if (!kIsWeb) {
+      await NotificationService.schedulePeriodNotifications();
+    }
+    notifyListeners();
+  }
+
+  Future<void> setPrivateLockScreenNotifications(bool enabled) async {
+    _privateLockScreenNotifications = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('privateLockScreenNotifications', enabled);
+    notifyListeners();
+  }
+
   Future<void> setDailySyncEnabled(bool enabled) async {
     _dailySyncEnabled = enabled;
     final prefs = await SharedPreferences.getInstance();
@@ -975,6 +1065,7 @@ class SettingsProvider extends ChangeNotifier {
         'customIncomeRules': _customIncomeRules,
         'useOnDeviceAi': _useOnDeviceAi,
         'useDynamicColor': _useDynamicColor,
+        'oledDarkMode': _oledDarkMode,
         'dailySyncEnabled': _dailySyncEnabled,
         'dailySyncTime': _dailySyncTime,
         'smsSyncFrequency': _smsSyncFrequency,
@@ -994,6 +1085,12 @@ class SettingsProvider extends ChangeNotifier {
         'lockHealth': _lockHealth,
         'screenshotShieldEnabled': _screenshotShieldEnabled,
         'hideWidgetDataWhenLocked': _hideWidgetDataWhenLocked,
+        'privateLockScreenNotifications': _privateLockScreenNotifications,
+        'periodNotify2DaysBefore': _periodNotify2DaysBefore,
+        'periodNotify1DayBefore': _periodNotify1DayBefore,
+        'periodNotify1DayLate': _periodNotify1DayLate,
+        'periodNotifyTime': _periodNotifyTime,
+        'fetchLinkPreviews': _fetchLinkPreviews,
         'budgetAlertsEnabled': _budgetAlertsEnabled,
         'billRemindersEnabled': _billRemindersEnabled,
         'weeklyDigestEnabled': _weeklyDigestEnabled,
@@ -1103,9 +1200,17 @@ class SettingsProvider extends ChangeNotifier {
         final val = map['useOnDeviceAi'];
         if (val is bool) await setUseOnDeviceAi(val);
       }
+      if (map.containsKey('fetchLinkPreviews')) {
+        final val = map['fetchLinkPreviews'];
+        if (val is bool) await setFetchLinkPreviews(val);
+      }
       if (map.containsKey('useDynamicColor')) {
         final val = map['useDynamicColor'];
         if (val is bool) await setUseDynamicColor(val);
+      }
+      if (map.containsKey('oledDarkMode')) {
+        final val = map['oledDarkMode'];
+        if (val is bool) await setOledDarkMode(val);
       }
       if (map.containsKey('customExpenseRules')) {
         final rules = map['customExpenseRules'];
@@ -1227,6 +1332,26 @@ class SettingsProvider extends ChangeNotifier {
       if (map.containsKey('hideWidgetDataWhenLocked')) {
         final val = map['hideWidgetDataWhenLocked'];
         if (val is bool) await setHideWidgetDataWhenLocked(val);
+      }
+      if (map.containsKey('privateLockScreenNotifications')) {
+        final val = map['privateLockScreenNotifications'];
+        if (val is bool) await setPrivateLockScreenNotifications(val);
+      }
+      if (map.containsKey('periodNotify2DaysBefore')) {
+        final val = map['periodNotify2DaysBefore'];
+        if (val is bool) await setPeriodNotify2DaysBefore(val);
+      }
+      if (map.containsKey('periodNotify1DayBefore')) {
+        final val = map['periodNotify1DayBefore'];
+        if (val is bool) await setPeriodNotify1DayBefore(val);
+      }
+      if (map.containsKey('periodNotify1DayLate')) {
+        final val = map['periodNotify1DayLate'];
+        if (val is bool) await setPeriodNotify1DayLate(val);
+      }
+      if (map.containsKey('periodNotifyTime')) {
+        final val = map['periodNotifyTime'];
+        if (val is String && val.contains(':')) await setPeriodNotifyTime(val);
       }
       if (map.containsKey('budgetAlertsEnabled')) {
         final val = map['budgetAlertsEnabled'];

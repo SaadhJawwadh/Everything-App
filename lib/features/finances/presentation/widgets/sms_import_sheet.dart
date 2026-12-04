@@ -106,15 +106,18 @@ class _SmsImportSheetState extends State<SmsImportSheet> {
           const SizedBox(height: 16),
           ...List.generate(_periods.length, (i) {
             final (label, _) = _periods[i];
+            final isSelected = _selectedIndex == i;
             return Material(
               color: Colors.transparent,
-              child: RadioListTile<int>(
+              child: ListTile(
+                leading: Icon(
+                  isSelected
+                      ? Icons.radio_button_checked_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  color: isSelected ? colorScheme.primary : colorScheme.onSurfaceVariant,
+                ),
                 title: Text(label),
-                value: i,
-                // ignore: deprecated_member_use
-                groupValue: _selectedIndex,
-                // ignore: deprecated_member_use
-                onChanged: (v) => setState(() => _selectedIndex = v!),
+                onTap: () => setState(() => _selectedIndex = i),
                 contentPadding: EdgeInsets.zero,
                 dense: true,
               ),

@@ -2,6 +2,7 @@ import 'package:sqflite_sqlcipher/sqflite.dart';
 import 'package:flutter/foundation.dart';
 import '../../../data/database_helper.dart';
 import '../../../data/period_log_model.dart';
+import 'models/daily_health_log_model.dart';
 import '../../../data/database_constants.dart';
 import '../../../services/notification_service.dart';
 import '../../sync/providers/p2p_sync_provider.dart';
@@ -75,5 +76,57 @@ class PeriodRepository {
     final db = await _db;
     final result = await db.query(TableNames.periodLogs, where: '${PeriodLogFields.notes} LIKE ? OR ${PeriodLogFields.intensity} LIKE ?', whereArgs: ['%$keyword%', '%$keyword%'], orderBy: '${PeriodLogFields.startDate} DESC');
     return result.map((json) => PeriodLog.fromMap(json)).toList();
+  }
+
+  Future<DailyHealthLog> upsertDailyHealthLog(DailyHealthLog log) async {
+    final db = await _db;
+    final stamped = log.copyWith(
+      updatedAt: DateTime.now(),
+      clearDeletedAt: true,
+    );
+    await db.insert(
+      TableNames.dailyHealthLogs,
+      stamped.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    P2pSyncProvider.activeInstance?.triggerEventSync();
+    return stamped;
+  }
+
+  Future<DailyHealthLog?> readDailyHealthLog(String dateKey) async {
+    final db = await _db;
+    final rows = await db.query(
+      TableNames.dailyHealthLogs,
+      where: '${DailyHealthLogFields.dateKey} = ? AND ${DailyHealthLogFields.deletedAt} IS NULL',
+      whereArgs: [dateKey],
+      limit: 1,
+    );
+    return rows.isNotEmpty ? DailyHealthLog.fromMap(rows.first) : null;
+  }
+
+  Future<List<DailyHealthLog>> readAllDailyHealthLogs() async {
+    final db = await _db;
+    final rows = await db.query(
+      TableNames.dailyHealthLogs,
+      where: '${DailyHealthLogFields.deletedAt} IS NULL',
+      orderBy: '${DailyHealthLogFields.dateKey} DESC',
+    );
+    return rows.map((row) => DailyHealthLog.fromMap(row)).toList();
+  }
+
+  Future<int> deleteDailyHealthLog(String dateKey) async {
+    final db = await _db;
+    final nowIso = DateTime.now().toIso8601String();
+    final res = await db.update(
+      TableNames.dailyHealthLogs,
+      {
+        DailyHealthLogFields.deletedAt: nowIso,
+        DailyHealthLogFields.updatedAt: nowIso,
+      },
+      where: '${DailyHealthLogFields.dateKey} = ?',
+      whereArgs: [dateKey],
+    );
+    P2pSyncProvider.activeInstance?.triggerEventSync();
+    return res;
   }
 }

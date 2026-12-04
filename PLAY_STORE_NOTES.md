@@ -1,12 +1,18 @@
 <en-US>
-Everything App 3.9.0: Security, Widgets & iOS Readiness
-• Hardened Security & P2P Sync: EtM encryption, safer SQLite concurrency, and atomic ledger & split-bill saves.
-• Upgraded Widgets & 8 Languages: Responsive Material You widgets, instant quick-add, and full 8-locale parity.
-• Shortcuts & iOS Readiness: Ctrl/Cmd+K & E shortcuts, M3 Expressive polish, and iOS WidgetKit readiness.
+🌟 What's New in 4.0.0
+• Daily Wellness Journal: mood/symptom logs, 4-cycle forecasts & custom alerts.
+• Web Companion 2.0: edit notes in your browser, scoped P2P sync & merge backups.
+• OLED pitch-black mode, Ctrl/Cmd+K command palette & widget expense quick-add.
+
+🚀 Improvements & Fixes
+• Note links, persistent receipts, smarter Story Cards, stricter widget privacy & 4-digit receipt scan fixes.
 </en-US>
 <ta-IN>
-Everything App 3.9.0: பாதுகாப்பு, விட்ஜெட் மேம்பாடு & iOS தயார்நிலை
-• மேம்பட்ட பாதுகாப்பு & P2P: EtM குறியாக்கம், பாதுகாப்பான SQLite & துல்லியமான நிதி/பில் பகிர்வு.
-• விட்ஜெட்கள் & 8 மொழிகள்: Material You முகப்பு விட்ஜெட் வேகம் & 8 மொழி ஆதரவு.
-• தேடல் & குறுக்குவழிகள்: Ctrl/Cmd+K & E குறுக்குவழிகள், M3 வடிவமைப்பு & iOS WidgetKit தயார்நிலை.
+🌟 4.0.0 புதிய அம்சங்கள்
+• தினசரி நலன் பதிவேடு: மனநிலை, அறிகுறிகள் & 4-சுழற்சி கணிப்புகள்.
+• Web Companion 2.0: உலாவியில் குறிப்பு திருத்தம், P2P தேர்ந்தெடுத்த ஒத்திசைவு & காப்பு இணைப்பு.
+• OLED கருப்பு தீம், Ctrl/Cmd+K & விட்ஜெட் விரைவு செலவு பதிவு.
+
+🚀 மேம்பாடுகள் & திருத்தங்கள்
+• குறிப்பு இணைப்புகள், ரசீது சேமிப்பு, மேம்பட்ட தனியுரிமை & ரசீது ஸ்கேன் திருத்தங்கள்.
 </ta-IN>

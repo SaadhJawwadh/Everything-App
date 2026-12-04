@@ -1,9 +1,36 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../../../data/period_log_model.dart';
+import '../data/models/daily_health_log_model.dart';
 import '../data/period_repository.dart';
 import '../../../services/period_prediction_service.dart';
 import '../../../services/p2p_sync_service.dart';
+
+/// Historical cycle summary entry for Cycle History list.
+class CycleHistoryEntry {
+  final PeriodLog log;
+  final int? cycleLengthDays;
+  final int durationDays;
+  final List<String> dailySymptoms;
+
+  const CycleHistoryEntry({
+    required this.log,
+    required this.cycleLengthDays,
+    required this.durationDays,
+    this.dailySymptoms = const [],
+  });
+}
+
+/// Phase-to-symptom frequency correlation summary.
+class PhaseSymptomCorrelation {
+  final String phaseName;
+  final List<MapEntry<String, int>> topSymptoms;
+
+  const PhaseSymptomCorrelation({
+    required this.phaseName,
+    required this.topSymptoms,
+  });
+}
 
 /// Reactive provider managing Menstrual Cycle logs, predictions, phase calculations, and stats.
 class PeriodTrackerProvider extends ChangeNotifier {
@@ -22,14 +49,18 @@ class PeriodTrackerProvider extends ChangeNotifier {
   CycleStats _cycleStats = CycleStats.initial();
 
   Map<int, PeriodLog> _logsByDayKey = const {};
+  List<DailyHealthLog> _dailyLogs = [];
+  Map<String, DailyHealthLog> _dailyLogsByDateKey = const {};
   Set<int> _predictedDayKeys = const {};
   Set<int> _ovulationDayKeys = const {};
+  Set<int> _fertileDayKeys = const {};
   int? _cachedCycleVariationDays;
 
   static int _dayKey(DateTime d) => d.year * 10000 + d.month * 100 + d.day;
 
   // Getters
   List<PeriodLog> get logs => List.unmodifiable(_logs);
+  List<DailyHealthLog> get dailyLogs => List.unmodifiable(_dailyLogs);
   bool get isLoading => _isLoading;
   DateTime? get predictedNextPeriod => _predictedNextPeriod;
   DateTime? get predictedOvulation => _predictedOvulation;
@@ -103,6 +134,10 @@ class PeriodTrackerProvider extends ChangeNotifier {
     }
 
     _logs = await PeriodRepository.instance.readAllPeriodLogs();
+    _dailyLogs = await PeriodRepository.instance.readAllDailyHealthLogs();
+    _dailyLogsByDateKey = {
+      for (final d in _dailyLogs) d.dateKey: d,
+    };
     _avgCycleLength = await PeriodPredictionService.calculateAverageCycleLength(_logs);
     _predictedNextPeriod = await PeriodPredictionService.estimateNextPeriod(_logs, _avgCycleLength);
     _predictedOvulation = await PeriodPredictionService.estimateOvulationDate(_logs, _predictedNextPeriod, _avgCycleLength);
@@ -132,22 +167,42 @@ class PeriodTrackerProvider extends ChangeNotifier {
     _logsByDayKey = byDay;
 
     final predicted = <int>{};
+    final ovulation = <int>{};
+    final fertile = <int>{};
+    final predictedDuration = _cycleStats.avgPeriodDuration.clamp(2, 10);
     if (_predictedNextPeriod != null) {
-      final p = DateTime.utc(_predictedNextPeriod!.year, _predictedNextPeriod!.month, _predictedNextPeriod!.day);
-      for (int i = 0; i < 5; i++) {
-        predicted.add(_dayKey(p.add(Duration(days: i))));
+      final baseNext = DateTime.utc(
+        _predictedNextPeriod!.year,
+        _predictedNextPeriod!.month,
+        _predictedNextPeriod!.day,
+      );
+      for (int cycleIndex = 0; cycleIndex < 4; cycleIndex++) {
+        final cycleStart = baseNext.add(Duration(days: _avgCycleLength * cycleIndex));
+        for (int i = 0; i < predictedDuration; i++) {
+          predicted.add(_dayKey(cycleStart.add(Duration(days: i))));
+        }
+      }
+    }
+
+    if (_predictedOvulation != null) {
+      final baseOvulation = DateTime.utc(
+        _predictedOvulation!.year,
+        _predictedOvulation!.month,
+        _predictedOvulation!.day,
+      );
+      for (int cycleIndex = 0; cycleIndex < 4; cycleIndex++) {
+        final ov = baseOvulation.add(Duration(days: _avgCycleLength * cycleIndex));
+        for (int i = -1; i <= 1; i++) {
+          ovulation.add(_dayKey(ov.add(Duration(days: i))));
+        }
+        for (int i = -4; i <= 1; i++) {
+          fertile.add(_dayKey(ov.add(Duration(days: i))));
+        }
       }
     }
     _predictedDayKeys = predicted;
-
-    final ovulation = <int>{};
-    if (_predictedOvulation != null) {
-      final p = DateTime.utc(_predictedOvulation!.year, _predictedOvulation!.month, _predictedOvulation!.day);
-      for (int i = -1; i <= 1; i++) {
-        ovulation.add(_dayKey(p.add(Duration(days: i))));
-      }
-    }
     _ovulationDayKeys = ovulation;
+    _fertileDayKeys = fertile;
   }
 
   void _calculateCyclePhase() {
@@ -207,9 +262,143 @@ class PeriodTrackerProvider extends ChangeNotifier {
 
   PeriodLog? getLogForDay(DateTime day) => _logsByDayKey[_dayKey(day)];
 
+  DailyHealthLog? getDailyLogForDay(DateTime day) =>
+      _dailyLogsByDateKey[DailyHealthLog.formatDateKey(day)];
+
   bool isPredictedDay(DateTime day) => _predictedDayKeys.contains(_dayKey(day));
 
   bool isOvulationDay(DateTime day) => _ovulationDayKeys.contains(_dayKey(day));
+
+  bool isFertileDay(DateTime day) => _fertileDayKeys.contains(_dayKey(day));
+
+  /// Historical cycles paired with cycle length, bleed duration, and correlated daily symptoms.
+  List<CycleHistoryEntry> get cycleHistory {
+    if (_logs.isEmpty) return const [];
+    final sorted = List<PeriodLog>.from(_logs)
+      ..sort((a, b) => b.startDate.compareTo(a.startDate));
+    final now = DateTime.now();
+    final todayUtc = DateTime.utc(now.year, now.month, now.day);
+    final entries = <CycleHistoryEntry>[];
+    for (int i = 0; i < sorted.length; i++) {
+      final log = sorted[i];
+      final startUtc = DateTime.utc(log.startDate.year, log.startDate.month, log.startDate.day);
+      final endUtc = log.endDate != null
+          ? DateTime.utc(log.endDate!.year, log.endDate!.month, log.endDate!.day)
+          : todayUtc;
+      final durationDays = (endUtc.difference(startUtc).inDays + 1).clamp(1, 30);
+
+      int? cycleLength;
+      if (i > 0) {
+        final newerStart = DateTime.utc(
+          sorted[i - 1].startDate.year,
+          sorted[i - 1].startDate.month,
+          sorted[i - 1].startDate.day,
+        );
+        final diff = newerStart.difference(startUtc).inDays;
+        if (diff >= 15 && diff <= 60) {
+          cycleLength = diff;
+        }
+      }
+
+      final nextCycleBound = i > 0
+          ? DateTime.utc(
+              sorted[i - 1].startDate.year,
+              sorted[i - 1].startDate.month,
+              sorted[i - 1].startDate.day,
+            )
+          : todayUtc.add(const Duration(days: 1));
+      final collectedSymptoms = <String>{...log.symptoms};
+      for (final daily in _dailyLogs) {
+        final d = DailyHealthLog.parseDateKey(daily.dateKey);
+        if (d != null && !d.isBefore(startUtc) && d.isBefore(nextCycleBound)) {
+          collectedSymptoms.addAll(daily.symptoms);
+        }
+      }
+
+      entries.add(
+        CycleHistoryEntry(
+          log: log,
+          cycleLengthDays: cycleLength,
+          durationDays: durationDays,
+          dailySymptoms: collectedSymptoms.toList(),
+        ),
+      );
+    }
+    return entries;
+  }
+
+  /// Correlates logged period and daily check-in symptoms with each cycle phase.
+  List<PhaseSymptomCorrelation> get phaseSymptomCorrelations {
+    if (_logs.isEmpty && _dailyLogs.isEmpty) return const [];
+    final sorted = List<PeriodLog>.from(_logs)
+      ..sort((a, b) => a.startDate.compareTo(b.startDate));
+    final Map<String, Map<String, int>> counts = {
+      'Menstrual': {},
+      'Follicular': {},
+      'Ovulatory': {},
+      'Luteal': {},
+    };
+
+    for (final log in sorted) {
+      for (final s in log.symptoms) {
+        counts['Menstrual']![s] = (counts['Menstrual']![s] ?? 0) + 1;
+      }
+    }
+
+    final ovulationDay =
+        (_avgCycleLength - PeriodPredictionService.lutealPhaseLengthDays)
+            .clamp(8, _avgCycleLength - 4);
+    final follicularEnd = ovulationDay - 1;
+    final ovulatoryEnd = (ovulationDay + 2).clamp(ovulationDay, _avgCycleLength - 1);
+
+    for (final daily in _dailyLogs) {
+      if (daily.symptoms.isEmpty) continue;
+      final d = DailyHealthLog.parseDateKey(daily.dateKey);
+      if (d == null) continue;
+
+      PeriodLog? cycleLog;
+      for (final log in sorted.reversed) {
+        final startUtc = DateTime.utc(log.startDate.year, log.startDate.month, log.startDate.day);
+        if (!d.isBefore(startUtc)) {
+          cycleLog = log;
+          break;
+        }
+      }
+      if (cycleLog == null) continue;
+      final startUtc = DateTime.utc(cycleLog.startDate.year, cycleLog.startDate.month, cycleLog.startDate.day);
+      final cycleDay = d.difference(startUtc).inDays + 1;
+      if (cycleDay < 1 || cycleDay > _avgCycleLength + 10) continue;
+
+      final String phase;
+      if (cycleDay <= 5) {
+        phase = 'Menstrual';
+      } else if (cycleDay <= follicularEnd) {
+        phase = 'Follicular';
+      } else if (cycleDay <= ovulatoryEnd) {
+        phase = 'Ovulatory';
+      } else {
+        phase = 'Luteal';
+      }
+
+      for (final s in daily.symptoms) {
+        counts[phase]![s] = (counts[phase]![s] ?? 0) + 1;
+      }
+    }
+
+    final result = <PhaseSymptomCorrelation>[];
+    for (final entry in counts.entries) {
+      if (entry.value.isEmpty) continue;
+      final top = entry.value.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      result.add(
+        PhaseSymptomCorrelation(
+          phaseName: entry.key,
+          topSymptoms: top.take(3).toList(),
+        ),
+      );
+    }
+    return result;
+  }
 
   PeriodLog? getCurrentOngoingPeriod() {
     return _logs.where((l) => l.endDate == null).firstOrNull;
@@ -233,9 +422,9 @@ class PeriodTrackerProvider extends ChangeNotifier {
     return false;
   }
 
-  Future<bool> togglePeriodStatus() async {
-    final now = DateTime.now();
-    final todayUtc = DateTime.utc(now.year, now.month, now.day);
+  Future<bool> togglePeriodStatus({DateTime? onDay}) async {
+    final target = onDay ?? DateTime.now();
+    final targetUtc = DateTime.utc(target.year, target.month, target.day);
 
     final ongoing = getCurrentOngoingPeriod();
     if (ongoing != null) {
@@ -244,25 +433,50 @@ class PeriodTrackerProvider extends ChangeNotifier {
         ongoing.startDate.month,
         ongoing.startDate.day,
       );
-      final effectiveEnd = todayUtc.isBefore(startUtc) ? startUtc : todayUtc;
+      final effectiveEnd = targetUtc.isBefore(startUtc) ? startUtc : targetUtc;
       final updated = ongoing.copyWith(endDate: effectiveEnd);
       if (checkOverlap(ongoing.startDate, effectiveEnd, ongoing.id)) {
         return false;
       }
       await PeriodRepository.instance.updatePeriodLog(updated);
     } else {
-      if (checkOverlap(todayUtc, null)) {
+      if (checkOverlap(targetUtc, null)) {
         return false;
       }
       final newLog = PeriodLog(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
-        startDate: todayUtc,
+        startDate: targetUtc,
         intensity: 'Medium',
       );
       await PeriodRepository.instance.createPeriodLog(newLog);
     }
     await loadData();
     return true;
+  }
+
+  /// Stops an ongoing period on [day] (clamped >= log.startDate).
+  Future<bool> stopOngoingPeriodOn(DateTime day) => togglePeriodStatus(onDay: day);
+
+  Future<void> saveDailyHealthLog(DailyHealthLog log) async {
+    if (log.isEmpty) {
+      await deleteDailyHealthLog(log.dateKey);
+      return;
+    }
+    final saved = await PeriodRepository.instance.upsertDailyHealthLog(log);
+    _dailyLogsByDateKey = Map<String, DailyHealthLog>.from(_dailyLogsByDateKey)
+      ..[saved.dateKey] = saved;
+    _dailyLogs = _dailyLogsByDateKey.values.toList()
+      ..sort((a, b) => b.dateKey.compareTo(a.dateKey));
+    notifyListeners();
+  }
+
+  Future<void> deleteDailyHealthLog(String dateKey) async {
+    _dailyLogsByDateKey = Map<String, DailyHealthLog>.from(_dailyLogsByDateKey)
+      ..remove(dateKey);
+    _dailyLogs = _dailyLogsByDateKey.values.toList()
+      ..sort((a, b) => b.dateKey.compareTo(a.dateKey));
+    notifyListeners();
+    await PeriodRepository.instance.deleteDailyHealthLog(dateKey);
   }
 
   Future<bool> createLog(PeriodLog log) async {

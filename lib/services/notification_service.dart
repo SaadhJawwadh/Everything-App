@@ -148,43 +148,68 @@ class NotificationService {
       final nextPeriodDate = await PeriodPredictionService.estimateNextPeriod();
       if (nextPeriodDate == null) return; // No logs yet
 
-      // 4. Get notification text setting
+      // 4. Get notification text & custom schedule preferences
       final discreetText =
           prefs.getString('discreetNotificationText') ?? 'Check the app';
+      final notify2Before = prefs.getBool('periodNotify2DaysBefore') ?? true;
+      final notify1Before = prefs.getBool('periodNotify1DayBefore') ?? true;
+      final notify1Late = prefs.getBool('periodNotify1DayLate') ?? true;
+      final notifyTimeRaw = prefs.getString('periodNotifyTime') ?? '09:00';
+      final timeParts = notifyTimeRaw.split(':');
+      final hour = (timeParts.length == 2 ? int.tryParse(timeParts[0]) : null) ?? 9;
+      final minute = (timeParts.length == 2 ? int.tryParse(timeParts[1]) : null) ?? 0;
 
       final now = DateTime.now();
 
-      // Schedule: 2 Days before (check normalized 9:00 AM schedule time against now)
-      final twoDaysScheduled = _normalizeTime(nextPeriodDate.subtract(const Duration(days: 2)));
-      if (twoDaysScheduled.isAfter(now)) {
-        await _scheduleNotification(
-          id: 1,
-          title: 'Reminder',
-          body: discreetText,
-          scheduledDate: twoDaysScheduled,
+      // Schedule: 2 Days before
+      if (notify2Before) {
+        final twoDaysScheduled = _normalizeTime(
+          nextPeriodDate.subtract(const Duration(days: 2)),
+          hour: hour,
+          minute: minute,
         );
+        if (twoDaysScheduled.isAfter(now)) {
+          await _scheduleNotification(
+            id: 1,
+            title: 'Reminder',
+            body: discreetText,
+            scheduledDate: twoDaysScheduled,
+          );
+        }
       }
 
       // Schedule: 1 Day before
-      final oneDayScheduled = _normalizeTime(nextPeriodDate.subtract(const Duration(days: 1)));
-      if (oneDayScheduled.isAfter(now)) {
-        await _scheduleNotification(
-          id: 2,
-          title: 'Reminder',
-          body: discreetText,
-          scheduledDate: oneDayScheduled,
+      if (notify1Before) {
+        final oneDayScheduled = _normalizeTime(
+          nextPeriodDate.subtract(const Duration(days: 1)),
+          hour: hour,
+          minute: minute,
         );
+        if (oneDayScheduled.isAfter(now)) {
+          await _scheduleNotification(
+            id: 2,
+            title: 'Reminder',
+            body: discreetText,
+            scheduledDate: oneDayScheduled,
+          );
+        }
       }
 
       // Schedule: 1 Day late
-      final oneDayLateScheduled = _normalizeTime(nextPeriodDate.add(const Duration(days: 1)));
-      if (oneDayLateScheduled.isAfter(now)) {
-        await _scheduleNotification(
-          id: 3,
-          title: 'Reminder',
-          body: discreetText,
-          scheduledDate: oneDayLateScheduled,
+      if (notify1Late) {
+        final oneDayLateScheduled = _normalizeTime(
+          nextPeriodDate.add(const Duration(days: 1)),
+          hour: hour,
+          minute: minute,
         );
+        if (oneDayLateScheduled.isAfter(now)) {
+          await _scheduleNotification(
+            id: 3,
+            title: 'Reminder',
+            body: discreetText,
+            scheduledDate: oneDayLateScheduled,
+          );
+        }
       }
     } catch (e) {
       debugPrint('Error scheduling period notifications: $e');
@@ -262,9 +287,9 @@ class NotificationService {
     }
   }
 
-  /// Helper to set the notification time to 9:00 AM on the target date.
-  static DateTime _normalizeTime(DateTime date) {
-    return DateTime(date.year, date.month, date.day, 9, 0);
+  /// Helper to set the notification time (defaults to 9:00 AM on the target date).
+  static DateTime _normalizeTime(DateTime date, {int hour = 9, int minute = 0}) {
+    return DateTime(date.year, date.month, date.day, hour.clamp(0, 23), minute.clamp(0, 59));
   }
 
   /// Stable notification id for a note's reminder, namespaced into a high
@@ -282,6 +307,14 @@ class NotificationService {
     await cancelNoteReminder(noteId);
     if (!when.isAfter(DateTime.now())) return;
 
+    bool redactTitle = false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final privateNotifs = prefs.getBool('privateLockScreenNotifications') ?? true;
+      final appLocked = prefs.getBool('appLockEnabled') ?? false;
+      redactTitle = privateNotifs && appLocked;
+    } catch (_) {}
+
     const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       'note_reminder_channel',
       'Note Reminders',
@@ -296,7 +329,11 @@ class NotificationService {
       await _zonedScheduleWithInexactFallback(
         id: noteReminderId(noteId),
         title: 'Note reminder',
-        body: noteTitle.trim().isEmpty ? 'You have a note to revisit' : noteTitle.trim(),
+        body: redactTitle
+            ? 'You have a private note reminder'
+            : (noteTitle.trim().isEmpty
+                ? 'You have a note to revisit'
+                : noteTitle.trim()),
         scheduledDate: tz.TZDateTime.from(when, tz.local),
         details: const NotificationDetails(
           android: androidDetails,
@@ -592,13 +629,20 @@ class NotificationService {
       if (prefs.getBool(dedupKey) ?? false) return;
 
       await prefs.setBool(dedupKey, true);
+      final privateFinances = (prefs.getBool('privateLockScreenNotifications') ?? true) &&
+          ((prefs.getBool('appLockEnabled') ?? false) ||
+              (prefs.getBool('lockFinances') ?? false));
       final currency = AppConstants.getCurrencyInfo(prefs.getString('currency') ?? 'LKR').symbol;
       await _notificationsPlugin.show(
         budgetNotificationId(category, threshold),
-        threshold == 100
-            ? '$category Budget Reached (100%)'
-            : '$category Budget at ${pct.round()}%',
-        'Spent $currency ${monthSpend.toStringAsFixed(0)} of $currency ${limit.toStringAsFixed(0)} this month.',
+        privateFinances
+            ? 'Budget Threshold Alert'
+            : (threshold == 100
+                ? '$category Budget Reached (100%)'
+                : '$category Budget at ${pct.round()}%'),
+        privateFinances
+            ? 'Open Everything App to review your monthly budget status.'
+            : 'Spent $currency ${monthSpend.toStringAsFixed(0)} of $currency ${limit.toStringAsFixed(0)} this month.',
         const NotificationDetails(
           iOS: _defaultDarwinDetails,
           android: AndroidNotificationDetails(
@@ -625,6 +669,9 @@ class NotificationService {
       final prefs = await SharedPreferences.getInstance();
       if (!(prefs.getBool('showFinancialManager') ?? false)) return;
       final currency = AppConstants.getCurrencyInfo(prefs.getString('currency') ?? 'LKR').symbol;
+      final privateFinances = (prefs.getBool('privateLockScreenNotifications') ?? true) &&
+          ((prefs.getBool('appLockEnabled') ?? false) ||
+              (prefs.getBool('lockFinances') ?? false));
       final now = DateTime.now();
 
       if (prefs.getBool('billRemindersEnabled') ?? true) {
@@ -639,8 +686,12 @@ class NotificationService {
             await prefs.setBool(dedupKey, true);
             await _notificationsPlugin.show(
               billNotificationId(rule.id),
-              'Upcoming Bill: ${rule.description}',
-              'Due $dueIso • $currency ${rule.amount.toStringAsFixed(0)} (${rule.category})',
+              privateFinances
+                  ? 'Upcoming Bill Reminder'
+                  : 'Upcoming Bill: ${rule.description}',
+              privateFinances
+                  ? 'A recurring bill is due on $dueIso.'
+                  : 'Due $dueIso • $currency ${rule.amount.toStringAsFixed(0)} (${rule.category})',
               const NotificationDetails(
                 iOS: _defaultDarwinDetails,
                 android: AndroidNotificationDetails(
@@ -679,7 +730,9 @@ class NotificationService {
           await _notificationsPlugin.show(
             0x48000001,
             'Weekly Spend Digest ($weekKey)',
-            'Spent $currency ${weekExpense.toStringAsFixed(0)} • Income $currency ${weekIncome.toStringAsFixed(0)} over the last 7 days.',
+            privateFinances
+                ? 'Your weekly financial summary is ready inside Everything App.'
+                : 'Spent $currency ${weekExpense.toStringAsFixed(0)} • Income $currency ${weekIncome.toStringAsFixed(0)} over the last 7 days.',
             const NotificationDetails(
               iOS: _defaultDarwinDetails,
               android: AndroidNotificationDetails(

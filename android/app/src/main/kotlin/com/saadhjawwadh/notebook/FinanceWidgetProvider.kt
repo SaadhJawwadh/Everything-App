@@ -393,7 +393,7 @@ class FinanceWidgetProvider : AppWidgetProvider() {
         )
 
         val ledgerPendingIntent = actionPendingIntent(context, ACTION_VIEW_LEDGER, 2)
-        val addPendingIntent = actionPendingIntent(context, ACTION_ADD_TRANSACTION, 1)
+        val addPendingIntent = quickAddPendingIntent(context, 1)
         val scanPendingIntent = actionPendingIntent(context, ACTION_SCAN_RECEIPT, 4)
 
         views.setOnClickPendingIntent(android.R.id.background, ledgerPendingIntent)
@@ -439,7 +439,7 @@ class FinanceWidgetProvider : AppWidgetProvider() {
         )
         views.setOnClickPendingIntent(
             R.id.widget_add_button,
-            actionPendingIntent(context, ACTION_ADD_TRANSACTION, 1)
+            quickAddPendingIntent(context, 1)
         )
         return views
     }
@@ -488,7 +488,7 @@ class FinanceWidgetProvider : AppWidgetProvider() {
             snapshot.netPositive
         )
 
-        val addPendingIntent = actionPendingIntent(context, ACTION_ADD_TRANSACTION, 1)
+        val addPendingIntent = quickAddPendingIntent(context, 1)
         val ledgerPendingIntent = actionPendingIntent(context, ACTION_VIEW_LEDGER, 2)
         val budgetsPendingIntent = actionPendingIntent(context, ACTION_VIEW_BUDGETS, 3)
         val scanPendingIntent = actionPendingIntent(context, ACTION_SCAN_RECEIPT, 4)
@@ -792,6 +792,19 @@ class FinanceWidgetProvider : AppWidgetProvider() {
         } else {
             bitmap
         }
+    }
+
+    private fun quickAddPendingIntent(context: Context, slot: Int): PendingIntent {
+        val intent = Intent(context, FinanceQuickAddActivity::class.java).apply {
+            data = Uri.parse("widget://finance_quick_add/slot/$slot")
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        return PendingIntent.getActivity(
+            context,
+            REQUEST_CODE_BASE + 50 + slot,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
     }
 
     private fun actionPendingIntent(context: Context, action: String, slot: Int): PendingIntent {

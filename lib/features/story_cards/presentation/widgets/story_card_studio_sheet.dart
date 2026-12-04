@@ -12,6 +12,7 @@ import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_snack_bar.dart';
 import '../../../../services/hybrid_local_ai_service.dart';
+import '../../../../services/local_ai_service.dart';
 import '../../models/story_card_aspect_ratio.dart';
 import '../../models/story_card_config.dart';
 import '../../models/story_card_layout_mode.dart';
@@ -87,6 +88,8 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
   bool _isExporting = false;
   bool _isEditingText = false;
   bool _isSummarizing = false;
+  String? _preAiHighlightText;
+  PageController? _carouselController;
   String? _feedbackMessage;
   bool _feedbackIsError = false;
   Timer? _feedbackTimer;
@@ -116,6 +119,7 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
       showWatermark: false,
     );
     _config = initialConfig.copyWith(totalSlides: initialConfig.slides.length);
+    _carouselController = PageController(initialPage: _config.currentSlideIndex);
     _loadPreferences();
   }
 
@@ -182,6 +186,11 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
       currentSlideIndex: clampedIndex,
       totalSlides: slides.length,
     );
+    if (_carouselController != null &&
+        _carouselController!.hasClients &&
+        _carouselController!.page?.round() != clampedIndex) {
+      _carouselController!.jumpToPage(clampedIndex);
+    }
   }
 
   bool _isGenAiActive(BuildContext context) {
@@ -202,7 +211,13 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
     AppHaptics.selectionClick();
     setState(() => _isSummarizing = true);
     try {
-      final summary = await HybridLocalAiService().summarize(_config.text);
+      LocalAiService aiService;
+      try {
+        aiService = Provider.of<LocalAiService>(context, listen: false);
+      } catch (_) {
+        aiService = HybridLocalAiService();
+      }
+      final summary = await aiService.summarize(_config.text);
       if (!mounted) return;
       if (summary != null && summary.trim().isNotEmpty) {
         final cleaned = summary
@@ -211,6 +226,7 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
             .where((line) => line.isNotEmpty)
             .join(' ');
         if (cleaned.isNotEmpty) {
+          _preAiHighlightText ??= _config.text;
           setState(() {
             _textController.text = cleaned;
             _updateConfig(_config.copyWith(text: cleaned, currentSlideIndex: 0));
@@ -228,9 +244,22 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
     }
   }
 
+  void _restoreOriginalFromAi() {
+    final original = _preAiHighlightText;
+    if (original == null) return;
+    AppHaptics.selectionClick();
+    setState(() {
+      _preAiHighlightText = null;
+      _textController.text = original;
+      _updateConfig(_config.copyWith(text: original, currentSlideIndex: 0));
+    });
+    _setFeedback('Restored original text');
+  }
+
   @override
   void dispose() {
     _feedbackTimer?.cancel();
+    _carouselController?.dispose();
     _textController.dispose();
     _titleController.dispose();
     super.dispose();
@@ -560,30 +589,44 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (_config.totalWordCount > 30 && _isGenAiActive(context)) ...[
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: ActionChip(
-                        avatar: _isSummarizing
-                            ? const SizedBox(
-                                width: 14,
-                                height: 14,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : Icon(
-                                Icons.auto_awesome_rounded,
-                                size: 15,
-                                color: colorScheme.primary,
-                              ),
-                        label: Text(
-                          _isSummarizing ? 'Distilling...' : 'AI Highlight',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        ActionChip(
+                          avatar: _isSummarizing
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : Icon(
+                                  Icons.auto_awesome_rounded,
+                                  size: 15,
+                                  color: colorScheme.primary,
+                                ),
+                          label: Text(
+                            _isSummarizing ? 'Distilling...' : 'AI Highlight',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
+                          materialTapTargetSize: MaterialTapTargetSize.padded,
+                          onPressed: _isSummarizing ? null : _applyAiHighlight,
                         ),
-                        materialTapTargetSize: MaterialTapTargetSize.padded,
-                        onPressed: _isSummarizing ? null : _applyAiHighlight,
-                      ),
+                        if (_preAiHighlightText != null)
+                          ActionChip(
+                            avatar: const Icon(Icons.undo_rounded, size: 15),
+                            label: const Text(
+                              'Restore Original',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                            materialTapTargetSize: MaterialTapTargetSize.padded,
+                            onPressed: _restoreOriginalFromAi,
+                          ),
+                      ],
                     ),
                     const SizedBox(height: AppLayout.spaceS),
                   ],
@@ -637,25 +680,54 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
               const SizedBox(height: AppLayout.spaceM),
             ],
 
-            // Centered Live Card Preview (Rendered at canonical master resolution, scaled down for preview)
+            // Centered Live Card Preview (Swipeable carousel when >1 slide)
             Center(
               child: SizedBox(
                 width: previewWidth,
                 height: previewHeight,
-                child: FittedBox(
-                  fit: BoxFit.contain,
-                  child: SizedBox(
-                    width: _config.aspectRatio.baseLogicalWidth,
-                    height: _config.aspectRatio.baseLogicalHeight,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(AppLayout.radiusM),
-                      child: RepaintBoundary(
-                        key: _repaintKey,
-                        child: StoryCardPreview(config: _config),
+                child: _config.slides.length <= 1
+                    ? FittedBox(
+                        fit: BoxFit.contain,
+                        child: SizedBox(
+                          width: _config.aspectRatio.baseLogicalWidth,
+                          height: _config.aspectRatio.baseLogicalHeight,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                            child: RepaintBoundary(
+                              key: _repaintKey,
+                              child: StoryCardPreview(config: _config),
+                            ),
+                          ),
+                        ),
+                      )
+                    : PageView.builder(
+                        controller: _carouselController,
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: _config.slides.length,
+                        onPageChanged: (pageIdx) {
+                          AppHaptics.selectionClick();
+                          setState(() {
+                            _config = _config.copyWith(currentSlideIndex: pageIdx);
+                          });
+                        },
+                        itemBuilder: (context, idx) {
+                          final slideConfig = _config.copyWith(currentSlideIndex: idx);
+                          final cardWidget = StoryCardPreview(config: slideConfig);
+                          return FittedBox(
+                            fit: BoxFit.contain,
+                            child: SizedBox(
+                              width: _config.aspectRatio.baseLogicalWidth,
+                              height: _config.aspectRatio.baseLogicalHeight,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                                child: idx == _config.currentSlideIndex
+                                    ? RepaintBoundary(key: _repaintKey, child: cardWidget)
+                                    : cardWidget,
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                    ),
-                  ),
-                ),
               ),
             ),
             if (_config.slides.length > 1) ...[
@@ -1054,6 +1126,33 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
                             ),
                           ),
                         ),
+                        if (isMultiSlide) ...[
+                          const SizedBox(width: AppLayout.spaceS),
+                          Semantics(
+                            button: true,
+                            label: 'Share current slide only',
+                            child: SizedBox(
+                              width: 48,
+                              height: 48,
+                              child: IconButton.filledTonal(
+                                onPressed: _isExporting ? null : _shareCard,
+                                tooltip: 'Share current slide (${_config.currentSlideIndex + 1}/$slideCount)',
+                                icon: const Icon(Icons.share_rounded, size: 20),
+                                style: IconButton.styleFrom(
+                                  minimumSize: const Size(48, 48),
+                                  backgroundColor: colorScheme.surfaceContainerHighest,
+                                  foregroundColor: colorScheme.onSurface,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                                    side: BorderSide(
+                                      color: colorScheme.outlineVariant.withValues(alpha: 0.7),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                         const SizedBox(width: AppLayout.spaceS),
                         Semantics(
                           button: true,

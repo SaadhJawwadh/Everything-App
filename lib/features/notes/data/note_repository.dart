@@ -22,11 +22,27 @@ class NoteRepository {
   Future<void> createNote(Note note) async {
     final enrichedNote = enrichNoteWithPreview(note);
     final db = await _db;
+    final nowIso = DateTime.now().toIso8601String();
     await db.transaction((txn) async {
       await txn.insert(TableNames.notes, enrichedNote.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
       await txn.delete('note_tags', where: 'note_id = ?', whereArgs: [enrichedNote.id]);
       for (final tag in enrichedNote.tags) {
         await txn.insert('note_tags', {'note_id': enrichedNote.id, 'tag_name': tag}, conflictAlgorithm: ConflictAlgorithm.ignore);
+      }
+      final cat = enrichedNote.category.trim();
+      if (cat.isNotEmpty && cat != 'Notes' && cat != 'All Notes') {
+        await txn.insert(
+          TableNames.folders,
+          {
+            FolderFields.name: cat,
+            FolderFields.color: 0,
+            FolderFields.sortOrder: 0,
+            FolderFields.createdAt: nowIso,
+            FolderFields.updatedAt: nowIso,
+            FolderFields.deletedAt: null,
+          },
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
       }
     });
     unawaited(WidgetHelper.updateTodoWidgetData());
@@ -47,6 +63,7 @@ class NoteRepository {
     List<String>? tags,
     bool isArchived = false,
     bool isTrashed = false,
+    bool checklistsOnly = false,
     String sortMode = 'modified',
     String? folder,
   }) async {
@@ -60,6 +77,15 @@ class NoteRepository {
     } else {
       whereClause = '${NoteFields.deletedAt} IS NULL AND ${NoteFields.isArchived} = ?';
       whereArgs.add(isArchived ? 1 : 0);
+
+      if (checklistsOnly) {
+        whereClause +=
+            ' AND (${NoteFields.content} LIKE \'%"list"%"checked"%\' OR '
+            '${NoteFields.content} LIKE \'%"list"%"unchecked"%\' OR '
+            '${NoteFields.content} LIKE \'%- [ ]%\' OR '
+            '${NoteFields.content} LIKE \'%- [x]%\' OR '
+            '${NoteFields.content} LIKE \'%- [X]%\')';
+      }
 
       final effectiveTags = <String>{};
       if (tag != null && tag != 'All') effectiveTags.add(tag);
@@ -89,12 +115,14 @@ class NoteRepository {
       TableNames.notes,
       where: whereClause,
       whereArgs: whereArgs,
-      orderBy: switch (sortMode) {
-        'created' => '${NoteFields.isPinned} DESC, ${NoteFields.dateCreated} DESC',
-        'title' => '${NoteFields.isPinned} DESC, LOWER(${NoteFields.title}) ASC',
-        'color' => '${NoteFields.isPinned} DESC, ${NoteFields.color} ASC, ${NoteFields.dateModified} DESC',
-        _ => '${NoteFields.isPinned} DESC, ${NoteFields.dateModified} DESC',
-      },
+      orderBy: isTrashed
+          ? '${NoteFields.deletedAt} DESC, ${NoteFields.dateModified} DESC'
+          : switch (sortMode) {
+              'created' => '${NoteFields.isPinned} DESC, ${NoteFields.dateCreated} DESC',
+              'title' => '${NoteFields.isPinned} DESC, LOWER(${NoteFields.title}) ASC',
+              'color' => '${NoteFields.isPinned} DESC, ${NoteFields.color} ASC, ${NoteFields.dateModified} DESC',
+              _ => '${NoteFields.isPinned} DESC, ${NoteFields.dateModified} DESC',
+            },
       limit: limit,
       offset: offset,
     );
@@ -145,11 +173,27 @@ class NoteRepository {
   Future<int> updateNote(Note note) async {
     final enrichedNote = enrichNoteWithPreview(note);
     final db = await _db;
+    final nowIso = DateTime.now().toIso8601String();
     final res = await db.transaction((txn) async {
       final res = await txn.update(TableNames.notes, enrichedNote.toMap(), where: '${NoteFields.id} = ?', whereArgs: [enrichedNote.id]);
       await txn.delete('note_tags', where: 'note_id = ?', whereArgs: [enrichedNote.id]);
       for (final tag in enrichedNote.tags) {
         await txn.insert('note_tags', {'note_id': enrichedNote.id, 'tag_name': tag}, conflictAlgorithm: ConflictAlgorithm.ignore);
+      }
+      final cat = enrichedNote.category.trim();
+      if (cat.isNotEmpty && cat != 'Notes' && cat != 'All Notes') {
+        await txn.insert(
+          TableNames.folders,
+          {
+            FolderFields.name: cat,
+            FolderFields.color: 0,
+            FolderFields.sortOrder: 0,
+            FolderFields.createdAt: nowIso,
+            FolderFields.updatedAt: nowIso,
+            FolderFields.deletedAt: null,
+          },
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
       }
       return res;
     });
@@ -242,11 +286,124 @@ class NoteRepository {
 
   Future<List<String>> getAllFolders() async {
     final db = await _db;
-    final rows = await db.rawQuery(
+    try {
+      final rows = await db.rawQuery(
+        "SELECT ${FolderFields.name} AS c FROM ${TableNames.folders} "
+        "WHERE ${FolderFields.deletedAt} IS NULL AND ${FolderFields.name} NOT IN ('All Notes', 'Notes', '') "
+        "UNION "
         "SELECT DISTINCT ${NoteFields.category} AS c FROM ${TableNames.notes} "
         "WHERE ${NoteFields.deletedAt} IS NULL AND ${NoteFields.category} IS NOT NULL "
-        "AND ${NoteFields.category} != 'All Notes' AND ${NoteFields.category} != 'Notes' AND ${NoteFields.category} != '' ORDER BY c COLLATE NOCASE");
-    return rows.map((r) => r['c'] as String).toList();
+        "AND ${NoteFields.category} NOT IN ('All Notes', 'Notes', '') "
+        "ORDER BY c COLLATE NOCASE",
+      );
+      return rows.map((r) => r['c'] as String).toList();
+    } catch (_) {
+      final rows = await db.rawQuery(
+          "SELECT DISTINCT ${NoteFields.category} AS c FROM ${TableNames.notes} "
+          "WHERE ${NoteFields.deletedAt} IS NULL AND ${NoteFields.category} IS NOT NULL "
+          "AND ${NoteFields.category} != 'All Notes' AND ${NoteFields.category} != 'Notes' AND ${NoteFields.category} != '' ORDER BY c COLLATE NOCASE");
+      return rows.map((r) => r['c'] as String).toList();
+    }
+  }
+
+  Future<void> createFolder(String name, {int color = 0}) async {
+    final cleaned = name.trim();
+    if (cleaned.isEmpty || cleaned == 'All Notes' || cleaned == 'Notes' || cleaned == 'All folders') return;
+    final db = await _db;
+    final nowIso = DateTime.now().toIso8601String();
+    await db.insert(
+      TableNames.folders,
+      {
+        FolderFields.name: cleaned,
+        FolderFields.color: color,
+        FolderFields.sortOrder: 0,
+        FolderFields.createdAt: nowIso,
+        FolderFields.updatedAt: nowIso,
+        FolderFields.deletedAt: null,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    P2pSyncProvider.activeInstance?.triggerEventSync();
+  }
+
+  Future<void> renameFolder(String oldName, String newName) async {
+    final oldCleaned = oldName.trim();
+    final newCleaned = newName.trim();
+    if (oldCleaned.isEmpty ||
+        newCleaned.isEmpty ||
+        oldCleaned == newCleaned ||
+        oldCleaned == 'Notes' ||
+        oldCleaned == 'All Notes' ||
+        newCleaned == 'All Notes') {
+      return;
+    }
+    final db = await _db;
+    final nowIso = DateTime.now().toIso8601String();
+    await db.transaction((txn) async {
+      await txn.update(
+        TableNames.notes,
+        {
+          NoteFields.category: newCleaned,
+          NoteFields.dateModified: nowIso,
+        },
+        where: '${NoteFields.category} = ?',
+        whereArgs: [oldCleaned],
+      );
+      await txn.update(
+        TableNames.folders,
+        {
+          FolderFields.deletedAt: nowIso,
+          FolderFields.updatedAt: nowIso,
+        },
+        where: '${FolderFields.name} = ?',
+        whereArgs: [oldCleaned],
+      );
+      if (newCleaned != 'Notes') {
+        await txn.insert(
+          TableNames.folders,
+          {
+            FolderFields.name: newCleaned,
+            FolderFields.color: 0,
+            FolderFields.sortOrder: 0,
+            FolderFields.createdAt: nowIso,
+            FolderFields.updatedAt: nowIso,
+            FolderFields.deletedAt: null,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    });
+    unawaited(WidgetHelper.updateTodoWidgetData());
+    P2pSyncProvider.activeInstance?.triggerEventSync();
+  }
+
+  Future<void> deleteFolder(String name) async {
+    final cleaned = name.trim();
+    if (cleaned.isEmpty || cleaned == 'Notes' || cleaned == 'All Notes') return;
+    final db = await _db;
+    final nowIso = DateTime.now().toIso8601String();
+    await db.transaction((txn) async {
+      await txn.update(
+        TableNames.notes,
+        {
+          NoteFields.category: 'Notes',
+          NoteFields.dateModified: nowIso,
+        },
+        where: '${NoteFields.category} = ?',
+        whereArgs: [cleaned],
+      );
+      await txn.update(
+        TableNames.folders,
+        {
+          FolderFields.deletedAt: nowIso,
+          FolderFields.updatedAt: nowIso,
+        },
+        where: '${FolderFields.name} = ?',
+        whereArgs: [cleaned],
+      );
+    });
+    unawaited(WidgetHelper.updateTodoWidgetData());
+    P2pSyncProvider.activeInstance?.triggerEventSync();
   }
 
   Future<Map<String, int>> getTagCounts() async {
@@ -514,9 +671,22 @@ class NoteRepository {
     return result.isNotEmpty ? result.first[TagFields.color] as int : null;
   }
 
+  Future<void> createTag(String tagName, {int color = 0xFF607D8B}) async {
+    final cleaned = tagName.trim();
+    if (cleaned.isEmpty || cleaned.toLowerCase() == 'all') return;
+    final db = await _db;
+    await db.insert(
+      TableNames.tags,
+      {TagFields.name: cleaned, TagFields.color: color},
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+    P2pSyncProvider.activeInstance?.triggerEventSync();
+  }
+
   Future<void> setTagColor(String tagName, int color) async {
     final db = await _db;
     await db.insert(TableNames.tags, {TagFields.name: tagName, TagFields.color: color}, conflictAlgorithm: ConflictAlgorithm.replace);
+    P2pSyncProvider.activeInstance?.triggerEventSync();
   }
 
   Future<void> renameTag(String oldTag, String newTag) async {
@@ -534,6 +704,7 @@ class NoteRepository {
         await txn.delete(TableNames.tags, where: '${TagFields.name} = ?', whereArgs: [oldTag]);
       }
     });
+    P2pSyncProvider.activeInstance?.triggerEventSync();
   }
 
   Future<void> deleteTag(String tag) async {
@@ -542,6 +713,128 @@ class NoteRepository {
       await txn.delete('note_tags', where: 'tag_name = ?', whereArgs: [tag]);
       await txn.delete(TableNames.tags, where: '${TagFields.name} = ?', whereArgs: [tag]);
     });
+    P2pSyncProvider.activeInstance?.triggerEventSync();
+  }
+
+  Future<int> emptyTrash() async {
+    final db = await _db;
+    final nowIso = DateTime.now().toIso8601String();
+    int purgedCount = 0;
+    final candidatePaths = <String>{};
+    await db.transaction((txn) async {
+      final trashed = await txn.query(
+        TableNames.notes,
+        columns: [NoteFields.id, NoteFields.imagePath, NoteFields.content],
+        where: '${NoteFields.deletedAt} IS NOT NULL',
+      );
+      purgedCount = trashed.length;
+      for (final row in trashed) {
+        _collectNoteImagePaths(
+          row[NoteFields.imagePath] as String?,
+          row[NoteFields.content] as String?,
+          candidatePaths,
+        );
+        final id = row[NoteFields.id] as String;
+        await NotificationService.cancelNoteReminder(id);
+        await txn.delete('note_tags', where: 'note_id = ?', whereArgs: [id]);
+        await txn.insert('deleted_notes', {'id': id, 'deletedAt': nowIso}, conflictAlgorithm: ConflictAlgorithm.replace);
+        await txn.delete(TableNames.notes, where: '${NoteFields.id} = ?', whereArgs: [id]);
+      }
+    });
+    await _deleteOrphanedNoteImages(db, candidatePaths);
+    if (purgedCount > 0) {
+      unawaited(WidgetHelper.updateTodoWidgetData());
+      P2pSyncProvider.activeInstance?.triggerEventSync();
+    }
+    return purgedCount;
+  }
+
+  // --- Note Version History (v29) ---
+
+  Future<void> saveNoteVersion(Note note, {int maxVersions = 10}) async {
+    final db = await _db;
+    final latest = await db.query(
+      TableNames.noteVersions,
+      where: '${NoteVersionFields.noteId} = ?',
+      whereArgs: [note.id],
+      orderBy: '${NoteVersionFields.savedAt} DESC',
+      limit: 1,
+    );
+    if (latest.isNotEmpty &&
+        latest.first[NoteVersionFields.title] == note.title &&
+        latest.first[NoteVersionFields.content] == note.content) {
+      return;
+    }
+    final now = DateTime.now();
+    await db.insert(
+      TableNames.noteVersions,
+      {
+        NoteVersionFields.id: '${note.id}_${now.microsecondsSinceEpoch}',
+        NoteVersionFields.noteId: note.id,
+        NoteVersionFields.title: note.title,
+        NoteVersionFields.content: note.content,
+        NoteVersionFields.savedAt: now.toIso8601String(),
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    await db.rawDelete('''
+      DELETE FROM ${TableNames.noteVersions}
+      WHERE ${NoteVersionFields.noteId} = ?
+      AND ${NoteVersionFields.id} NOT IN (
+        SELECT ${NoteVersionFields.id} FROM ${TableNames.noteVersions}
+        WHERE ${NoteVersionFields.noteId} = ?
+        ORDER BY ${NoteVersionFields.savedAt} DESC
+        LIMIT ?
+      )
+    ''', [note.id, note.id, maxVersions]);
+  }
+
+  Future<List<NoteVersion>> getNoteVersions(String noteId) async {
+    final db = await _db;
+    final rows = await db.query(
+      TableNames.noteVersions,
+      where: '${NoteVersionFields.noteId} = ?',
+      whereArgs: [noteId],
+      orderBy: '${NoteVersionFields.savedAt} DESC',
+    );
+    return rows.map(NoteVersion.fromMap).toList();
+  }
+
+  // --- Note Templates (v29) ---
+
+  Future<void> saveTemplate(SavedNoteTemplate template) async {
+    final db = await _db;
+    await db.insert(
+      TableNames.noteTemplates,
+      template.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    P2pSyncProvider.activeInstance?.triggerEventSync();
+  }
+
+  Future<List<SavedNoteTemplate>> getTemplates() async {
+    final db = await _db;
+    final rows = await db.query(
+      TableNames.noteTemplates,
+      where: '${NoteTemplateFields.deletedAt} IS NULL',
+      orderBy: '${NoteTemplateFields.createdAt} DESC',
+    );
+    return rows.map(SavedNoteTemplate.fromMap).toList();
+  }
+
+  Future<void> deleteTemplate(String id) async {
+    final db = await _db;
+    final nowIso = DateTime.now().toIso8601String();
+    await db.update(
+      TableNames.noteTemplates,
+      {
+        NoteTemplateFields.deletedAt: nowIso,
+        NoteTemplateFields.updatedAt: nowIso,
+      },
+      where: '${NoteTemplateFields.id} = ?',
+      whereArgs: [id],
+    );
+    P2pSyncProvider.activeInstance?.triggerEventSync();
   }
 
   Future<int> clearOldTrash([int days = 7]) async {
@@ -661,5 +954,73 @@ class NoteRepository {
       note.tags = tagMap[note.id] ?? [];
     }
     return notes;
+  }
+}
+
+class NoteVersion {
+  final String id;
+  final String noteId;
+  final String title;
+  final String content;
+  final DateTime savedAt;
+
+  const NoteVersion({
+    required this.id,
+    required this.noteId,
+    required this.title,
+    required this.content,
+    required this.savedAt,
+  });
+
+  factory NoteVersion.fromMap(Map<String, dynamic> map) {
+    return NoteVersion(
+      id: map[NoteVersionFields.id] as String,
+      noteId: map[NoteVersionFields.noteId] as String,
+      title: map[NoteVersionFields.title] as String? ?? '',
+      content: map[NoteVersionFields.content] as String? ?? '',
+      savedAt: DateTime.tryParse(map[NoteVersionFields.savedAt]?.toString() ?? '') ?? DateTime.now(),
+    );
+  }
+}
+
+class SavedNoteTemplate {
+  final String id;
+  final String name;
+  final String content;
+  final String category;
+  final int color;
+  final DateTime createdAt;
+  final DateTime? updatedAt;
+
+  const SavedNoteTemplate({
+    required this.id,
+    required this.name,
+    required this.content,
+    this.category = 'Notes',
+    this.color = 0,
+    required this.createdAt,
+    this.updatedAt,
+  });
+
+  Map<String, dynamic> toMap() => {
+        NoteTemplateFields.id: id,
+        NoteTemplateFields.name: name,
+        NoteTemplateFields.content: content,
+        NoteTemplateFields.category: category,
+        NoteTemplateFields.color: color,
+        NoteTemplateFields.createdAt: createdAt.toIso8601String(),
+        NoteTemplateFields.updatedAt: (updatedAt ?? createdAt).toIso8601String(),
+      };
+
+  factory SavedNoteTemplate.fromMap(Map<String, dynamic> map) {
+    return SavedNoteTemplate(
+      id: map[NoteTemplateFields.id] as String,
+      name: map[NoteTemplateFields.name] as String? ?? '',
+      content: map[NoteTemplateFields.content] as String? ?? '',
+      category: map[NoteTemplateFields.category] as String? ?? 'Notes',
+      color: (map[NoteTemplateFields.color] as num?)?.toInt() ?? 0,
+      createdAt: DateTime.tryParse(map[NoteTemplateFields.createdAt]?.toString() ?? '') ?? DateTime.now(),
+      updatedAt: DateTime.tryParse(map[NoteTemplateFields.updatedAt]?.toString() ?? ''),
+    );
   }
 }

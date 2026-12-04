@@ -80,7 +80,7 @@ void main() {
       expect(provider.filteredNotes.length, 20);
 
       // Empty folder cache must invalidate synchronously when creating a folder
-      provider.createFolder('Reading');
+      await provider.createFolder('Reading');
       expect(provider.folders, contains('Reading'));
     });
 

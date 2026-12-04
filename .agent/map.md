@@ -81,13 +81,18 @@ lib/
 │   │       └── split_bill_provider.dart           # Split bills state, 0ms optimistic UI, debts & balances
 │   ├── health/                       # Health & Period Tracker Feature Module
 │   │   ├── data/
-│   │   │   └── period_repository.dart# Period logs database operations
+│   │   │   ├── models/
+│   │   │   │   └── daily_health_log_model.dart # Daily mood, energy & symptom journal model
+│   │   │   └── period_repository.dart# Period logs & daily health logs database operations
 │   │   ├── presentation/
 │   │   │   ├── screens/
 │   │   │   │   └── period_tracker_screen.dart# Menstrual calendar & cycle predictions UI
 │   │   │   └── widgets/              # Feature-specific health presentation widgets
+│   │   │       ├── cycle_history_and_correlations_card.dart # Cycle log history & phase-symptom correlations
 │   │   │       ├── cycle_insights_card.dart  # Cycle regularity score & duration analytics
 │   │   │       ├── cycle_phase_hero_card.dart# Moon phase visualizer & active cycle guidance
+│   │   │       ├── daily_health_log_sheet.dart # Daily wellness check-in modal sheet
+│   │   │       ├── period_alert_preferences_sheet.dart # Custom notification schedule & time picker sheet
 │   │   │       ├── period_calendar_card.dart # TableCalendar with semantic phase markers
 │   │   │       ├── period_log_dashboard_card.dart# Active period log manager, flow & symptoms
 │   │   │       └── period_log_editor_sheet.dart# Modal log editor with overlap validation
@@ -118,17 +123,20 @@ lib/
 │   │       └── note_provider.dart             # Colocated core note collection & filter provider
 │   ├── settings/                     # App Settings & Preferences Feature Module
 │   │   ├── presentation/
-│   │   │   └── screens/
-│   │   │       ├── onboarding_screen.dart    # Full-screen interactive wizard & setup choices
-│   │   │       ├── settings_dialogs.dart     # Centralized modal sheets & picker dialog helpers
-│   │   │       ├── settings_screen.dart      # Master 6-hub settings dashboard with live search
-│   │   │       └── sections/                 # Domain Settings Hub Sub-Screens
-│   │   │           ├── about_settings_screen.dart        # Changelog, test alerts, intro replay
-│   │   │           ├── appearance_settings_screen.dart   # Themes, dynamic wallpaper, haptics
-│   │   │           ├── finances_settings_screen.dart     # Dual accounts, categories, SMS auto-import
-│   │   │           ├── notes_settings_screen.dart        # Editor fonts, width, Google Takeout, trash
-│   │   │           ├── security_settings_screen.dart     # App lock, biometric auth, auto-lock timeouts
-│   │   │           └── sync_backup_settings_screen.dart  # P2P Wi-Fi sync, encrypted JSON backups
+│   │   │   ├── screens/
+│   │   │   │   ├── onboarding_screen.dart    # Full-screen interactive wizard & setup choices
+│   │   │   │   ├── settings_dialogs.dart     # Centralized modal sheets & picker dialog helpers
+│   │   │   │   ├── settings_screen.dart      # Master 6-hub settings dashboard with live search
+│   │   │   │   └── sections/                 # Domain Settings Hub Sub-Screens
+│   │   │   │       ├── about_settings_screen.dart        # Changelog, test alerts, intro replay
+│   │   │   │       ├── appearance_settings_screen.dart   # Themes, dynamic wallpaper, haptics
+│   │   │   │       ├── finances_settings_screen.dart     # Dual accounts, categories, SMS auto-import
+│   │   │   │       ├── notes_settings_screen.dart        # Editor fonts, width, Google Takeout, trash
+│   │   │   │       ├── security_settings_screen.dart     # App lock, biometric auth, auto-lock timeouts
+│   │   │   │       └── sync_backup_settings_screen.dart  # P2P Wi-Fi sync, encrypted JSON backups
+│   │   │   └── widgets/
+│   │   │       ├── onboarding_feature_slides.dart # Modular feature slides for onboarding wizard
+│   │   │       └── onboarding_slides.dart         # Welcome, theme, security & setup slides
 │   │   └── providers/
 │   │       └── settings_provider.dart        # SharedPreferences state & global app options
 │   ├── story_cards/                  # Social Quote & Story Card Studio Module
@@ -151,8 +159,10 @@ lib/
 │       │   ├── screens/
 │       │   │   └── p2p_sync_screen.dart# Master P2P control hub, status cards, peer devices
 │       │   └── widgets/
+│       │       ├── p2p_sync_modals.dart     # Peer pairing, QR confirmation & sync scope sheets
 │       │       ├── qr_scanner_dialog.dart   # Camera QR code scanner dialog
-│       │       └── sync_activity_sheet.dart # Live P2P sync audit activity sheet & endpoint logs
+│       │       ├── sync_activity_sheet.dart # Live P2P sync audit activity sheet & endpoint logs
+│       │       └── web_companion_card.dart  # Web Companion 2.0 controls & offline backup fallback card
 │       └── providers/
 │           └── p2p_sync_provider.dart# Stable identity, pairing state, endpoint fallback & sync routing
 ├── data/                             # Models, Database Helpers & Repositories
@@ -202,11 +212,14 @@ lib/
 │   │   └── editor_table_dialog.dart  # Table insertion configuration dialog
 │   ├── home/
 │   │   ├── a2ui_smart_action_card.dart   # A2UI natural-language 1-tap action card in Universal Search
+│   │   ├── global_command_palette.dart   # Ctrl/Cmd + K global command palette
 │   │   ├── home_app_bar.dart             # Responsive search & custom selection toolbar
 │   │   ├── home_tip_card.dart            # Contextual onboarding & feature tips
 │   │   ├── keyboard_shortcuts_dialog.dart# Hardware keyboard shortcuts cheat-sheet modal (Ctrl/Cmd + /)
 │   │   ├── note_view_builder.dart        # Grid/List layouts with OpenContainer transitions
-│   │   └── universal_search_overlay.dart # Full-screen search overlay with live A2UI smart actions
+│   │   ├── notes_tab_body.dart           # Modular Notes tab sliver body
+│   │   ├── universal_search_overlay.dart # Full-screen search overlay with live A2UI smart actions
+│   │   └── universal_search_result_tiles.dart # Modular search result cards & navigation tiles
 │   ├── bouncing_widget.dart          # Micro-interaction feedback wrapper
 │   ├── calculator_dialog.dart        # Financial inline calculations pop-up
 │   ├── frosted_glass_sliver_app_bar.dart# Re-exports lib/core/ui/frosted_sliver_app_bar.dart

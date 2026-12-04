@@ -117,7 +117,8 @@ struct LogTransactionIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         WidgetCacheStore.enqueueAppFunction([
-            "function": "logExpense",
+            "id": UUID().uuidString,
+            "action": "log_expense",
             "amount": amount,
             "description": descriptionText,
             "category": category ?? "Uncategorized",
@@ -144,7 +145,8 @@ struct LogApplePayTransactionIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         WidgetCacheStore.enqueueAppFunction([
-            "function": "logExpense",
+            "id": UUID().uuidString,
+            "action": "log_expense",
             "amount": amount,
             "description": merchant,
             "category": "Shopping",
@@ -171,7 +173,8 @@ struct ParseBankAlertTextIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         WidgetCacheStore.enqueueAppFunction([
-            "function": "parseBankMessage",
+            "id": UUID().uuidString,
+            "action": "parse_bank_message",
             "rawBankMessage": messageText,
             "sender": sender ?? "BANK",
             "timestamp": Int(Date().timeIntervalSince1970 * 1000),
@@ -215,7 +218,8 @@ struct CreateNoteIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         WidgetCacheStore.enqueueAppFunction([
-            "function": "createNote",
+            "id": UUID().uuidString,
+            "action": "create_note",
             "title": noteTitle,
             "content": content,
             "folder": folder ?? "",

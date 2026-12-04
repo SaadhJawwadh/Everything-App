@@ -8,10 +8,12 @@ import '../../../../services/period_prediction_service.dart';
 /// regularity score, period duration, and cycle variation.
 class CycleInsightsCard extends StatelessWidget {
   final CycleStats stats;
+  final bool isDiscreetMode;
 
   const CycleInsightsCard({
     super.key,
     required this.stats,
+    this.isDiscreetMode = false,
   });
 
   Color _getRegularityColor(ThemeData theme) {
@@ -49,14 +51,22 @@ class CycleInsightsCard extends StatelessWidget {
                   Icon(Icons.auto_graph_rounded, color: colorScheme.primary, size: 20),
                   const SizedBox(width: 8),
                   Text(
-                    'Cycle Insights',
+                    isDiscreetMode ? 'Wellness Insights' : 'Cycle Insights',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ],
               ),
-              if (stats.cycleCount > 0)
+              if (isDiscreetMode)
+                Text(
+                  'Private Mode',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
+                  ),
+                )
+              else if (stats.cycleCount > 0)
                 Text(
                   '${stats.regularityScore.toStringAsFixed(0)}% · ${stats.regularityLabel}',
                   style: theme.textTheme.labelMedium?.copyWith(
@@ -82,9 +92,11 @@ class CycleInsightsCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _MetricTile(
-                  label: 'Avg Cycle',
-                  value: stats.cycleCount > 0 ? '${stats.avgCycleLength}' : '—',
-                  unit: stats.cycleCount > 0 ? 'days' : '',
+                  label: isDiscreetMode ? 'Interval' : 'Avg Cycle',
+                  value: isDiscreetMode
+                      ? '••'
+                      : (stats.cycleCount > 0 ? '${stats.avgCycleLength}' : '—'),
+                  unit: !isDiscreetMode && stats.cycleCount > 0 ? 'days' : '',
                   icon: Icons.repeat_rounded,
                   color: colorScheme.primary,
                 ),
@@ -96,13 +108,17 @@ class CycleInsightsCard extends StatelessWidget {
               ),
               Expanded(
                 child: _MetricTile(
-                  label: 'Avg Period',
-                  value: stats.cycleCount > 0 ? '${stats.avgPeriodDuration}' : '—',
-                  unit: stats.cycleCount > 0
+                  label: isDiscreetMode ? 'Duration' : 'Avg Period',
+                  value: isDiscreetMode
+                      ? '••'
+                      : (stats.cycleCount > 0 ? '${stats.avgPeriodDuration}' : '—'),
+                  unit: !isDiscreetMode && stats.cycleCount > 0
                       ? (stats.avgPeriodDuration == 1 ? 'day' : 'days')
                       : '',
-                  icon: Icons.water_drop_outlined,
-                  color: semantic?.phaseMenstrual ?? colorScheme.primary,
+                  icon: isDiscreetMode ? Icons.shield_outlined : Icons.water_drop_outlined,
+                  color: isDiscreetMode
+                      ? colorScheme.primary
+                      : (semantic?.phaseMenstrual ?? colorScheme.primary),
                 ),
               ),
               Container(
@@ -113,8 +129,10 @@ class CycleInsightsCard extends StatelessWidget {
               Expanded(
                 child: _MetricTile(
                   label: 'Variation',
-                  value: stats.cycleCount > 0 ? '±${stats.variationDays}' : '—',
-                  unit: stats.cycleCount > 0
+                  value: isDiscreetMode
+                      ? '••'
+                      : (stats.cycleCount > 0 ? '±${stats.variationDays}' : '—'),
+                  unit: !isDiscreetMode && stats.cycleCount > 0
                       ? (stats.variationDays == 1 ? 'day' : 'days')
                       : '',
                   icon: Icons.swap_horiz_rounded,
@@ -124,7 +142,7 @@ class CycleInsightsCard extends StatelessWidget {
             ],
           ),
 
-          if (stats.cycleCount > 0) ...[
+          if (!isDiscreetMode && stats.cycleCount > 0) ...[
             const SizedBox(height: 12),
             Text(
               'Calculated across ${stats.cycleCount} recorded cycle${stats.cycleCount > 1 ? "s" : ""}.',

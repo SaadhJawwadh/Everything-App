@@ -81,3 +81,21 @@ data class CashFlowSummaryResult(
     val netBalance: Double,
     val currencySymbol: String
 )
+
+/**
+ * Parameter model for reading pending checklist tasks from cached checklists.
+ */
+@AppFunctionSerializable
+data class GetPendingTasksParams(
+    val filterTitle: String? = null
+)
+
+/**
+ * Result model containing the pending task count and readable summary.
+ */
+@AppFunctionSerializable
+data class PendingTasksResult(
+    val success: Boolean,
+    val pendingCount: Int,
+    val summaryText: String
+)

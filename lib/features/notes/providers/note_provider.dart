@@ -1,11 +1,16 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter_quill/flutter_quill.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/note_repository.dart';
 import '../../../data/note_model.dart';
+import '../../../core/services/app_haptics.dart';
 import '../../../services/p2p_sync_service.dart';
 import '../../../services/notification_service.dart';
+import '../../../utils/quill_checklist_helper.dart';
+import '../../../utils/rich_text_utils.dart';
 import '../../../utils/widget_helper.dart';
 
 class NoteProvider extends ChangeNotifier {
@@ -111,7 +116,7 @@ class NoteProvider extends ChangeNotifier {
     await refreshNotes();
   }
 
-  void createFolder(String name) {
+  Future<void> createFolder(String name) async {
     final cleaned = name.trim();
     if (cleaned.isEmpty || cleaned == 'All Notes' || cleaned == 'Notes' || cleaned == 'All folders') return;
     if (!_folders.contains(cleaned) && !_emptyFolders.contains(cleaned)) {
@@ -119,6 +124,30 @@ class NoteProvider extends ChangeNotifier {
       _cachedSortedFolders = null;
     }
     setFolder(cleaned);
+    await _noteRepository.createFolder(cleaned);
+  }
+
+  Future<void> renameFolder(String oldName, String newName) async {
+    final cleaned = newName.trim();
+    if (cleaned.isEmpty || cleaned == oldName || oldName == 'Notes' || oldName == 'All Notes') return;
+    await _noteRepository.renameFolder(oldName, cleaned);
+    if (_selectedFolder == oldName) {
+      _selectedFolder = cleaned;
+    }
+    _emptyFolders.remove(oldName);
+    _cachedSortedFolders = null;
+    await refreshNotes();
+  }
+
+  Future<void> deleteFolder(String name) async {
+    if (name == 'Notes' || name == 'All Notes') return;
+    await _noteRepository.deleteFolder(name);
+    if (_selectedFolder == name) {
+      _selectedFolder = 'Notes';
+    }
+    _emptyFolders.remove(name);
+    _cachedSortedFolders = null;
+    await refreshNotes();
   }
 
   NoteProvider() {
@@ -193,6 +222,7 @@ class NoteProvider extends ChangeNotifier {
           tags: _selectedTags.isEmpty ? null : _selectedTags.toList(),
           isArchived: _selectedTags.contains('Archived'),
           isTrashed: _selectedTags.contains('Trash'),
+          checklistsOnly: _filterChecklistsOnly,
           sortMode: _sortMode,
           folder: _filterChecklistsOnly ? 'All Notes' : _selectedFolder,
         ),
@@ -422,6 +452,7 @@ class NoteProvider extends ChangeNotifier {
         tags: _selectedTags.isEmpty ? null : _selectedTags.toList(),
         isArchived: _selectedTags.contains('Archived'),
         isTrashed: _selectedTags.contains('Trash'),
+        checklistsOnly: _filterChecklistsOnly,
         sortMode: _sortMode,
         folder: _filterChecklistsOnly ? 'All Notes' : _selectedFolder,
       );
@@ -536,6 +567,17 @@ class NoteProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> createTag(String tag, {int color = 0xFF607D8B}) async {
+    final cleaned = tag.trim();
+    if (cleaned.isEmpty || cleaned.toLowerCase() == 'all') return;
+    try {
+      await _noteRepository.createTag(cleaned, color: color);
+      await refreshNotes();
+    } catch (e) {
+      debugPrint('Error creating tag: $e');
+    }
+  }
+
   Future<void> deleteTag(String tag) async {
     try {
       await _noteRepository.deleteTag(tag);
@@ -547,5 +589,53 @@ class NoteProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('Error deleting tag: $e');
     }
+  }
+
+  /// Toggles an individual checklist item directly from a note card preview.
+  Future<void> toggleChecklistItem(Note note, int lineIndex, String expectedText) async {
+    if (note.isLocked) return;
+    try {
+      AppHaptics.lightImpact();
+      final delta = RichTextUtils.contentToDelta(note.content);
+      final doc = Document.fromDelta(delta);
+      final items = QuillChecklistHelper.extractChecklistData(doc);
+      ChecklistItemData? target;
+      for (final item in items) {
+        if (item.lineIndex == lineIndex) {
+          target = item;
+          break;
+        }
+      }
+      target ??= items.where((i) => i.text.trim() == expectedText.trim()).firstOrNull;
+      final nextDone = !(target?.isDone ?? false);
+      final toggled = QuillChecklistHelper.toggleChecklistLine(
+        doc,
+        lineIndex,
+        nextDone,
+        expectedText: expectedText,
+      );
+      if (!toggled) return;
+
+      final updatedContent = jsonEncode(doc.toDelta().toJson());
+      final updatedNote = _noteRepository.enrichNoteWithPreview(
+        note.copyWith(
+          content: updatedContent,
+          dateModified: DateTime.now(),
+        ),
+      );
+      updateNoteInMemory(updatedNote);
+      await _noteRepository.updateNote(updatedNote);
+      _checklistNotesCount = await _noteRepository.getChecklistNotesCount(folder: 'All Notes');
+      _hasLoadedChecklistCount = true;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error toggling checklist item inline: $e');
+    }
+  }
+
+  Future<int> emptyTrash() async {
+    final count = await _noteRepository.emptyTrash();
+    await refreshNotes();
+    return count;
   }
 }

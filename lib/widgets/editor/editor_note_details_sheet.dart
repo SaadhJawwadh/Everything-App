@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../core/theme/app_layout.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_bottom_sheet.dart';
 import '../../core/ui/app_card.dart';
+import '../../data/note_model.dart';
 
 /// A Material 3 bottom sheet showing statistics (words, chars, read time)
 /// and metadata (folder, created date, modified date) for a note.
@@ -11,6 +13,10 @@ class EditorNoteDetailsSheet extends StatelessWidget {
   final String folder;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final List<String> wikiLinks;
+  final List<Note> backlinks;
+  final ValueChanged<Note>? onOpenLinkedNote;
+  final ValueChanged<String>? onOpenWikiTitle;
 
   const EditorNoteDetailsSheet({
     super.key,
@@ -18,6 +24,10 @@ class EditorNoteDetailsSheet extends StatelessWidget {
     required this.folder,
     this.createdAt,
     this.updatedAt,
+    this.wikiLinks = const [],
+    this.backlinks = const [],
+    this.onOpenLinkedNote,
+    this.onOpenWikiTitle,
   });
 
   /// Static helper to launch the bottom sheet.
@@ -27,6 +37,10 @@ class EditorNoteDetailsSheet extends StatelessWidget {
     required String folder,
     DateTime? createdAt,
     DateTime? updatedAt,
+    List<String> wikiLinks = const [],
+    List<Note> backlinks = const [],
+    ValueChanged<Note>? onOpenLinkedNote,
+    ValueChanged<String>? onOpenWikiTitle,
   }) {
     AppBottomSheet.show(
       context: context,
@@ -36,6 +50,10 @@ class EditorNoteDetailsSheet extends StatelessWidget {
         folder: folder,
         createdAt: createdAt,
         updatedAt: updatedAt,
+        wikiLinks: wikiLinks,
+        backlinks: backlinks,
+        onOpenLinkedNote: onOpenLinkedNote,
+        onOpenWikiTitle: onOpenWikiTitle,
       ),
     );
   }
@@ -171,6 +189,75 @@ class EditorNoteDetailsSheet extends StatelessWidget {
               ],
             ),
           ),
+          if (wikiLinks.isNotEmpty || backlinks.isNotEmpty) ...[
+            const SizedBox(height: AppLayout.spaceM),
+            AppCard(
+              backgroundColor: colorScheme.surfaceContainerLow,
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.hub_outlined, size: 18, color: colorScheme.primary),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Knowledge Graph Connections',
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                  if (wikiLinks.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      'Outgoing [[Wiki-Links]]',
+                      style: theme.textTheme.labelMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: wikiLinks.map((title) {
+                        return ActionChip(
+                          avatar: const Icon(Icons.arrow_outward_rounded, size: 16),
+                          label: Text(title),
+                          materialTapTargetSize: MaterialTapTargetSize.padded,
+                          onPressed: onOpenWikiTitle == null
+                              ? null
+                              : () {
+                                  Navigator.pop(context);
+                                  onOpenWikiTitle!(title);
+                                },
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                  if (backlinks.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      'Linked From (Backlinks)',
+                      style: theme.textTheme.labelMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 6),
+                    ...backlinks.map((b) {
+                      return ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(Icons.subdirectory_arrow_right_rounded, size: 18, color: colorScheme.primary),
+                        title: Text(b.title.trim().isEmpty ? 'Untitled note' : b.title),
+                        onTap: onOpenLinkedNote == null
+                            ? null
+                            : () {
+                                Navigator.pop(context);
+                                onOpenLinkedNote!(b);
+                              },
+                      );
+                    }),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

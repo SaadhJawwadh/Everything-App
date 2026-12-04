@@ -174,7 +174,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               child: ConstrainedBox(
                                 constraints: const BoxConstraints(
                                   minWidth: 48,
-                                  minHeight: 36,
+                                  minHeight: 48,
                                 ),
                                 child: const Align(
                                   alignment: Alignment.centerRight,

@@ -25,6 +25,8 @@ class NoteEditorTopBar extends StatelessWidget {
   final DateTime? reminderAt;
   final bool isNoteLocked;
   final bool isNoteInTrash;
+  final bool isPinned;
+  final bool isArchived;
   final bool minimalEditorMode;
   final ValueChanged<String> onMenuSelected;
 
@@ -49,6 +51,8 @@ class NoteEditorTopBar extends StatelessWidget {
     required this.reminderAt,
     required this.isNoteLocked,
     required this.isNoteInTrash,
+    this.isPinned = false,
+    this.isArchived = false,
     required this.minimalEditorMode,
     required this.onMenuSelected,
   });
@@ -282,12 +286,47 @@ class NoteEditorTopBar extends StatelessWidget {
                           height: 48,
                           child: Row(
                             children: [
-                              Icon(Icons.search_rounded, size: 20, color: colorScheme.onSurfaceVariant),
+                              Icon(Icons.find_replace_rounded, size: 20, color: colorScheme.onSurfaceVariant),
                               const SizedBox(width: 12),
-                              Text('Find in Note', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                              Text('Find & Replace', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
                             ],
                           ),
                         ),
+                        if (!isNoteInTrash) ...[
+                          PopupMenuItem(
+                            value: 'pin',
+                            height: 48,
+                            child: Row(
+                              children: [
+                                Icon(isPinned ? Icons.push_pin : Icons.push_pin_outlined, size: 20, color: isPinned ? colorScheme.primary : colorScheme.onSurfaceVariant),
+                                const SizedBox(width: 12),
+                                Text(isPinned ? 'Unpin note' : 'Pin note', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'color',
+                            height: 48,
+                            child: Row(
+                              children: [
+                                Icon(Icons.palette_outlined, size: 20, color: colorScheme.onSurfaceVariant),
+                                const SizedBox(width: 12),
+                                Text('Note color', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'wiki_link',
+                            height: 48,
+                            child: Row(
+                              children: [
+                                Icon(Icons.link_rounded, size: 20, color: colorScheme.onSurfaceVariant),
+                                const SizedBox(width: 12),
+                                Text('Insert [[Wiki-Link]]', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                              ],
+                            ),
+                          ),
+                        ],
                         if (minimalEditorMode)
                           PopupMenuItem(
                             value: 'table',
@@ -334,6 +373,41 @@ class NoteEditorTopBar extends StatelessWidget {
                             ],
                           ),
                         ),
+                        PopupMenuItem(
+                          value: 'versions',
+                          height: 48,
+                          child: Row(
+                            children: [
+                              Icon(Icons.history_rounded, size: 20, color: colorScheme.onSurfaceVariant),
+                              const SizedBox(width: 12),
+                              Text('Version history', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                            ],
+                          ),
+                        ),
+                        if (!isNoteInTrash) ...[
+                          PopupMenuItem(
+                            value: 'save_template',
+                            height: 48,
+                            child: Row(
+                              children: [
+                                Icon(Icons.bookmark_add_outlined, size: 20, color: colorScheme.onSurfaceVariant),
+                                const SizedBox(width: 12),
+                                Text('Save as template', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'archive',
+                            height: 48,
+                            child: Row(
+                              children: [
+                                Icon(isArchived ? Icons.unarchive_outlined : Icons.archive_outlined, size: 20, color: colorScheme.onSurfaceVariant),
+                                const SizedBox(width: 12),
+                                Text(isArchived ? 'Unarchive note' : 'Archive note', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                              ],
+                            ),
+                          ),
+                        ],
                         PopupMenuItem(
                           value: 'details',
                           height: 48,

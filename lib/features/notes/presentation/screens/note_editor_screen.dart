@@ -135,13 +135,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
   final List<String> _completedItems = [];
 
   late TextEditingController _searchController;
+  late TextEditingController _replaceController;
   late FocusNode _searchFocusNode;
+  bool _wikiPickerShownForBracket = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _searchController = TextEditingController();
+    _replaceController = TextEditingController();
     _searchFocusNode = FocusNode();
     _lastSavedNote = widget.note;
     _noteId = widget.note?.id ?? const Uuid().v4();
@@ -378,6 +381,31 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     } else if (_showSlashMenu) {
       setState(() => _showSlashMenu = false);
     }
+
+    final sel = _quillController.selection;
+    if (sel.isValid && sel.isCollapsed) {
+      final offset = sel.extentOffset;
+      final plain = _quillController.document.toPlainText();
+      if (offset >= 2 &&
+          offset <= plain.length &&
+          plain.substring(offset - 2, offset) == '[[') {
+        if (!_wikiPickerShownForBracket) {
+          _wikiPickerShownForBracket = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              NoteEditorActions.showWikiLinkPicker(
+                context,
+                quillController: _quillController,
+                currentNoteId: _noteId,
+                stripTrigger: true,
+              );
+            }
+          });
+        }
+      } else {
+        _wikiPickerShownForBracket = false;
+      }
+    }
   }
 
   void _executeSlashCommand(String command) {
@@ -437,6 +465,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     _focusNode.dispose();
     _scrollController.dispose();
     _searchController.dispose();
+    _replaceController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
   }
@@ -716,6 +745,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     setState(() {
       _isSearching = false;
       _searchController.clear();
+      _replaceController.clear();
       _searchOffsets = [];
       _currentSearchIndex = -1;
     });
@@ -728,6 +758,102 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     }
   }
 
+  void _replaceCurrentMatch() {
+    final query = _searchController.text;
+    if (query.isEmpty || _searchOffsets.isEmpty || _currentSearchIndex < 0) return;
+    final offset = _searchOffsets[_currentSearchIndex];
+    final replacement = _replaceController.text;
+    _quillController.replaceText(
+      offset,
+      query.length,
+      replacement,
+      TextSelection.collapsed(offset: offset + replacement.length),
+    );
+    _performSearch(query);
+  }
+
+  void _replaceAllMatches() {
+    final query = _searchController.text;
+    if (query.isEmpty || _searchOffsets.isEmpty) return;
+    final replacement = _replaceController.text;
+    for (int i = _searchOffsets.length - 1; i >= 0; i--) {
+      _quillController.replaceText(_searchOffsets[i], query.length, replacement, null);
+    }
+    AppHaptics.mediumImpact();
+    _performSearch(query);
+  }
+
+  void _togglePin() {
+    if (_isNoteInTrash) return;
+    AppHaptics.selectionClick();
+    setState(() => isPinned = !isPinned);
+    _debounce?.cancel();
+    unawaited(saveNote(isAutoSave: true));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(isPinned ? 'Note pinned' : 'Note unpinned'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _pickColor() async {
+    if (_isNoteInTrash) return;
+    final chosen = await NoteEditorActions.pickNoteColor(context, color);
+    if (chosen == null || !mounted) return;
+    setState(() => color = chosen);
+    _debounce?.cancel();
+    unawaited(saveNote(isAutoSave: true));
+  }
+
+  Future<void> _toggleArchive() async {
+    if (_isNoteInTrash) return;
+    AppHaptics.mediumImpact();
+    setState(() => isArchived = !isArchived);
+    _debounce?.cancel();
+    await saveNote(isAutoSave: false);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(isArchived ? 'Note archived' : 'Note unarchived'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _showVersions() async {
+    final version = await NoteEditorActions.pickVersionToRestore(
+      context,
+      noteId: _noteId,
+    );
+    if (version == null || !mounted) return;
+    if (_lastSavedNote != null) {
+      await NoteRepository.instance.saveNoteVersion(_lastSavedNote!);
+    }
+    _isUpdatingProgrammatically = true;
+    try {
+      _titleController.text = version.title;
+      final restoredDoc = Document.fromDelta(RichTextUtils.contentToDelta(version.content));
+      _quillController.replaceText(
+        0,
+        _quillController.document.length - 1,
+        restoredDoc.toDelta(),
+        const TextSelection.collapsed(offset: 0),
+      );
+      _hasChanges = true;
+    } finally {
+      _isUpdatingProgrammatically = false;
+    }
+    await saveNote(isAutoSave: false);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Version restored'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   Future<void> _showTableInsertionDialog() {
     if (_isNoteInTrash) return Future.value();
     return NoteEditorActions.showTableInsertionDialog(context, _quillController);
@@ -736,6 +862,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
   void _showNoteDetailsSheet() => NoteEditorActions.showNoteDetailsSheet(
         context: context,
         quillController: _quillController,
+        noteId: _noteId,
+        noteTitle: _titleController.text.trim(),
         folder: _folder,
         createdAt: _lastSavedNote?.dateCreated ?? widget.note?.dateCreated ?? _dateCreated,
         updatedAt: _lastSavedNote?.dateModified ?? widget.note?.dateModified,
@@ -816,11 +944,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     if (!settings.isAiActive) return;
     final aiService = Provider.of<LocalAiService>(context, listen: false);
 
+    final existingTags = context.read<NoteProvider>().allTags;
+
     NoteAiOptionsSheet.showOptions(
       context: context,
       quillController: _quillController,
       aiService: aiService,
       settings: settings,
+      existingTags: existingTags,
       onTitleSuggested: (newTitle) {
         if (mounted) {
           setState(() {
@@ -970,10 +1101,28 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
                         reminderAt: _reminderAt,
                         isNoteLocked: _isNoteLocked,
                         isNoteInTrash: _isNoteInTrash,
+                        isPinned: isPinned,
+                        isArchived: isArchived,
                         minimalEditorMode: editorSettings.minimalEditorMode,
                         onMenuSelected: (value) =>
                             NoteEditorActions.handleTopBarMenuSelection(
                           value: value,
+                          onTogglePin: _togglePin,
+                          onPickColor: _pickColor,
+                          onInsertWikiLink: () => NoteEditorActions.showWikiLinkPicker(
+                            context,
+                            quillController: _quillController,
+                            currentNoteId: _noteId,
+                          ),
+                          onShowVersions: _showVersions,
+                          onSaveAsTemplate: () => NoteEditorActions.promptSaveAsTemplate(
+                            context,
+                            initialTitle: _titleController.text.trim(),
+                            quillController: _quillController,
+                            folder: _folder,
+                            color: color,
+                          ),
+                          onToggleArchive: _toggleArchive,
                           onPickReminder: _pickReminder,
                           onClearReminder: _clearReminder,
                           onPickFolder: _pickFolder,
@@ -988,6 +1137,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
                           },
                         ),
                       ),
+                      if (_isSearching && !_isNoteInTrash)
+                        NoteEditorActions.buildFindReplaceBar(
+                          context,
+                          replaceController: _replaceController,
+                          hasMatches: _searchOffsets.isNotEmpty,
+                          onReplaceOne: _replaceCurrentMatch,
+                          onReplaceAll: _replaceAllMatches,
+                        ),
                       // Trash Warning Banner
                       if (_isNoteInTrash)
                         NoteEditorActions.buildTrashWarningBanner(

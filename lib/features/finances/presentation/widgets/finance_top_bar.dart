@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../screens/app_lock_screen.dart';
 import '../../../../core/routes/app_router.dart';
 import '../../../../widgets/bouncing_widget.dart';
 import '../../../settings/presentation/screens/settings_screen.dart';
@@ -14,6 +15,7 @@ import '../../providers/financial_manager_provider.dart';
 import '../../services/financial_export_service.dart';
 import '../screens/sms_rules_screen.dart';
 import 'account_transfer_sheet.dart';
+import 'csv_statement_import_sheet.dart';
 import 'financial_trash_sheet.dart';
 import 'recurring_rules_sheet.dart';
 import 'savings_goal_editor_sheet.dart';
@@ -235,6 +237,22 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
             ],
           ),
         ),
+        if (settings.lockFinances || settings.appLockEnabled)
+          IconButton(
+            icon: const Icon(Icons.lock_outline_rounded),
+            tooltip: 'Lock Now',
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            visualDensity: VisualDensity.compact,
+            onPressed: () {
+              AppHaptics.mediumImpact();
+              if (settings.lockFinances && !settings.appLockEnabled) {
+                AppLockScreen.lockModule('finances');
+              } else {
+                AppLockScreen.lockNow();
+              }
+            },
+          ),
         IconButton(
           icon: const Icon(Icons.search),
           tooltip: AppLocalizations.of(context)?.searchFinances ?? 'Search transactions',
@@ -313,6 +331,11 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
                 context,
                 context.read<FinancialManagerProvider>().transactions,
                 currency: widget.currency,
+              );
+            } else if (value == 'import_csv') {
+              CsvStatementImportSheet.show(
+                context,
+                onImported: widget.onRefreshTransactions,
               );
             } else if (value == 'transfer') {
               AccountTransferSheet.show(context).then((_) {
@@ -400,6 +423,23 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
                     ],
                   ),
                 ),
+              PopupMenuItem(
+                value: 'import_csv',
+                height: 48,
+                child: Row(
+                  children: [
+                    Icon(Icons.table_view_outlined, size: 20, color: colorScheme.onSurfaceVariant),
+                    const SizedBox(width: 12),
+                    Text(
+                      'Import CSV Statement',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurface,
+                            fontWeight: FontWeight.w500,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
               PopupMenuItem(
                 value: 'export',
                 height: 48,

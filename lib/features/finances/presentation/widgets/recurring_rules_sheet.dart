@@ -6,11 +6,13 @@ import '../../../../core/services/app_haptics.dart';
 import '../../../../data/recurring_rule_model.dart';
 import '../../../../data/repositories/recurring_rule_repository.dart';
 import '../../../../data/transaction_category.dart';
+import '../../../../data/transaction_model.dart';
 import '../../../../data/category_constants.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_dialog.dart';
 import '../../../../core/ui/expressive_shape_morph_indicator.dart';
+import '../../../settings/providers/settings_provider.dart';
 import '../../providers/financial_manager_provider.dart';
 import '../screens/financial_manager_screen.dart';
 
@@ -125,6 +127,7 @@ class _RecurringRulesSheetState extends State<RecurringRulesSheet> {
     var isExpense = true;
     var selectedCategory = CategoryConstants.subscriptions;
     var selectedFreq = RecurringFrequency.monthly;
+    var selectedAccount = AccountType.daily;
     var selectedDate = DateTime.now();
 
     final created = await AppDialog.show<bool>(
@@ -224,26 +227,32 @@ class _RecurringRulesSheetState extends State<RecurringRulesSheet> {
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                   const SizedBox(height: 6),
-                  SizedBox(
-                    width: double.infinity,
-                    child: SegmentedButton<RecurringFrequency>(
-                      showSelectedIcon: false,
-                      segments: RecurringFrequency.values.map((f) {
-                        return ButtonSegment<RecurringFrequency>(
-                          value: f,
-                          label: Text(f.label, style: const TextStyle(fontSize: 12)),
-                        );
-                      }).toList(),
-                      selected: {selectedFreq},
-                      onSelectionChanged: (val) {
-                        setDialogState(() => selectedFreq = val.first);
-                      },
-                      style: SegmentedButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        selectedBackgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-                        selectedForegroundColor: Theme.of(context).colorScheme.onSecondaryContainer,
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: RecurringFrequency.values.map((f) {
+                      return ChoiceChip(
+                        label: Text(f.label, style: const TextStyle(fontSize: 12)),
+                        selected: selectedFreq == f,
+                        onSelected: (_) => setDialogState(() => selectedFreq = f),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 12),
+                  SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(
+                        value: AccountType.daily,
+                        label: Text(Provider.of<SettingsProvider?>(context, listen: false)?.account1Name ?? 'Daily'),
                       ),
-                    ),
+                      ButtonSegment(
+                        value: AccountType.savings,
+                        label: Text(Provider.of<SettingsProvider?>(context, listen: false)?.account2Name ?? 'Savings'),
+                      ),
+                    ],
+                    selected: {selectedAccount},
+                    onSelectionChanged: (s) => setDialogState(() => selectedAccount = s.first),
                   ),
                   const SizedBox(height: 12),
                   ListTile(
@@ -285,6 +294,7 @@ class _RecurringRulesSheetState extends State<RecurringRulesSheet> {
                     isExpense: isExpense,
                     frequency: selectedFreq,
                     nextDue: selectedDate,
+                    account: selectedAccount,
                     anchorDay: selectedDate.day,
                   );
 
@@ -311,6 +321,7 @@ class _RecurringRulesSheetState extends State<RecurringRulesSheet> {
     var isExpense = rule.isExpense;
     var selectedCategory = rule.category;
     var selectedFreq = rule.frequency;
+    var selectedAccount = rule.account;
     var selectedDate = rule.nextDue;
 
     final updated = await AppDialog.show<bool>(
@@ -398,26 +409,32 @@ class _RecurringRulesSheetState extends State<RecurringRulesSheet> {
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                   const SizedBox(height: 6),
-                  SizedBox(
-                    width: double.infinity,
-                    child: SegmentedButton<RecurringFrequency>(
-                      showSelectedIcon: false,
-                      segments: RecurringFrequency.values.map((f) {
-                        return ButtonSegment<RecurringFrequency>(
-                          value: f,
-                          label: Text(f.label, style: const TextStyle(fontSize: 12)),
-                        );
-                      }).toList(),
-                      selected: {selectedFreq},
-                      onSelectionChanged: (val) {
-                        setDialogState(() => selectedFreq = val.first);
-                      },
-                      style: SegmentedButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        selectedBackgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-                        selectedForegroundColor: Theme.of(context).colorScheme.onSecondaryContainer,
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: RecurringFrequency.values.map((f) {
+                      return ChoiceChip(
+                        label: Text(f.label, style: const TextStyle(fontSize: 12)),
+                        selected: selectedFreq == f,
+                        onSelected: (_) => setDialogState(() => selectedFreq = f),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 12),
+                  SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(
+                        value: AccountType.daily,
+                        label: Text(Provider.of<SettingsProvider?>(context, listen: false)?.account1Name ?? 'Daily'),
                       ),
-                    ),
+                      ButtonSegment(
+                        value: AccountType.savings,
+                        label: Text(Provider.of<SettingsProvider?>(context, listen: false)?.account2Name ?? 'Savings'),
+                      ),
+                    ],
+                    selected: {selectedAccount},
+                    onSelectionChanged: (s) => setDialogState(() => selectedAccount = s.first),
                   ),
                   const SizedBox(height: 12),
                   ListTile(
@@ -460,6 +477,7 @@ class _RecurringRulesSheetState extends State<RecurringRulesSheet> {
                     category: selectedCategory,
                     isExpense: isExpense,
                     frequency: selectedFreq,
+                    account: selectedAccount,
                     nextDue: selectedDate,
                     anchorDay: dateChanged ? selectedDate.day : rule.anchorDay,
                   );
@@ -518,6 +536,44 @@ class _RecurringRulesSheetState extends State<RecurringRulesSheet> {
             ],
           ),
           const SizedBox(height: 16),
+          if (_rules.isNotEmpty) ...[
+            Builder(
+              builder: (context) {
+                final monthlyOutflow = _rules
+                    .where((r) => r.isExpense && !r.isPaused)
+                    .fold<double>(0.0, (sum, r) => sum + r.monthlyEquivalent);
+                final pausedCount = _rules.where((r) => r.isPaused).length;
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: colorScheme.primaryContainer.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.calendar_month_rounded, size: 18, color: colorScheme.primary),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Fixed Monthly Commitments${pausedCount > 0 ? ' ($pausedCount paused)' : ''}',
+                          style: textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      Text(
+                        '${widget.currency} ${formatRuleAmount(monthlyOutflow)}/mo',
+                        style: textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: colorScheme.primary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
           if (_rules.isEmpty)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 32),
@@ -548,9 +604,11 @@ class _RecurringRulesSheetState extends State<RecurringRulesSheet> {
                 separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (context, index) {
                   final rule = _rules[index];
-                  final isDue = !rule.nextDue.isAfter(DateTime.now());
+                  final isDue = !rule.isPaused && !rule.nextDue.isAfter(DateTime.now());
 
-                  return Card(
+                  return Opacity(
+                    opacity: rule.isPaused ? 0.62 : 1.0,
+                    child: Card(
                     elevation: 0,
                     color: colorScheme.surfaceContainer,
                     shape: RoundedRectangleBorder(
@@ -563,7 +621,7 @@ class _RecurringRulesSheetState extends State<RecurringRulesSheet> {
                     ),
                     child: ListTile(
                       onTap: () => _showEditRuleDialog(rule),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                       leading: CircleAvatar(
                         backgroundColor: rule.isExpense
                             ? colorScheme.errorContainer
@@ -581,7 +639,9 @@ class _RecurringRulesSheetState extends State<RecurringRulesSheet> {
                         style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
                       ),
                       subtitle: Text(
-                        '${rule.frequency.label} • Next: ${DateFormat.MMMd().format(rule.nextDue)} ${isDue ? "(DUE NOW)" : ""}',
+                        rule.isPaused
+                            ? '${rule.frequency.label} • Paused'
+                            : '${rule.frequency.label} • Next: ${DateFormat.MMMd().format(rule.nextDue)} ${isDue ? "(DUE NOW)" : ""}',
                         style: textTheme.bodySmall?.copyWith(
                           color: isDue ? colorScheme.error : colorScheme.onSurfaceVariant,
                           fontWeight: isDue ? FontWeight.bold : FontWeight.normal,
@@ -597,7 +657,20 @@ class _RecurringRulesSheetState extends State<RecurringRulesSheet> {
                               color: rule.isExpense ? colorScheme.error : colorScheme.primary,
                             ),
                           ),
-                          const SizedBox(width: 4),
+                          IconButton(
+                            icon: Icon(
+                              rule.isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                              size: 20,
+                            ),
+                            tooltip: rule.isPaused ? 'Resume rule' : 'Pause rule',
+                            onPressed: () async {
+                              AppHaptics.selectionClick();
+                              await RecurringRuleRepository.instance
+                                  .updateRule(rule.copyWith(isPaused: !rule.isPaused));
+                              await _loadRules();
+                              await _notifyRulesChanged();
+                            },
+                          ),
                           IconButton(
                             icon: const Icon(Icons.delete_outline, size: 20),
                             color: colorScheme.error,
@@ -606,6 +679,7 @@ class _RecurringRulesSheetState extends State<RecurringRulesSheet> {
                         ],
                       ),
                     ),
+                  ),
                   );
                 },
               ),

@@ -352,17 +352,19 @@ class AppIntentDispatcher {
         }
         final res = await ReceiptScannerSheet.show(context);
         if (res != null && context.mounted) {
-          final double? total = res['total'] as double?;
-          final String? merchant = res['merchant'] as String?;
-          await AppRouter.push(context, TransactionEditorScreen(
-                transaction: TransactionModel(
-                  amount: total ?? 0.0,
-                  description: merchant ?? 'Scanned Receipt',
-                  date: DateTime.now(),
-                  isExpense: true,
-                  category: CategoryConstants.shopping,
-                ),
-              ));
+          final double? total = (res['total'] as num?)?.toDouble();
+          final String? merchant =
+              (res['title'] as String?) ?? (res['merchant'] as String?);
+          final String? imagePath = res['imagePath'] as String?;
+          await AppRouter.push(
+            context,
+            TransactionEditorScreen(
+              initialAmount: total,
+              initialDescription: merchant ?? 'Scanned Receipt',
+              initialCategory: CategoryConstants.shopping,
+              initialReceiptPath: imagePath,
+            ),
+          );
         }
       } else if (action == 'sync_devices') {
         await AppRouter.push(context, const P2pSyncScreen());
