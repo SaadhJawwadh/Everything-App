@@ -44,7 +44,7 @@ class HomeAppBar extends StatefulWidget implements PreferredSizeWidget {
   State<HomeAppBar> createState() => _HomeAppBarState();
 
   @override
-  Size get preferredSize => const Size.fromHeight(84);
+  Size get preferredSize => const Size.fromHeight(72);
 }
 
 class _HomeAppBarState extends State<HomeAppBar> {
@@ -109,7 +109,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
     final noteViewMode = context.select<SettingsProvider, NoteViewMode>((s) => s.noteViewMode);
     final statusBarHeight = MediaQuery.paddingOf(context).top;
 
-    final totalHeight = statusBarHeight + 84.0;
+    final totalHeight = statusBarHeight + 72.0;
 
     return SliverAppBar(
       pinned: true,
@@ -123,10 +123,10 @@ class _HomeAppBarState extends State<HomeAppBar> {
       automaticallyImplyLeading: false,
       flexibleSpace: Container(
         padding: EdgeInsets.only(
-          top: statusBarHeight + 2,
+          top: statusBarHeight + 6,
           left: 16,
           right: 16,
-          bottom: 2,
+          bottom: 6,
         ),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surfaceContainerLow,
@@ -135,7 +135,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
         child: Align(
           alignment: Alignment.center,
           child: SizedBox(
-            height: 80,
+            height: 60,
             child: AnimatedSwitcher(
               duration: (_skipNextSearchAnimation || _isSearching || AppLayout.shouldReduceMotion(context))
                   ? Duration.zero
@@ -612,13 +612,8 @@ class _HomeAppBarState extends State<HomeAppBar> {
                         onTap: () {
                           _showFolderPicker(context, noteProvider);
                         },
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            widthFactor: 1.0,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
                           decoration: BoxDecoration(
                             color: colorScheme.primaryContainer.withValues(alpha: isDark ? 0.35 : 0.45),
                             borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
@@ -633,21 +628,21 @@ class _HomeAppBarState extends State<HomeAppBar> {
                               Icon(
                                 isChecklistsView ? Icons.checklist_rtl_rounded : Icons.folder_outlined,
                                 color: colorScheme.primary,
-                                size: 14,
+                                size: 13,
                               ),
                               const SizedBox(width: 4),
                               Text(
                                 '$scopeLabel • $count',
-                                style: theme.textTheme.labelLarge?.copyWith(
+                                style: theme.textTheme.bodySmall?.copyWith(
                                       fontFamily: AppTheme.fontGoogleSansFlex,
                                       fontFamilyFallback: AppTheme.fontFallbacks,
-                                      fontSize: 13.0,
+                                      fontSize: 11.5,
                                       color: colorScheme.onSurface,
                                       fontWeight: FontWeight.w600,
                                       letterSpacing: 0.0,
                                       fontFeatures: const [FontFeature.tabularFigures()],
                                       fontVariations: AppTheme.buildFontVariations(
-                                        size: 13.0,
+                                        size: 11.5,
                                         brightness: theme.brightness,
                                         weight: 600,
                                       ),
@@ -657,15 +652,13 @@ class _HomeAppBarState extends State<HomeAppBar> {
                               Icon(
                                 Icons.keyboard_arrow_down_rounded,
                                 color: colorScheme.primary,
-                                size: 16,
+                                size: 14,
                               ),
                             ],
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ),
               ],
             ),
           ),

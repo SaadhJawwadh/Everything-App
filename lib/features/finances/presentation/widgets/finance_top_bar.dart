@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../screens/app_lock_screen.dart';
 import '../../../../core/routes/app_router.dart';
 import '../../../../widgets/bouncing_widget.dart';
 import '../../../settings/presentation/screens/settings_screen.dart';
@@ -141,16 +140,6 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
               context.read<FinancialManagerProvider>().setSearchQuery('');
             },
           ),
-        IconButton(
-          icon: const Icon(Icons.search),
-          tooltip: 'Search',
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          visualDensity: VisualDensity.compact,
-          onPressed: () {
-            FocusScope.of(context).unfocus();
-          },
-        ),
       ],
     );
   }
@@ -218,7 +207,7 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
                             overflow: TextOverflow.ellipsis,
                             style: textTheme.bodySmall?.copyWith(
                               color: colorScheme.onSurface,
-                              fontSize: 11,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -237,22 +226,6 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
             ],
           ),
         ),
-        if (settings.lockFinances || settings.appLockEnabled)
-          IconButton(
-            icon: const Icon(Icons.lock_outline_rounded),
-            tooltip: 'Lock Now',
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            visualDensity: VisualDensity.compact,
-            onPressed: () {
-              AppHaptics.mediumImpact();
-              if (settings.lockFinances && !settings.appLockEnabled) {
-                AppLockScreen.lockModule('finances');
-              } else {
-                AppLockScreen.lockNow();
-              }
-            },
-          ),
         IconButton(
           icon: const Icon(Icons.search),
           tooltip: AppLocalizations.of(context)?.searchFinances ?? 'Search transactions',
@@ -290,7 +263,7 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
                                 ),
                               ),
                             )
-                          : const Icon(Icons.sync_rounded),
+                          : const Icon(Icons.sms_outlined),
                     ),
                   ),
                 ),

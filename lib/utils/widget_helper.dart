@@ -152,12 +152,15 @@ class WidgetHelper {
       }
 
       final numberFormat = NumberFormat('#,##0.##', Intl.defaultLocale);
+      final intFormat = NumberFormat('#,##0', Intl.defaultLocale);
+      String formatOverviewNum(double value) =>
+          (value.abs() >= 1000 ? intFormat : numberFormat).format(value);
       String formatUnsigned(double value) =>
-          '$currency ${numberFormat.format(value)}';
+          '$currency ${formatOverviewNum(value)}';
       String formatSigned(double value) =>
-          '${value < 0 ? '-' : '+'}$currency ${numberFormat.format(value.abs())}';
+          '${value < 0 ? '-' : '+'}$currency ${formatOverviewNum(value.abs())}';
       String formatBalance(double value) =>
-          '${value < 0 ? '-' : ''}$currency ${numberFormat.format(value.abs())}';
+          '${value < 0 ? '-' : ''}$currency ${formatOverviewNum(value.abs())}';
 
       final spentTodayStr = formatUnsigned(todaySpent);
       final spentMonthStr = formatUnsigned(monthSpent);
@@ -268,6 +271,7 @@ class WidgetHelper {
         'snapshotMonth': snapshotMonth,
         'monthLabel': monthLabel,
         'spentToday': spentTodayStr,
+        'spentTodayRaw': todaySpent,
         'spentMonth': spentMonthStr,
         'incomeMonth': incomeMonthStr,
         'netMonth': netStr,

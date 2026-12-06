@@ -260,7 +260,7 @@ class TodoListPickerActivity : Activity() {
 
                 val noteSubtitle = when {
                     noteTotal == 0 -> getString(R.string.widget_no_tasks_yet)
-                    notePending == 0 -> getString(R.string.widget_all_done_fmt, noteTotal)
+                    notePending == 0 -> resources.getQuantityString(R.plurals.widget_all_done_plurals, noteTotal, noteTotal)
                     else -> getString(R.string.widget_pending_done_fmt, notePending, noteDone)
                 }
 
@@ -277,7 +277,7 @@ class TodoListPickerActivity : Activity() {
             val allPending = (totalAll - doneAll).coerceAtLeast(0)
             val allSubtitle = when {
                 totalAll == 0 -> getString(R.string.widget_no_tasks_yet)
-                allPending == 0 -> getString(R.string.widget_all_done_fmt, totalAll)
+                allPending == 0 -> resources.getQuantityString(R.plurals.widget_all_done_plurals, totalAll, totalAll)
                 else -> getString(R.string.widget_pending_done_fmt, allPending, doneAll)
             }
 

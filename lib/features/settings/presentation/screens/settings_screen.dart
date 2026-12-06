@@ -296,8 +296,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   lastAutoBackupTimeFormatted: settings.lastAutoBackupTime != null
                                       ? SettingsDialogs.formatLastBackupTime(context, settings.lastAutoBackupTime!)
                                       : null,
-                                  currentThemeMode: settings.themeMode,
-                                  onThemeModeChanged: settings.setThemeMode,
                                   onAppLockTap: () {
                                     AppHaptics.selectionClick();
                                     AppRouter.push(context, const SecuritySettingsScreen());

@@ -123,6 +123,34 @@ class AppCard extends StatelessWidget {
     this.blurSigma = 0.0,
   }) : isFrosted = true;
 
+  static BorderRadius resolveGroupedBorderRadius(
+    AppCardGroupPosition groupPosition, {
+    double outer = AppLayout.radiusL,
+    double inner = 6.0,
+  }) {
+    switch (groupPosition) {
+      case AppCardGroupPosition.first:
+        return BorderRadius.only(
+          topLeft: Radius.circular(outer),
+          topRight: Radius.circular(outer),
+          bottomLeft: Radius.circular(inner),
+          bottomRight: Radius.circular(inner),
+        );
+      case AppCardGroupPosition.middle:
+        return BorderRadius.all(Radius.circular(inner));
+      case AppCardGroupPosition.last:
+        return BorderRadius.only(
+          topLeft: Radius.circular(inner),
+          topRight: Radius.circular(inner),
+          bottomLeft: Radius.circular(outer),
+          bottomRight: Radius.circular(outer),
+        );
+      case AppCardGroupPosition.single:
+      case AppCardGroupPosition.none:
+        return BorderRadius.circular(outer);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -150,7 +178,6 @@ class AppCard extends StatelessWidget {
                 : null));
 
     final double outer = borderRadius ?? (isStadium ? AppLayout.radiusStadium : AppLayout.radiusL);
-    const double inner = 6.0;
 
     final BorderRadiusGeometry effectiveBorderRadius = borderRadiusGeometry ??
         () {
@@ -160,27 +187,7 @@ class AppCard extends StatelessWidget {
           if (isStadium) {
             return BorderRadius.circular(AppLayout.radiusStadium);
           }
-          switch (groupPosition) {
-            case AppCardGroupPosition.first:
-              return BorderRadius.only(
-                topLeft: Radius.circular(outer),
-                topRight: Radius.circular(outer),
-                bottomLeft: const Radius.circular(inner),
-                bottomRight: const Radius.circular(inner),
-              );
-            case AppCardGroupPosition.middle:
-              return const BorderRadius.all(Radius.circular(inner));
-            case AppCardGroupPosition.last:
-              return BorderRadius.only(
-                topLeft: const Radius.circular(inner),
-                topRight: const Radius.circular(inner),
-                bottomLeft: Radius.circular(outer),
-                bottomRight: Radius.circular(outer),
-              );
-            case AppCardGroupPosition.single:
-            case AppCardGroupPosition.none:
-              return BorderRadius.circular(outer);
-          }
+          return resolveGroupedBorderRadius(groupPosition, outer: outer);
         }();
 
     final bool shouldAnimate = animate ||

@@ -248,6 +248,8 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
       isLoading: finProvider.isLoading,
       totalIncome: finProvider.totalIncome,
       totalExpense: finProvider.totalExpense,
+      allTimeIncome: finProvider.allTimeIncome,
+      allTimeExpense: finProvider.allTimeExpense,
       dailyCashFlow: finProvider.dailyCashFlow,
       savingsVaultCashFlow: finProvider.savingsVaultCashFlow,
       dailyBalance: finProvider.dailyBalance,
@@ -469,11 +471,39 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
                                 Icons.show_chart_rounded,
                                 size: 16,
                                 color: _showLedgerCharts
-                                    ? colorScheme.primary
+                                    ? colorScheme.onPrimaryContainer
                                     : colorScheme.onSurfaceVariant,
                               ),
-                              label: const Text('Trends'),
+                              label: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text('Trends'),
+                                  const SizedBox(width: 2),
+                                  Icon(
+                                    _showLedgerCharts
+                                        ? Icons.expand_less_rounded
+                                        : Icons.expand_more_rounded,
+                                    size: 16,
+                                    color: _showLedgerCharts
+                                        ? colorScheme.onPrimaryContainer
+                                        : colorScheme.onSurfaceVariant,
+                                  ),
+                                ],
+                              ),
                               selected: _showLedgerCharts,
+                              selectedColor: colorScheme.primaryContainer,
+                              labelStyle: TextStyle(
+                                color: _showLedgerCharts
+                                    ? colorScheme.onPrimaryContainer
+                                    : colorScheme.onSurfaceVariant,
+                                fontWeight: _showLedgerCharts ? FontWeight.w600 : FontWeight.normal,
+                              ),
+                              side: BorderSide(
+                                color: _showLedgerCharts
+                                    ? colorScheme.primary
+                                    : colorScheme.outlineVariant,
+                                width: _showLedgerCharts ? 1.2 : 0.8,
+                              ),
                               onSelected: (selected) {
                                 setState(() {
                                   _showLedgerCharts = selected;
@@ -481,7 +511,12 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
                               },
                             ),
                             if (finProvider.activeCategories.isNotEmpty)
-                              const SizedBox(width: 8),
+                              Container(
+                                width: 1,
+                                height: 20,
+                                margin: const EdgeInsets.symmetric(horizontal: 10),
+                                color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+                              ),
                           ],
                           if (finProvider.activeCategories.isNotEmpty) ...[
                             FilterChip(

@@ -17,7 +17,6 @@ import '../widgets/period_log_dashboard_card.dart';
 import '../widgets/period_calendar_card.dart';
 import '../widgets/period_log_editor_sheet.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../screens/app_lock_screen.dart';
 import '../widgets/cycle_history_and_correlations_card.dart';
 import '../widgets/period_alert_preferences_sheet.dart';
 
@@ -378,22 +377,6 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
                                   ],
                                 ),
                               ),
-                              if (settings.lockHealth || settings.appLockEnabled)
-                                IconButton(
-                                  icon: const Icon(Icons.lock_outline_rounded),
-                                  tooltip: 'Lock Now',
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                                  visualDensity: VisualDensity.compact,
-                                  onPressed: () {
-                                    AppHaptics.mediumImpact();
-                                    if (settings.lockHealth && !settings.appLockEnabled) {
-                                      AppLockScreen.lockModule('health');
-                                    } else {
-                                      AppLockScreen.lockNow();
-                                    }
-                                  },
-                                ),
                               IconButton(
                                 icon: const Icon(Icons.today_outlined),
                                 tooltip: 'Today',

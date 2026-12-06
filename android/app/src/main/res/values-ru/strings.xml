@@ -42,6 +42,12 @@
     <string name="widget_no_tasks_yet">Пока нет задач</string>
     <string name="widget_pending_done_fmt">%1$d в работе • %2$d готово</string>
     <string name="widget_all_done_fmt">Все %1$d задач выполнены</string>
+    <plurals name="widget_all_done_plurals">
+        <item quantity="one">%1$d задача выполнена</item>
+        <item quantity="few">%1$d задачи выполнены</item>
+        <item quantity="many">%1$d задач выполнено</item>
+        <item quantity="other">%1$d задач выполнено</item>
+    </plurals>
 
     <string name="shortcut_new_note_short">Новая заметка</string>
     <string name="shortcut_new_note_long">Создать новую заметку</string>

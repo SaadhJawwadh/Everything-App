@@ -131,7 +131,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="vertical"
-                android:paddingEnd="4dp">
+                android:paddingEnd="8dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -149,7 +149,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="22dp"
                     android:autoSizeMaxTextSize="15.5sp"
-                    android:autoSizeMinTextSize="11sp"
+                    android:autoSizeMinTextSize="10sp"
                     android:autoSizeStepGranularity="1sp"
                     android:autoSizeTextType="uniform"
                     android:fontFamily="sans-serif-medium"
@@ -166,7 +166,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1.1"
                 android:orientation="vertical"
-                android:paddingEnd="4dp">
+                android:paddingEnd="8dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -184,7 +184,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="22dp"
                     android:autoSizeMaxTextSize="15.5sp"
-                    android:autoSizeMinTextSize="11sp"
+                    android:autoSizeMinTextSize="10sp"
                     android:autoSizeStepGranularity="1sp"
                     android:autoSizeTextType="uniform"
                     android:fontFamily="sans-serif-medium"
@@ -218,7 +218,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="22dp"
                     android:autoSizeMaxTextSize="15.5sp"
-                    android:autoSizeMinTextSize="11sp"
+                    android:autoSizeMinTextSize="10sp"
                     android:autoSizeStepGranularity="1sp"
                     android:autoSizeTextType="uniform"
                     android:fontFamily="sans-serif-medium"
@@ -235,7 +235,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="22dp"
                     android:autoSizeMaxTextSize="15.5sp"
-                    android:autoSizeMinTextSize="11sp"
+                    android:autoSizeMinTextSize="10sp"
                     android:autoSizeStepGranularity="1sp"
                     android:autoSizeTextType="uniform"
                     android:fontFamily="sans-serif-medium"

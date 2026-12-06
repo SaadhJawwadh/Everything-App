@@ -212,16 +212,19 @@ class _MinimalChartDeckState extends State<MinimalChartDeck> {
               height: 125,
               child: PageView(
                 controller: _pageController,
+                clipBehavior: Clip.hardEdge,
                 physics: const BouncingScrollPhysics(),
                 onPageChanged: (page) {
                   setState(() => _currentPage = page);
                 },
                 children: [
-                  _buildTrajectorySlide(colorScheme, textTheme),
-                  _buildDonutSlide(colorScheme, textTheme),
+                  ClipRect(child: _buildTrajectorySlide(colorScheme, textTheme)),
+                  ClipRect(child: _buildDonutSlide(colorScheme, textTheme)),
                   if (_hasBudget)
-                    _buildBudgetPaceSlide(
-                        colorScheme, textTheme, widget.forecast!),
+                    ClipRect(
+                      child: _buildBudgetPaceSlide(
+                          colorScheme, textTheme, widget.forecast!),
+                    ),
                 ],
               ),
             ),
@@ -602,8 +605,13 @@ class _MinimalChartDeckState extends State<MinimalChartDeck> {
                             }()
                           : 'Est';
 
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 4.0),
+                      return SideTitleWidget(
+                        axisSide: meta.axisSide,
+                        space: 4,
+                        fitInside: SideTitleFitInsideData.fromTitleMeta(
+                          meta,
+                          distanceFromEdge: 0,
+                        ),
                         child: Text(
                           '$currentMonthName Est',
                           maxLines: 1,
@@ -626,8 +634,13 @@ class _MinimalChartDeckState extends State<MinimalChartDeck> {
                       final parts = m.split('-');
                       monthName = parts.length == 2 ? parts[1] : m;
                     }
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 4.0),
+                    return SideTitleWidget(
+                      axisSide: meta.axisSide,
+                      space: 4,
+                      fitInside: SideTitleFitInsideData.fromTitleMeta(
+                        meta,
+                        distanceFromEdge: 0,
+                      ),
                       child: Text(
                         monthName,
                         style: textTheme.labelSmall?.copyWith(
@@ -883,7 +896,7 @@ class _MinimalChartDeckState extends State<MinimalChartDeck> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    'Daily Safe-to-Spend',
+                    'Daily Safe Limit',
                     style: textTheme.labelSmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                       fontSize: 11,
@@ -925,7 +938,7 @@ class _MinimalChartDeckState extends State<MinimalChartDeck> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    'Projected Month-End',
+                    'Month-End Est.',
                     style: textTheme.labelSmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                       fontSize: 11,

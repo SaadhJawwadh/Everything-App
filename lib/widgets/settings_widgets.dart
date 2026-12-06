@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../core/services/app_haptics.dart';
 import '../core/theme/app_layout.dart';
 import '../core/ui/app_chip.dart';
-import '../l10n/app_localizations.dart';
 import 'bouncing_widget.dart';
 
 /// Top Hero Dashboard Card displaying status indicators, active modules, and quick theme toggle.
@@ -13,8 +12,8 @@ class SettingsHeroCard extends StatelessWidget {
   final bool isAiEnabled;
   final bool autoBackupEnabled;
   final String? lastAutoBackupTimeFormatted;
-  final ThemeMode currentThemeMode;
-  final ValueChanged<ThemeMode> onThemeModeChanged;
+  final ThemeMode? currentThemeMode;
+  final ValueChanged<ThemeMode>? onThemeModeChanged;
   final VoidCallback? onAppLockTap;
   final VoidCallback? onFinancesTap;
   final VoidCallback? onHealthTap;
@@ -29,8 +28,8 @@ class SettingsHeroCard extends StatelessWidget {
     required this.isAiEnabled,
     required this.autoBackupEnabled,
     this.lastAutoBackupTimeFormatted,
-    required this.currentThemeMode,
-    required this.onThemeModeChanged,
+    this.currentThemeMode,
+    this.onThemeModeChanged,
     this.onAppLockTap,
     this.onFinancesTap,
     this.onHealthTap,
@@ -198,88 +197,6 @@ class SettingsHeroCard extends StatelessWidget {
                             ? (isDark ? const Color(0xFF7DD3FC) : const Color(0xFF0369A1))
                             : colorScheme.onSurfaceVariant,
                         backgroundColor: colorScheme.surfaceContainerHighest,
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: AppLayout.spaceL),
-
-                  // 3. Quick Theme Toggle
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        AppLocalizations.of(context)?.appThemeMode ?? 'App Theme Mode',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: AppLayout.spaceS),
-                      SizedBox(
-                        width: double.infinity,
-                        child: SegmentedButton<ThemeMode>(
-                          showSelectedIcon: false,
-                          segments: [
-                            ButtonSegment(
-                              value: ThemeMode.system,
-                              icon: const Icon(Icons.brightness_auto_rounded, size: 16),
-                              label: Text(
-                                () {
-                                  final raw = AppLocalizations.of(context)?.themeSystem ?? 'Auto';
-                                  return raw.toLowerCase() == 'system default' ? 'Auto' : raw;
-                                }(),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            ButtonSegment(
-                              value: ThemeMode.light,
-                              icon: const Icon(Icons.light_mode_rounded, size: 16),
-                              label: Text(
-                                AppLocalizations.of(context)?.themeLight ?? 'Light',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            ButtonSegment(
-                              value: ThemeMode.dark,
-                              icon: const Icon(Icons.dark_mode_rounded, size: 16),
-                              label: Text(
-                                AppLocalizations.of(context)?.themeDark ?? 'Dark',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                          selected: {currentThemeMode},
-                          onSelectionChanged: (Set<ThemeMode> newSelection) {
-                            AppHaptics.selectionClick();
-                            onThemeModeChanged(newSelection.first);
-                          },
-                          style: ButtonStyle(
-                            visualDensity: VisualDensity.compact,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            backgroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
-                              if (states.contains(WidgetState.selected)) {
-                                return colorScheme.primary.withValues(alpha: isDark ? 0.30 : 0.20);
-                              }
-                              return Colors.transparent;
-                            }),
-                            foregroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
-                              if (states.contains(WidgetState.selected)) {
-                                return colorScheme.primary;
-                              }
-                              return colorScheme.onSurfaceVariant;
-                            }),
-                            side: WidgetStateProperty.all(
-                              BorderSide(
-                                color: colorScheme.outlineVariant.withValues(alpha: isDark ? 0.40 : 0.50),
-                                width: 1.0,
-                              ),
-                            ),
-                          ),
-                        ),
                       ),
                     ],
                   ),

@@ -133,19 +133,21 @@ void main() {
       await tester.pumpAndSettle();
 
       // Net cash flow is 5000 - 1200 = 3800
-      expect(find.text('+ \$ 3800'), findsOneWidget);
+      expect(find.text('+\$ 3,800'), findsOneWidget);
       expect(find.text('Net cash flow'), findsOneWidget);
       expect(find.text('Income'), findsOneWidget);
       expect(find.text('Expense'), findsOneWidget);
-      expect(find.text('\$ 5000'), findsOneWidget);
-      expect(find.text('\$ 1200'), findsOneWidget);
+      expect(find.text('\$ 5,000'), findsOneWidget);
+      expect(find.text('\$ 1,200'), findsOneWidget);
 
-      // Dual account badges
-      expect(find.textContaining('Daily Checking: \$ 3800'), findsOneWidget);
-      expect(find.textContaining('Savings Vault: \$ 15000'), findsOneWidget);
+      // Dual account badges (stacked 2-line layout)
+      expect(find.text('Daily Checking'), findsOneWidget);
+      expect(find.text('\$ 3,800'), findsOneWidget);
+      expect(find.text('Savings Vault'), findsOneWidget);
+      expect(find.text('\$ 15,000'), findsOneWidget);
 
       // Verify tapping account badge triggers callback
-      await tester.tap(find.textContaining('Daily Checking'));
+      await tester.tap(find.text('Daily Checking'));
       await tester.pump();
       expect(selectedAccount, equals(AccountType.daily));
     });

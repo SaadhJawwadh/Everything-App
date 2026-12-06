@@ -6,6 +6,7 @@ import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/app_card.dart';
+import '../../../../core/utils/app_formatters.dart';
 import '../../../../data/transaction_model.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../settings/providers/settings_provider.dart';
@@ -23,6 +24,8 @@ class FinanceHeroSummaryCard extends StatefulWidget {
   final bool isLoading;
   final double totalIncome;
   final double totalExpense;
+  final double? allTimeIncome;
+  final double? allTimeExpense;
   final double dailyCashFlow;
   final double savingsVaultCashFlow;
   final double? dailyBalance;
@@ -42,6 +45,8 @@ class FinanceHeroSummaryCard extends StatefulWidget {
     required this.isLoading,
     required this.totalIncome,
     required this.totalExpense,
+    this.allTimeIncome,
+    this.allTimeExpense,
     required this.dailyCashFlow,
     required this.savingsVaultCashFlow,
     this.dailyBalance,
@@ -87,7 +92,7 @@ class _FinanceHeroSummaryCardState extends State<FinanceHeroSummaryCard> {
         ),
         const SizedBox(height: 4),
         Text(
-          '$currency ${amount.toStringAsFixed(0)}',
+          '$currency ${AppFormatters.formatAmountInt(amount)}',
           style: tt.titleSmall?.copyWith(
             color: color,
             fontWeight: FontWeight.bold,
@@ -111,14 +116,14 @@ class _FinanceHeroSummaryCardState extends State<FinanceHeroSummaryCard> {
       );
     }
 
-    final totalIncome = widget.totalIncome;
-    final totalExpense = widget.totalExpense;
+    final hasRunningBalances = widget.dailyBalance != null && widget.savingsVaultBalance != null;
+    final effectiveRunning = _showRunningBalance && hasRunningBalances;
+    final totalIncome = effectiveRunning ? (widget.allTimeIncome ?? widget.totalIncome) : widget.totalIncome;
+    final totalExpense = effectiveRunning ? (widget.allTimeExpense ?? widget.totalExpense) : widget.totalExpense;
     final selectedRange = widget.selectedRange;
     final currency = widget.currency;
     final selectedAccount = widget.selectedAccount;
     final onAccountSelected = widget.onAccountSelected;
-    final hasRunningBalances = widget.dailyBalance != null && widget.savingsVaultBalance != null;
-    final effectiveRunning = _showRunningBalance && hasRunningBalances;
     final displayDaily = effectiveRunning ? widget.dailyBalance! : widget.dailyCashFlow;
     final displaySavings = effectiveRunning ? widget.savingsVaultBalance! : widget.savingsVaultCashFlow;
 
@@ -162,21 +167,40 @@ class _FinanceHeroSummaryCardState extends State<FinanceHeroSummaryCard> {
               ),
               if (hasRunningBalances) ...[
                 const SizedBox(width: 8),
-                InkWell(
-                  onTap: () {
-                    AppHaptics.selectionClick();
-                    setState(() => _showRunningBalance = !_showRunningBalance);
-                  },
-                  borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: onColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
-                    ),
-                    child: Text(
-                      effectiveRunning ? 'Running' : 'Period',
-                      style: tt.labelSmall?.copyWith(color: onColor, fontWeight: FontWeight.w600),
+                Semantics(
+                  button: true,
+                  label: effectiveRunning
+                      ? 'Showing all-time running balance. Tap to switch to period cash flow'
+                      : 'Showing period cash flow. Tap to switch to all-time running balance',
+                  child: InkWell(
+                    onTap: () {
+                      AppHaptics.selectionClick();
+                      setState(() => _showRunningBalance = !_showRunningBalance);
+                    },
+                    borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 48, minHeight: 40),
+                      child: Center(
+                        widthFactor: 1.0,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: onColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                effectiveRunning ? 'Running' : 'Period',
+                                style: tt.labelSmall?.copyWith(color: onColor, fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(Icons.swap_horiz_rounded, size: 13, color: onColor),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -200,7 +224,7 @@ class _FinanceHeroSummaryCardState extends State<FinanceHeroSummaryCard> {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  '${isPositive ? '+' : '-'} $currency ${net.abs().toStringAsFixed(0)}',
+                  '${isPositive ? '+' : '-'}$currency ${AppFormatters.formatAmountInt(net.abs())}',
                   style: tt.headlineMedium?.copyWith(
                     fontFamily: AppTheme.fontGoogleSansFlex,
                     fontFamilyFallback: AppTheme.fontFallbacks,
@@ -271,38 +295,58 @@ class _FinanceHeroSummaryCardState extends State<FinanceHeroSummaryCard> {
                         final newAccount = selectedAccount == AccountType.daily ? 'all' : AccountType.daily;
                         onAccountSelected(newAccount);
                       },
-                      borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
+                      borderRadius: BorderRadius.circular(AppLayout.radiusM),
                       child: Container(
                         constraints: const BoxConstraints(minHeight: 48),
                         alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                         decoration: BoxDecoration(
                           color: selectedAccount == AccountType.daily ? onColor.withValues(alpha: 0.18) : Colors.transparent,
-                          borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
+                          borderRadius: BorderRadius.circular(AppLayout.radiusM),
                           border: Border.all(color: onColor.withValues(alpha: selectedAccount == AccountType.daily ? 0.4 : 0.15)),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Icon(Icons.credit_card_outlined, size: 13, color: onColor.withValues(alpha: 0.85)),
-                            const SizedBox(width: 4),
-                            Flexible(
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.credit_card_outlined, size: 12, color: onColor.withValues(alpha: 0.78)),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    settings.account1Name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: tt.labelSmall?.copyWith(
+                                      color: onColor.withValues(alpha: 0.78),
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
                               child: Text(
-                                '${settings.account1Name}: $currency ${displayDaily.toStringAsFixed(0)}',
-                                style: tt.labelSmall?.copyWith(
+                                '${displayDaily < 0 ? '-' : ''}$currency ${AppFormatters.formatAmountInt(displayDaily.abs())}',
+                                style: tt.labelMedium?.copyWith(
                                   fontFamily: AppTheme.fontGoogleSansFlex,
                                   fontFamilyFallback: AppTheme.fontFallbacks,
                                   color: onColor,
-                                  fontWeight: selectedAccount == AccountType.daily ? FontWeight.bold : FontWeight.w500,
+                                  fontWeight: selectedAccount == AccountType.daily ? FontWeight.bold : FontWeight.w600,
                                   fontFeatures: const [FontFeature.tabularFigures()],
                                   fontVariations: AppTheme.buildFontVariations(
-                                    size: tt.labelSmall?.fontSize ?? 11.0,
+                                    size: tt.labelMedium?.fontSize ?? 12.0,
                                     brightness: Theme.of(context).brightness,
-                                    weight: selectedAccount == AccountType.daily ? 700.0 : 500.0,
+                                    weight: selectedAccount == AccountType.daily ? 700.0 : 600.0,
                                     grade: selectedAccount == AccountType.daily ? 30.0 : null,
                                   ),
                                 ),
-                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ],
@@ -349,38 +393,58 @@ class _FinanceHeroSummaryCardState extends State<FinanceHeroSummaryCard> {
                         final newAccount = selectedAccount == AccountType.savings ? 'all' : AccountType.savings;
                         onAccountSelected(newAccount);
                       },
-                      borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
+                      borderRadius: BorderRadius.circular(AppLayout.radiusM),
                       child: Container(
                         constraints: const BoxConstraints(minHeight: 48),
                         alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                         decoration: BoxDecoration(
                           color: selectedAccount == AccountType.savings ? onColor.withValues(alpha: 0.18) : Colors.transparent,
-                          borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
+                          borderRadius: BorderRadius.circular(AppLayout.radiusM),
                           border: Border.all(color: onColor.withValues(alpha: selectedAccount == AccountType.savings ? 0.4 : 0.15)),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Icon(Icons.account_balance_outlined, size: 13, color: onColor.withValues(alpha: 0.85)),
-                            const SizedBox(width: 4),
-                            Flexible(
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.account_balance_outlined, size: 12, color: onColor.withValues(alpha: 0.78)),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    settings.account2Name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: tt.labelSmall?.copyWith(
+                                      color: onColor.withValues(alpha: 0.78),
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
                               child: Text(
-                                '${settings.account2Name}: $currency ${displaySavings.toStringAsFixed(0)}',
-                                style: tt.labelSmall?.copyWith(
+                                '${displaySavings < 0 ? '-' : ''}$currency ${AppFormatters.formatAmountInt(displaySavings.abs())}',
+                                style: tt.labelMedium?.copyWith(
                                   fontFamily: AppTheme.fontGoogleSansFlex,
                                   fontFamilyFallback: AppTheme.fontFallbacks,
                                   color: onColor,
-                                  fontWeight: selectedAccount == AccountType.savings ? FontWeight.bold : FontWeight.w500,
+                                  fontWeight: selectedAccount == AccountType.savings ? FontWeight.bold : FontWeight.w600,
                                   fontFeatures: const [FontFeature.tabularFigures()],
                                   fontVariations: AppTheme.buildFontVariations(
-                                    size: tt.labelSmall?.fontSize ?? 11.0,
+                                    size: tt.labelMedium?.fontSize ?? 12.0,
                                     brightness: Theme.of(context).brightness,
-                                    weight: selectedAccount == AccountType.savings ? 700.0 : 500.0,
+                                    weight: selectedAccount == AccountType.savings ? 700.0 : 600.0,
                                     grade: selectedAccount == AccountType.savings ? 30.0 : null,
                                   ),
                                 ),
-                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ],

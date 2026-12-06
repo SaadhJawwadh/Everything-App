@@ -487,7 +487,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: 'All $count tasks completed',
-      one: 'All 1 task completed',
+      one: '1 task completed',
     );
     return '$_temp0';
   }

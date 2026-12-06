@@ -304,14 +304,14 @@ void main() {
       expect(settings.trashAutoPurgeDays, 30);
     });
 
-    testWidgets('WhatsNewSheet renders v4.0.0 cards and records version on dismiss', (tester) async {
+    testWidgets('WhatsNewSheet renders v4.0.1 cards and records version on dismiss', (tester) async {
       tester.view.physicalSize = const Size(1080, 3200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
       SharedPreferences.setMockInitialValues({
-        'lastSeenVersion': '3.9.0',
+        'lastSeenVersion': '4.0.0',
       });
       final settings = SettingsProvider();
       await settings.loadSettings();
@@ -321,7 +321,7 @@ void main() {
           value: settings,
           child: const MaterialApp(
             home: Scaffold(
-              body: WhatsNewSheet(currentVersion: '4.0.0'),
+              body: WhatsNewSheet(currentVersion: '4.0.1'),
             ),
           ),
         ),
@@ -333,12 +333,12 @@ void main() {
       expect(find.text("Improvements"), findsOneWidget);
       expect(find.text("Fixes"), findsOneWidget);
 
-      // Check marquee items for v4.0.0
+      // Check marquee items for v4.0.1
       expect(find.text("Daily wellness journal & cycle insights"), findsOneWidget);
       expect(find.text("Web Companion 2.0 & merge backups"), findsOneWidget);
       expect(find.text("Command palette, OLED dark & quick-add"), findsOneWidget);
-      expect(find.text("Smarter notes, receipts & Story Cards"), findsOneWidget);
-      expect(find.text("Privacy, receipt & sync reliability"), findsOneWidget);
+      expect(find.text("Cleaner Finances, Settings & transfers"), findsOneWidget);
+      expect(find.text("Charts, checklists & Home widgets"), findsOneWidget);
 
       // Tap "Awesome, Got It!" to finish
       await tester.runAsync(() async {
@@ -347,7 +347,7 @@ void main() {
       });
       await tester.pumpAndSettle();
 
-      expect(settings.lastSeenVersion, '4.0.0');
+      expect(settings.lastSeenVersion, '4.0.1');
     });
   });
 }

@@ -223,6 +223,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused && mounted) {
+      unawaited(WidgetHelper.updateWidgetData());
+      unawaited(WidgetHelper.updateTodoWidgetData());
+      return;
+    }
     if (state == AppLifecycleState.resumed && mounted) {
       unawaited(AppFunctionInboxService.drainPendingQueue(context));
       unawaited(() async {

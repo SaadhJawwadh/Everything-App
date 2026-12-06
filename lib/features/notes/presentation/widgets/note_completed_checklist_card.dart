@@ -80,34 +80,36 @@ class NoteCompletedChecklistCard extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    Tooltip(
-                      message: 'Uncheck All',
-                      child: IconButton(
-                        icon: const Icon(Icons.restart_alt_rounded, size: 18),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                        visualDensity: VisualDensity.compact,
-                        color: noteScheme.onSurfaceVariant,
-                        onPressed: () {
-                          AppHaptics.mediumImpact();
-                          onUncheckAll();
-                        },
+                    if (!isCollapsed) ...[
+                      Tooltip(
+                        message: 'Uncheck All',
+                        child: IconButton(
+                          icon: const Icon(Icons.restart_alt_rounded, size: 18),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                          visualDensity: VisualDensity.compact,
+                          color: noteScheme.onSurfaceVariant,
+                          onPressed: () {
+                            AppHaptics.mediumImpact();
+                            onUncheckAll();
+                          },
+                        ),
                       ),
-                    ),
-                    Tooltip(
-                      message: 'Delete Completed',
-                      child: IconButton(
-                        icon: const Icon(Icons.delete_sweep_outlined, size: 18),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                        visualDensity: VisualDensity.compact,
-                        color: theme.colorScheme.error,
-                        onPressed: () {
-                          AppHaptics.mediumImpact();
-                          onDeleteAll();
-                        },
+                      Tooltip(
+                        message: 'Delete Completed',
+                        child: IconButton(
+                          icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                          visualDensity: VisualDensity.compact,
+                          color: theme.colorScheme.error,
+                          onPressed: () {
+                            AppHaptics.mediumImpact();
+                            onDeleteAll();
+                          },
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

@@ -55,11 +55,22 @@ class AppMorphingFab extends StatelessWidget {
         ),
         child: AnimatedSize(
           duration: reduceMotion ? Duration.zero : AppLayout.animFast,
-          curve: AppLayout.curveStrongEaseInOut,
+          curve: AppLayout.curveEmphasizedDecelerate,
+          alignment: Alignment.centerRight,
+          clipBehavior: Clip.hardEdge,
           child: AnimatedSwitcher(
-            duration: reduceMotion ? Duration.zero : AppLayout.animMicro,
-            switchInCurve: AppLayout.curveStrongEaseOut,
+            duration: reduceMotion ? Duration.zero : AppLayout.animFast,
+            switchInCurve: AppLayout.curveEmphasizedDecelerate,
             switchOutCurve: AppLayout.curveEmphasizedAccelerate,
+            layoutBuilder: (currentChild, previousChildren) {
+              return Stack(
+                alignment: Alignment.centerRight,
+                children: <Widget>[
+                  ...previousChildren,
+                  if (currentChild != null) currentChild,
+                ],
+              );
+            },
             child: !isExpanded
                 ? SizedBox(
                     key: const ValueKey('fab_collapsed'),

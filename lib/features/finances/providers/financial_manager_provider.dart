@@ -77,6 +77,8 @@ class FinancialManagerProvider extends ChangeNotifier {
 
   double _totalIncome = 0;
   double _totalExpense = 0;
+  double _allTimeIncome = 0;
+  double _allTimeExpense = 0;
   double _balance = 0;
   double _dailyCashFlow = 0;
   double _savingsVaultCashFlow = 0;
@@ -104,6 +106,8 @@ class FinancialManagerProvider extends ChangeNotifier {
 
   double get totalIncome => _totalIncome;
   double get totalExpense => _totalExpense;
+  double get allTimeIncome => _allTimeIncome;
+  double get allTimeExpense => _allTimeExpense;
   double get balance => _balance;
   double get dailyCashFlow => _dailyCashFlow;
   double get savingsVaultCashFlow => _savingsVaultCashFlow;
@@ -313,6 +317,8 @@ class FinancialManagerProvider extends ChangeNotifier {
   void _calculateTotals() {
     _totalIncome = 0;
     _totalExpense = 0;
+    _allTimeIncome = 0;
+    _allTimeExpense = 0;
     _dailyCashFlow = 0;
     _savingsVaultCashFlow = 0;
     _dailyBalance = 0;
@@ -348,6 +354,13 @@ class FinancialManagerProvider extends ChangeNotifier {
         _savingsVaultBalance += delta;
       } else {
         _dailyBalance += delta;
+      }
+      if (tx.category.toLowerCase() != 'transfer') {
+        if (tx.isExpense) {
+          _allTimeExpense += tx.amount;
+        } else {
+          _allTimeIncome += tx.amount;
+        }
       }
     }
 

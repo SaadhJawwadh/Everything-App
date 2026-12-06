@@ -1013,7 +1013,7 @@ abstract class AppLocalizations {
   /// No description provided for @allTasksCompleted.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{All 1 task completed} other{All {count} tasks completed}}'**
+  /// **'{count, plural, =1{1 task completed} other{All {count} tasks completed}}'**
   String allTasksCompleted(int count);
 
   /// No description provided for @moreItems.

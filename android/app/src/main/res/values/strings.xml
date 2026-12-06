@@ -44,6 +44,10 @@
     <string name="widget_no_tasks_yet">No tasks yet</string>
     <string name="widget_pending_done_fmt">%1$d pending • %2$d done</string>
     <string name="widget_all_done_fmt">All %1$d tasks completed</string>
+    <plurals name="widget_all_done_plurals">
+        <item quantity="one">1 task completed</item>
+        <item quantity="other">All %1$d tasks completed</item>
+    </plurals>
 
     <string name="shortcut_new_note_short">New note</string>
     <string name="shortcut_new_note_long">Create a new note</string>

@@ -2,8 +2,10 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../../../core/services/app_haptics.dart';
 import '../../../../../core/theme/app_layout.dart';
 import '../../../../../core/ui/expressive_sliver_app_bar.dart';
+import '../../../../../utils/widget_helper.dart';
 import '../../../../../widgets/settings_widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../providers/settings_provider.dart';
@@ -11,6 +13,24 @@ import '../settings_dialogs.dart';
 
 class AppearanceSettingsScreen extends StatelessWidget {
   const AppearanceSettingsScreen({super.key});
+
+  Future<void> _requestPinWidget(BuildContext context, String widgetType) async {
+    AppHaptics.mediumImpact();
+    final l10n = AppLocalizations.of(context);
+    final pinned = await WidgetHelper.requestPinWidget(widgetType);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          pinned
+              ? (l10n?.pinWidgetSent ?? 'Pin request sent to your launcher')
+              : (l10n?.pinWidgetUnsupported ??
+                  'Launcher pinning not supported. Add from your home screen widget menu.'),
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,14 +61,44 @@ class AppearanceSettingsScreen extends StatelessWidget {
                       icon: Icons.palette_outlined,
                       accentColor: colorScheme.primary,
                       children: [
-                        SettingsTile(
+                        SettingsSegmentedTile<ThemeMode>(
                           icon: Icons.brightness_medium_rounded,
-                          iconColor: colorScheme.primary,
                           title: l10n?.appThemeMode ?? l10n?.theme ?? 'App Theme Mode',
                           subtitle: SettingsDialogs.getThemeLabel(settings.themeMode),
-                          valueBadge: SettingsDialogs.getThemeLabel(settings.themeMode),
-                          showArrow: true,
-                          onTap: () => SettingsDialogs.showThemePicker(context, settings),
+                          segments: [
+                            ButtonSegment(
+                              value: ThemeMode.system,
+                              icon: const Icon(Icons.brightness_auto_rounded, size: 16),
+                              label: Text(
+                                () {
+                                  final raw = l10n?.themeSystem ?? 'Auto';
+                                  return raw.toLowerCase() == 'system default' ? 'Auto' : raw;
+                                }(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.light,
+                              icon: const Icon(Icons.light_mode_rounded, size: 16),
+                              label: Text(
+                                l10n?.themeLight ?? 'Light',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.dark,
+                              icon: const Icon(Icons.dark_mode_rounded, size: 16),
+                              label: Text(
+                                l10n?.themeDark ?? 'Dark',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                          selectedValue: settings.themeMode,
+                          onSelectionChanged: settings.setThemeMode,
                         ),
                         if (defaultTargetPlatform != TargetPlatform.iOS)
                           SettingsSwitchTile(
@@ -118,8 +168,15 @@ class AppearanceSettingsScreen extends StatelessWidget {
                             iconColor: colorScheme.primary,
                             title: 'Tasks & Notes Widget',
                             subtitle: 'Interactive checklist with 1-tap completion, list selector, and quick capture',
-                            showArrow: true,
-                            onTap: () => SettingsDialogs.showPinWidgetSheet(context, 'todo'),
+                            trailing: FilledButton.tonal(
+                              style: FilledButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              ),
+                              onPressed: () => _requestPinWidget(context, 'todo'),
+                              child: Text(l10n?.pinAction ?? 'Pin'),
+                            ),
+                            onTap: () => _requestPinWidget(context, 'todo'),
                           ),
                           if (settings.showFinancialManager)
                             SettingsTile(
@@ -127,8 +184,15 @@ class AppearanceSettingsScreen extends StatelessWidget {
                               iconColor: colorScheme.secondary,
                               title: 'Finances Widget',
                               subtitle: 'Daily and monthly cash flow, dual accounts, and spending pace sparkline',
-                              showArrow: true,
-                              onTap: () => SettingsDialogs.showPinWidgetSheet(context, 'finance'),
+                              trailing: FilledButton.tonal(
+                                style: FilledButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                ),
+                                onPressed: () => _requestPinWidget(context, 'finance'),
+                                child: Text(l10n?.pinAction ?? 'Pin'),
+                              ),
+                              onTap: () => _requestPinWidget(context, 'finance'),
                             ),
                         ],
                       ),

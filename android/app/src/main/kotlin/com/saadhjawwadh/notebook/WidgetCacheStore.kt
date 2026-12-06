@@ -313,6 +313,7 @@ object WidgetCacheStore {
 
             if (snapshotMonth.isNotEmpty() && snapshotMonth != monthStr) {
                 rawJson.put("spentToday", "$symbol 0")
+                rawJson.put("spentTodayRaw", 0.0)
                 rawJson.put("spentMonth", "$symbol 0")
                 rawJson.put("netMonth", "$symbol 0")
                 rawJson.put("netPositive", true)
@@ -327,6 +328,7 @@ object WidgetCacheStore {
                 rawJson.put("hasEnoughSparklineData", false)
             } else if (snapshotDate.isNotEmpty() && snapshotDate != todayStr) {
                 rawJson.put("spentToday", "$symbol 0")
+                rawJson.put("spentTodayRaw", 0.0)
             }
             rawJson
         } catch (_: Exception) {
@@ -827,6 +829,67 @@ object WidgetCacheStore {
         } catch (_: Exception) {}
 
         return resolvedNoteId
+    }
+
+    @Synchronized
+    fun previewOptimisticExpense(
+        context: Context,
+        amount: Double,
+        isExpense: Boolean
+    ) {
+        if (amount <= 0.0) return
+        try {
+            val raw = getFinanceSnapshotJson(context)
+            val json = applyCalendarRollover(JSONObject(raw))
+            val symbol = json.optString("currencySymbol", "$").ifBlank { "$" }
+
+            fun formatAmount(value: Double): String {
+                val nf = java.text.NumberFormat.getNumberInstance().apply {
+                    maximumFractionDigits = if (kotlin.math.abs(value) >= 1000.0) 0 else 2
+                }
+                return "$symbol ${nf.format(value)}"
+            }
+
+            fun formatSigned(value: Double): String {
+                val sign = if (value < 0) "-" else "+"
+                val nf = java.text.NumberFormat.getNumberInstance().apply {
+                    maximumFractionDigits = if (kotlin.math.abs(value) >= 1000.0) 0 else 2
+                }
+                return "$sign$symbol ${nf.format(kotlin.math.abs(value))}"
+            }
+
+            val prevToday = if (json.has("spentTodayRaw")) {
+                json.optDouble("spentTodayRaw", 0.0)
+            } else {
+                val digits = json.optString("spentToday", "")
+                    .replace(Regex("[^0-9.]"), "")
+                digits.toDoubleOrNull() ?: 0.0
+            }
+            val prevMonthSpent = json.optDouble("totalExpense", 0.0)
+            val prevMonthIncome = json.optDouble("totalIncome", 0.0)
+
+            val newToday = if (isExpense) prevToday + amount else prevToday
+            val newMonthSpent = if (isExpense) prevMonthSpent + amount else prevMonthSpent
+            val newMonthIncome = if (!isExpense) prevMonthIncome + amount else prevMonthIncome
+            val newNet = newMonthIncome - newMonthSpent
+
+            val todayStr = java.time.LocalDate.now().toString()
+            val monthStr = java.time.YearMonth.now().toString()
+
+            json.put("snapshotDate", todayStr)
+            json.put("snapshotMonth", monthStr)
+            json.put("spentTodayRaw", newToday)
+            json.put("spentToday", formatAmount(newToday))
+            json.put("totalExpense", newMonthSpent)
+            json.put("totalIncome", newMonthIncome)
+            json.put("spentMonth", formatAmount(newMonthSpent))
+            json.put("incomeMonth", formatAmount(newMonthIncome))
+            json.put("netBalance", newNet)
+            json.put("netPositive", newNet >= 0.0)
+            json.put("netMonth", formatSigned(newNet))
+
+            setFinanceSnapshotJson(context, json.toString())
+        } catch (_: Exception) {}
     }
 
     @Synchronized

@@ -1,18 +1,18 @@
 <en-US>
-🌟 What's New in 4.0.0
-• Daily Wellness Journal: mood/symptom logs, 4-cycle forecasts & custom alerts.
-• Web Companion 2.0: edit notes in your browser, scoped P2P sync & merge backups.
-• OLED pitch-black mode, Ctrl/Cmd+K command palette & widget expense quick-add.
+🌟 What's New in 4.0.1
+• Daily Wellness Journal, Web Companion 2.0, OLED dark mode & Ctrl/Cmd+K palette.
 
 🚀 Improvements & Fixes
-• Note links, persistent receipts, smarter Story Cards, stricter widget privacy & 4-digit receipt scan fixes.
+• Cleaner Finances header, readable dual-account balances & aligned Running totals.
+• Streamlined Settings theme switcher & 1-tap Home widget pinning.
+• Fixed chart label clipping, transaction wraps, transfer cues, checklist plurals & Home widget refreshes.
 </en-US>
 <ta-IN>
-🌟 4.0.0 புதிய அம்சங்கள்
-• தினசரி நலன் பதிவேடு: மனநிலை, அறிகுறிகள் & 4-சுழற்சி கணிப்புகள்.
-• Web Companion 2.0: உலாவியில் குறிப்பு திருத்தம், P2P தேர்ந்தெடுத்த ஒத்திசைவு & காப்பு இணைப்பு.
-• OLED கருப்பு தீம், Ctrl/Cmd+K & விட்ஜெட் விரைவு செலவு பதிவு.
+🌟 4.0.1 புதிய அம்சங்கள்
+• தினசரி நலன் பதிவேடு, Web Companion 2.0, OLED கருப்பு தீம் & விரைவு கட்டளைகள்.
 
 🚀 மேம்பாடுகள் & திருத்தங்கள்
-• குறிப்பு இணைப்புகள், ரசீது சேமிப்பு, மேம்பட்ட தனியுரிமை & ரசீது ஸ்கேன் திருத்தங்கள்.
+• சுத்தமான நிதி மேல் பட்டி, தெளிவான இரு கணக்கு இருப்புகள் & சீரான அமைப்புகள்.
+• 1-தட்டல் முகப்பு விட்ஜெட் இணைப்பு & விரைவான தரவு புதுப்பிப்பு.
+• வரைபட, பரிவர்த்தனை & சரிபார்ப்புப் பட்டியல் பிழை திருத்தங்கள்.
 </ta-IN>

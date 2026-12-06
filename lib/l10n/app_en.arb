@@ -178,7 +178,7 @@
   "allTime": "All Time (Full History)",
   "customDateRange": "Custom Date Range…",
   "customDateRangeSubtitle": "Pick exact start and end dates from calendar",
-  "allTasksCompleted": "{count, plural, =1{All 1 task completed} other{All {count} tasks completed}}",
+  "allTasksCompleted": "{count, plural, =1{1 task completed} other{All {count} tasks completed}}",
   "@allTasksCompleted": {
     "placeholders": {
       "count": {

@@ -42,6 +42,9 @@
     <string name="widget_no_tasks_yet">暂无任务</string>
     <string name="widget_pending_done_fmt">%1$d 待办 • %2$d 已完成</string>
     <string name="widget_all_done_fmt">全部 %1$d 项任务已完成</string>
+    <plurals name="widget_all_done_plurals">
+        <item quantity="other">全部 %1$d 项任务已完成</item>
+    </plurals>
 
     <string name="shortcut_new_note_short">新建笔记</string>
     <string name="shortcut_new_note_long">创建一条新笔记</string>

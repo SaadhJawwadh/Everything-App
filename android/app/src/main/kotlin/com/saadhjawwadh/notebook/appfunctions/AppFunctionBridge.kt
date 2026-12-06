@@ -60,7 +60,8 @@ object AppFunctionBridge {
         }
         enqueueAction(context, payload)
 
-        // 1. Immediately refresh native Android finance widgets
+        // 1. Optimistically update cached finance snapshot and refresh native widgets
+        WidgetCacheStore.previewOptimisticExpense(context, params.amount, params.isExpense)
         FinanceWidgetProvider.updateAllWidgets(context)
         UnifiedWidgetProvider.updateAllWidgets(context)
 

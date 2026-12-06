@@ -79,10 +79,10 @@ void main() {
       await tester.pumpWidget(buildTestCard(note));
       await tester.pumpAndSettle();
 
-      // Should display celebratory completion chip and header Done chip
-      expect(find.text('3/3 Done'), findsOneWidget);
+      // Should display a single celebratory completion row without duplicating 3/3 Done
+      expect(find.text('3/3 Done'), findsNothing);
       expect(find.text('All 3 tasks completed'), findsOneWidget);
-      expect(find.byIcon(Icons.check_circle_outline_rounded), findsNWidgets(2));
+      expect(find.byIcon(Icons.check_circle_outline_rounded), findsOneWidget);
 
       // Individual crossed-out task texts should not be listed
       expect(find.text('Task A'), findsNothing);

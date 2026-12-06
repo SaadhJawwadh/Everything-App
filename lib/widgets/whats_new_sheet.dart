@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:provider/provider.dart';
 import 'package:note_taking_app/features/settings/providers/settings_provider.dart';
-import 'package:note_taking_app/features/settings/presentation/screens/sections/security_settings_screen.dart';
-import 'package:note_taking_app/core/routes/app_router.dart';
 import '../core/services/app_haptics.dart';
 import '../core/theme/app_layout.dart';
 import '../core/ui/app_card.dart';
@@ -62,9 +60,9 @@ class WhatsNewSheet extends StatelessWidget {
         bgColor: theme.colorScheme.tertiaryContainer.withValues(alpha: isDark ? 0.3 : 0.4),
         items: [
           _WhatsNewItem(
-            icon: Icons.auto_awesome_rounded,
-            title: "Smarter notes, receipts & Story Cards",
-            desc: "Wiki-links and backlinks, persistent receipt photos, aspect-aware Story Card slides, and 1-tap module locks.",
+            icon: Icons.tune_rounded,
+            title: "Cleaner Finances, Settings & transfers",
+            desc: "Readable dual-account balances, aligned Running totals, 1-tap Home widget pinning, and clearer transfer cues.",
           ),
         ],
       ),
@@ -76,13 +74,8 @@ class WhatsNewSheet extends StatelessWidget {
         items: [
           _WhatsNewItem(
             icon: Icons.verified_user_rounded,
-            title: "Privacy, receipt & sync reliability",
-            desc: "Stricter widget and lock-screen privacy, accurate 4-digit receipt totals, and conflict-safe offline sync.",
-            actionLabel: "Open Security Settings",
-            onAction: () {
-              Navigator.pop(context);
-              AppRouter.push(context, const SecuritySettingsScreen());
-            },
+            title: "Charts, checklists & Home widgets",
+            desc: "Fixed chart label overlap, orphan time wraps, singular task labels, instant widget refreshes, and smoother widget deep links.",
           ),
         ],
       ),
@@ -261,32 +254,6 @@ class WhatsNewSheet extends StatelessWidget {
                                                           fontSize: 13,
                                                         ),
                                                       ),
-                                                      if (item.actionLabel != null && item.onAction != null) ...[
-                                                        const SizedBox(height: AppLayout.spaceS),
-                                                        TextButton(
-                                                          onPressed: () {
-                                                            AppHaptics.selectionClick();
-                                                            item.onAction!();
-                                                          },
-                                                          style: TextButton.styleFrom(
-                                                            padding: const EdgeInsets.symmetric(
-                                                              horizontal: 14,
-                                                              vertical: 8,
-                                                            ),
-                                                            minimumSize: const Size(0, 36),
-                                                            backgroundColor: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
-                                                            foregroundColor: theme.colorScheme.primary,
-                                                            shape: const StadiumBorder(),
-                                                          ),
-                                                          child: Text(
-                                                            item.actionLabel!,
-                                                            style: const TextStyle(
-                                                              fontWeight: FontWeight.bold,
-                                                              fontSize: 12,
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      ],
                                                     ],
                                                   ),
                                                 ),
@@ -360,14 +327,10 @@ class _WhatsNewItem {
   final IconData icon;
   final String title;
   final String desc;
-  final String? actionLabel;
-  final VoidCallback? onAction;
 
   _WhatsNewItem({
     required this.icon,
     required this.title,
     required this.desc,
-    this.actionLabel,
-    this.onAction,
   });
 }

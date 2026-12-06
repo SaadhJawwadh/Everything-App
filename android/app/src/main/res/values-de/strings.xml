@@ -42,6 +42,10 @@
     <string name="widget_no_tasks_yet">Noch keine Aufgaben</string>
     <string name="widget_pending_done_fmt">%1$d offen • %2$d erledigt</string>
     <string name="widget_all_done_fmt">Alle %1$d Aufgaben erledigt</string>
+    <plurals name="widget_all_done_plurals">
+        <item quantity="one">1 Aufgabe erledigt</item>
+        <item quantity="other">Alle %1$d Aufgaben erledigt</item>
+    </plurals>
 
     <string name="shortcut_new_note_short">Neue Notiz</string>
     <string name="shortcut_new_note_long">Neue Notiz erstellen</string>

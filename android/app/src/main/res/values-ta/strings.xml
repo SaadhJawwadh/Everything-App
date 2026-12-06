@@ -44,6 +44,10 @@
     <string name="widget_no_tasks_yet">பணிகள் இன்னும் இல்லை</string>
     <string name="widget_pending_done_fmt">%1$d நிலுவை • %2$d முடிந்தது</string>
     <string name="widget_all_done_fmt">அனைத்து %1$d பணிகளும் முடிந்தன</string>
+    <plurals name="widget_all_done_plurals">
+        <item quantity="one">1 பணியும் முடிந்தது</item>
+        <item quantity="other">அனைத்து %1$d பணிகளும் முடிந்தன</item>
+    </plurals>
 
     <string name="shortcut_new_note_short">புதிய குறிப்பு</string>
     <string name="shortcut_new_note_long">புதிய குறிப்பை உருவாக்கு</string>

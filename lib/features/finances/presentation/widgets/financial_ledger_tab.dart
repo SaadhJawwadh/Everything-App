@@ -125,6 +125,8 @@ class FinancialLedgerTab extends StatelessWidget {
             }
 
             final transaction = item as TransactionModel;
+            final groupPos = resolveGroupPos(index);
+            final isConnectedAbove = groupPos == AppCardGroupPosition.first || groupPos == AppCardGroupPosition.middle;
             return AnimationConfiguration.staggeredList(
               key: ValueKey('tx_${transaction.id ?? index}'),
               position: index.clamp(0, 8),
@@ -135,7 +137,7 @@ class FinancialLedgerTab extends StatelessWidget {
                 child: FadeInAnimation(
                   curve: AppLayout.curveStrongEaseOut,
                   child: Padding(
-                    padding: const EdgeInsets.only(bottom: AppLayout.spaceS),
+                    padding: EdgeInsets.only(bottom: isConnectedAbove ? 2.0 : AppLayout.spaceS),
                     child: OpenContainer<bool>(
                       transitionType: ContainerTransitionType.fadeThrough,
                       transitionDuration: reduceMotion ? Duration.zero : AppLayout.animModal,
@@ -145,7 +147,7 @@ class FinancialLedgerTab extends StatelessWidget {
                       closedColor: colorScheme.surfaceContainerHigh,
                       openColor: colorScheme.surface,
                       closedShape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppLayout.radiusL),
+                        borderRadius: AppCard.resolveGroupedBorderRadius(groupPos),
                       ),
                       onClosed: (updated) {
                         if (updated == true) onRefresh();
@@ -170,7 +172,7 @@ class FinancialLedgerTab extends StatelessWidget {
                         final iconColor = isTransfer ? colorScheme.onSurfaceVariant : catColor;
 
                         return AppCard(
-                          groupPosition: resolveGroupPos(index),
+                          groupPosition: groupPos,
                           padding: const EdgeInsets.symmetric(horizontal: AppLayout.spaceM, vertical: AppLayout.spaceXS),
                           backgroundColor: isSelected
                               ? colorScheme.primaryContainer.withValues(alpha: isDark ? 0.35 : 0.45)
@@ -226,7 +228,9 @@ class FinancialLedgerTab extends StatelessWidget {
                                             ),
                                             child: Icon(
                                               isTransfer
-                                                  ? Icons.swap_horiz_rounded
+                                                  ? (transaction.isExpense
+                                                      ? Icons.north_east_rounded
+                                                      : Icons.south_west_rounded)
                                                   : TransactionCategory.iconFor(transaction.category),
                                               color: iconColor,
                                               size: 20,
@@ -240,14 +244,16 @@ class FinancialLedgerTab extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                               ),
                               subtitle: Text(
-                                '$accountLabel • ${transaction.category} • $formattedTime',
+                                '$accountLabel • ${isTransfer ? (transaction.isExpense ? 'Transfer Out' : 'Transfer In') : transaction.category} • $formattedTime',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: textTheme.bodySmall?.copyWith(
                                   color: colorScheme.onSurfaceVariant,
                                   fontFeatures: const [FontFeature.tabularFigures()],
                                 ),
                               ),
                               trailing: Text(
-                                '${isTransfer ? '' : (transaction.isExpense ? '-' : '+')}$currency $formattedAmount',
+                                '${transaction.isExpense ? '-' : '+'}$currency $formattedAmount',
                                 style: textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
                                   fontFeatures: const [FontFeature.tabularFigures()],

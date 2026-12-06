@@ -42,6 +42,10 @@
     <string name="widget_no_tasks_yet">Aucune tâche</string>
     <string name="widget_pending_done_fmt">%1$d en cours • %2$d faites</string>
     <string name="widget_all_done_fmt">Les %1$d tâches terminées</string>
+    <plurals name="widget_all_done_plurals">
+        <item quantity="one">1 tâche terminée</item>
+        <item quantity="other">Toutes les %1$d tâches terminées</item>
+    </plurals>
 
     <string name="shortcut_new_note_short">Nouvelle note</string>
     <string name="shortcut_new_note_long">Créer une nouvelle note</string>

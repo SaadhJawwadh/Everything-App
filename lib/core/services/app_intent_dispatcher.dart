@@ -251,7 +251,17 @@ class AppIntentDispatcher {
       final settings = Provider.of<SettingsProvider>(context, listen: false);
       final noteProvider = Provider.of<NoteProvider>(context, listen: false);
 
+      void resetToRootRoute() {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+
+      void switchToNotesIfAvailable() {
+        resetToRootRoute();
+        onSwitchTab?.call(0);
+      }
+
       void switchToFinancesIfAvailable() {
+        resetToRootRoute();
         if (settings.showFinancialManager && onSwitchTab != null) {
           int financesIndex = -1;
           for (int i = 0; i < destinations.length; i++) {
@@ -319,13 +329,16 @@ class AppIntentDispatcher {
           _ => 'Ledger',
         };
       } else if (action == 'open_finance_settings') {
+        resetToRootRoute();
         await AppRouter.push(context, const FinancesSettingsScreen());
       } else if (action == 'new_note') {
+        switchToNotesIfAvailable();
         await AppRouter.push(context, NoteEditorScreen(
               initialSharedText: extras['content'] ?? extras['title'],
               initialFolder: extras['folder'] ?? noteProvider.selectedFolder,
             ));
       } else if (action == 'new_checklist_note') {
+        switchToNotesIfAvailable();
         final doc = Document();
         QuillChecklistHelper.appendChecklistItem(doc, '');
         await AppRouter.push(
@@ -336,6 +349,7 @@ class AppIntentDispatcher {
           ),
         );
       } else if (action == 'search') {
+        switchToNotesIfAvailable();
         HomeAppBar.searchRequestedNotifier.value = true;
         final searchQuery = extras['query'];
         if (searchQuery != null && searchQuery.isNotEmpty) {
@@ -367,11 +381,13 @@ class AppIntentDispatcher {
           );
         }
       } else if (action == 'sync_devices') {
+        resetToRootRoute();
         await AppRouter.push(context, const P2pSyncScreen());
       } else if (action == 'process_text') {
         final String? sharedText =
             await _widgetChannel.invokeMethod<String>('getPendingSharedText');
         if (sharedText != null && sharedText.trim().isNotEmpty && context.mounted) {
+          switchToNotesIfAvailable();
           final noteProvider = Provider.of<NoteProvider>(context, listen: false);
           await AppRouter.push(context, NoteEditorScreen(
                 initialSharedText: sharedText,
@@ -379,6 +395,7 @@ class AppIntentDispatcher {
               ));
         }
       } else if (action.startsWith('quick_add_todo')) {
+        switchToNotesIfAvailable();
         final parts = action.split(':');
         final targetNoteId = parts.length > 1 ? parts[1] : 'ALL_NOTES';
         final targetTitle = extras['active_note_title']?.toString();
@@ -395,6 +412,7 @@ class AppIntentDispatcher {
         if (noteId.isNotEmpty) {
           final note = await NoteRepository.instance.readNote(noteId);
           if (note != null && context.mounted) {
+            switchToNotesIfAvailable();
             await AppRouter.push(context, NoteEditorScreen(
                   note: note,
                   targetLineIndex: lineIndex,

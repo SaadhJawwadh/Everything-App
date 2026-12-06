@@ -205,20 +205,14 @@ class NoteCard extends StatelessWidget {
                 ],
                 if (!note.isLocked && totalChecklistItems > 0) ...[
                   const SizedBox(height: AppLayout.spaceS),
-                  Builder(builder: (context) {
-                    final successColor = theme.extension<AppSemanticColors>()?.success ??
-                        (theme.brightness == Brightness.dark ? const Color(0xFF4CAF50) : const Color(0xFF1B873F));
-                    final allDone = checkedCount == totalChecklistItems;
-                    final statusColor = allDone ? successColor : theme.colorScheme.onSurfaceVariant;
-                    return Row(
+                  if (checkedCount < totalChecklistItems) ...[
+                    Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          allDone
-                              ? Icons.check_circle_outline_rounded
-                              : Icons.checklist_rounded,
+                          Icons.checklist_rounded,
                           size: 16,
-                          color: statusColor,
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: AppLayout.spaceXS),
                         Flexible(
@@ -229,7 +223,7 @@ class NoteCard extends StatelessWidget {
                               fontFamilyFallback: AppTheme.fontFallbacks,
                               fontSize: 13.0,
                               fontWeight: FontWeight.w600,
-                              color: statusColor,
+                              color: theme.colorScheme.onSurfaceVariant,
                               fontFeatures: const [FontFeature.tabularFigures()],
                               fontVariations: AppTheme.buildFontVariations(
                                 size: 13.0,
@@ -240,9 +234,9 @@ class NoteCard extends StatelessWidget {
                           ),
                         ),
                       ],
-                    );
-                  }),
-                  const SizedBox(height: AppLayout.spaceS),
+                    ),
+                    const SizedBox(height: AppLayout.spaceS),
+                  ],
                   ..._buildChecklistPreview(context, theme, searchQuery, checklistItems),
                 ] else if (!note.isLocked && ((note.previewText?.isNotEmpty ?? false) || note.content.isNotEmpty))
                   Flexible(
@@ -368,6 +362,8 @@ class NoteCard extends StatelessWidget {
 
       if (pendingItems.isEmpty) {
         if (completedItems.isNotEmpty) {
+          final successColor = theme.extension<AppSemanticColors>()?.success ??
+              (theme.brightness == Brightness.dark ? const Color(0xFF4CAF50) : const Color(0xFF1B873F));
           return [
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4.0),
@@ -377,18 +373,20 @@ class NoteCard extends StatelessWidget {
                   Icon(
                     Icons.check_circle_outline_rounded,
                     size: 16,
-                    color: theme.colorScheme.primary,
+                    color: successColor,
                   ),
                   const SizedBox(width: AppLayout.spaceXS),
                   Flexible(
                     child: Text(
                       AppLocalizations.of(context)?.allTasksCompleted(completedItems.length) ??
-                          'All ${completedItems.length} tasks completed',
+                          (completedItems.length == 1
+                              ? '1 task completed'
+                              : 'All ${completedItems.length} tasks completed'),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontFamily: AppTheme.fontGoogleSansFlex,
                         fontFamilyFallback: AppTheme.fontFallbacks,
                         fontSize: 13.0,
-                        color: theme.colorScheme.primary,
+                        color: successColor,
                         fontWeight: FontWeight.w600,
                         height: 1.25,
                         fontFeatures: const [FontFeature.tabularFigures()],
