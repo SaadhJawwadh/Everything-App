@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/ui/expressive_floating_toolbar.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
+import '../../../../core/ui/app_snack_bar.dart';
 import '../../../../data/transaction_category.dart';
 import '../../../../data/transaction_model.dart';
 import '../../../settings/providers/settings_provider.dart';
@@ -28,7 +29,7 @@ class LedgerFloatingToolbar extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: categories.map((cat) {
-            final color = TransactionCategory.colorFor(cat);
+            final color = TransactionCategory.adaptiveColor(context, cat);
             final icon = TransactionCategory.iconFor(cat);
             return FilterChip(
               showCheckmark: false,
@@ -41,12 +42,9 @@ class LedgerFloatingToolbar extends StatelessWidget {
                 await provider.bulkUpdateCategory(cat);
                 onActionCompleted?.call();
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).clearSnackBars();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Updated $count transaction${count == 1 ? "" : "s"} to "$cat"'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
+                  AppSnackBar.showSuccess(
+                    context,
+                    message: 'Updated $count transaction${count == 1 ? "" : "s"} to "$cat"',
                   );
                 }
               },
@@ -85,12 +83,9 @@ class LedgerFloatingToolbar extends StatelessWidget {
               await provider.bulkUpdateAccount(AccountType.daily);
               onActionCompleted?.call();
               if (context.mounted) {
-                ScaffoldMessenger.of(context).clearSnackBars();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Moved $count transaction${count == 1 ? "" : "s"} to Daily Operating'),
-                    behavior: SnackBarBehavior.floating,
-                  ),
+                AppSnackBar.showSuccess(
+                  context,
+                  message: 'Moved $count transaction${count == 1 ? "" : "s"} to Daily Operating',
                 );
               }
             },
@@ -114,12 +109,9 @@ class LedgerFloatingToolbar extends StatelessWidget {
               await provider.bulkUpdateAccount(AccountType.savings);
               onActionCompleted?.call();
               if (context.mounted) {
-                ScaffoldMessenger.of(context).clearSnackBars();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Moved $count transaction${count == 1 ? "" : "s"} to Savings Vault'),
-                    behavior: SnackBarBehavior.floating,
-                  ),
+                AppSnackBar.showSuccess(
+                  context,
+                  message: 'Moved $count transaction${count == 1 ? "" : "s"} to Savings Vault',
                 );
               }
             },
@@ -193,28 +185,25 @@ class LedgerFloatingToolbar extends StatelessWidget {
                       if (!context.mounted) return;
                       final messenger = ScaffoldMessenger.of(context);
                       final selectedCount = provider.selectedCount;
-                      messenger.clearSnackBars();
-                      messenger.showSnackBar(
-                        SnackBar(
-                          content: Text('Refining $selectedCount transaction${selectedCount == 1 ? "" : "s"} with on-device AI...'),
-                          behavior: SnackBarBehavior.floating,
-                          duration: const Duration(seconds: 2),
-                        ),
+                      AppSnackBar.showWithMessenger(
+                        messenger,
+                        context: context,
+                        message: 'Refining $selectedCount transaction${selectedCount == 1 ? "" : "s"} with on-device AI...',
+                        icon: Icons.auto_awesome_rounded,
+                        duration: const Duration(seconds: 2),
                       );
 
                       final count = await provider.bulkAiRefineSelected();
                       onActionCompleted?.call();
                       if (!context.mounted) return;
-                      messenger.clearSnackBars();
-                      messenger.showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            count == 0
-                                ? 'AI could not refine: description already concise or AI unavailable.'
-                                : 'Successfully refined $count transaction${count == 1 ? "" : "s"} with on-device AI!',
-                          ),
-                          behavior: SnackBarBehavior.floating,
-                        ),
+                      AppSnackBar.showWithMessenger(
+                        messenger,
+                        context: context,
+                        message: count == 0
+                            ? 'AI could not refine: description already concise or AI unavailable.'
+                            : 'Successfully refined $count transaction${count == 1 ? "" : "s"} with on-device AI!',
+                        icon: count == 0 ? Icons.info_outline_rounded : Icons.check_circle_outline_rounded,
+                        type: count == 0 ? SnackBarType.info : SnackBarType.success,
                       );
                     },
             ),
@@ -236,19 +225,19 @@ class LedgerFloatingToolbar extends StatelessWidget {
                     if (deletedIds.isEmpty) return;
                     onActionCompleted?.call();
 
-                    messenger.clearSnackBars();
-                    messenger.showSnackBar(
-                      SnackBar(
-                        content: Text('Deleted ${deletedIds.length} transaction${deletedIds.length == 1 ? "" : "s"}'),
-                        behavior: SnackBarBehavior.floating,
-                        duration: const Duration(seconds: 5),
-                        action: SnackBarAction(
-                          label: 'UNDO',
-                          onPressed: () async {
-                            await provider.bulkRestore(deletedIds);
-                            onActionCompleted?.call();
-                          },
-                        ),
+                    if (!context.mounted) return;
+                    AppSnackBar.showWithMessenger(
+                      messenger,
+                      context: context,
+                      message: 'Deleted ${deletedIds.length} transaction${deletedIds.length == 1 ? "" : "s"}',
+                      icon: Icons.delete_outline_rounded,
+                      duration: const Duration(seconds: 5),
+                      action: SnackBarAction(
+                        label: 'UNDO',
+                        onPressed: () async {
+                          await provider.bulkRestore(deletedIds);
+                          onActionCompleted?.call();
+                        },
                       ),
                     );
                   },

@@ -5,6 +5,8 @@ import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_chip.dart';
 import '../../../../core/ui/app_dialog.dart';
+import '../../../../core/ui/app_snack_bar.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../services/backup_service.dart';
 import '../../../../services/p2p_sync_service.dart';
 import '../../providers/p2p_sync_provider.dart';
@@ -83,15 +85,13 @@ class WebCompanionCard extends StatelessWidget {
                   IconButton(
                     icon: const Icon(Icons.copy_rounded, size: 18),
                     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                    tooltip: 'Copy LAN URL',
+                    tooltip: AppLocalizations.of(context)?.p2pShareUrl ?? 'Copy LAN URL',
                     onPressed: () {
                       AppHaptics.selectionClick();
                       Clipboard.setData(ClipboardData(text: lanUrl));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Companion URL copied to clipboard'),
-                          behavior: SnackBarBehavior.floating,
-                        ),
+                      AppSnackBar.showSuccess(
+                        context,
+                        message: 'Companion URL copied to clipboard',
                       );
                     },
                   ),
@@ -117,22 +117,20 @@ class WebCompanionCard extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: sessions > 0
-                      ? () {
-                          AppHaptics.mediumImpact();
-                          syncProvider.revokeCompanionSessions();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('All browser companion sessions revoked'),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        }
-                      : null,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(44),
-                    shape: const StadiumBorder(),
-                  ),
+                    onPressed: sessions > 0
+                        ? () {
+                            AppHaptics.mediumImpact();
+                            syncProvider.revokeCompanionSessions();
+                            AppSnackBar.showInfo(
+                              context,
+                              message: 'All browser companion sessions revoked',
+                            );
+                          }
+                        : null,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                      shape: const StadiumBorder(),
+                    ),
                   icon: const Icon(Icons.logout_rounded, size: 18),
                   label: Text('Revoke ($sessions)'),
                 ),
@@ -153,11 +151,9 @@ class WebCompanionCard extends StatelessWidget {
                       final newCode = syncProvider.generateNewPairCode();
                       syncProvider.revokeCompanionSessions();
                       if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('New pair code active: $newCode'),
-                            behavior: SnackBarBehavior.floating,
-                          ),
+                        AppSnackBar.showSuccess(
+                          context,
+                          message: 'New pair code active: $newCode',
                         );
                       }
                     }

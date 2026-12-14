@@ -11,6 +11,7 @@ import '../../../../core/ui/app_dialog.dart';
 import '../../../../core/ui/edge_fade_mask.dart';
 import '../../../../core/ui/expressive_shape_morph_indicator.dart';
 import '../../../../utils/app_constants.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../widgets/bouncing_widget.dart';
 import '../../../notes/presentation/widgets/note_migration_sheet.dart';
 import '../../../finances/presentation/screens/sms_rules_screen.dart';
@@ -40,6 +41,7 @@ class OnboardingWelcomeSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: AppLayout.spaceXL),
       child: Column(
@@ -53,11 +55,12 @@ class OnboardingWelcomeSlide extends StatelessWidget {
               width: 96,
               height: 96,
               cacheWidth: 256,
+              semanticLabel: 'Everything App icon',
             ),
           ),
           const SizedBox(height: AppLayout.spaceXXL),
           Text(
-            'Your private workspace, always offline.',
+            l10n?.onboardingWelcomeHeadline ?? 'Your private workspace, always offline.',
             style: theme.textTheme.headlineLarge?.copyWith(
               fontWeight: FontWeight.bold,
               letterSpacing: -0.6,
@@ -74,10 +77,36 @@ class OnboardingWelcomeSlide extends StatelessWidget {
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: AppLayout.spaceXXL),
+          const SizedBox(height: AppLayout.spaceM),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            children: [
+              Chip(
+                avatar: Icon(Icons.cloud_off_rounded, size: 16, color: theme.colorScheme.primary),
+                label: Text(l10n?.onboardingTrustOffline ?? 'Zero Cloud'),
+                shape: const StadiumBorder(),
+                visualDensity: VisualDensity.compact,
+              ),
+              Chip(
+                avatar: Icon(Icons.enhanced_encryption_outlined, size: 16, color: theme.colorScheme.primary),
+                label: Text(l10n?.onboardingTrustEncrypted ?? 'AES-256 Encrypted'),
+                shape: const StadiumBorder(),
+                visualDensity: VisualDensity.compact,
+              ),
+              Chip(
+                avatar: Icon(Icons.wifi_tethering_rounded, size: 16, color: theme.colorScheme.primary),
+                label: Text(l10n?.onboardingTrustP2p ?? 'Local Wi-Fi P2P'),
+                shape: const StadiumBorder(),
+                visualDensity: VisualDensity.compact,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppLayout.spaceXL),
           // Device Setup Mode Selection
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: Text(
               'How would you like to set up this device?',
               style: theme.textTheme.titleSmall?.copyWith(
@@ -105,7 +134,10 @@ class OnboardingWelcomeSlide extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Primary Device (New Notebook)', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                        Text(
+                          l10n?.onboardingSetupFresh ?? 'Primary Device (New Notebook)',
+                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                        ),
                         const SizedBox(height: 2),
                         Text('Set up as main device. Create notes here to sync to other devices.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                       ],
@@ -215,7 +247,10 @@ class OnboardingWelcomeSlide extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Pair & Import from Primary Device', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                        Text(
+                          l10n?.onboardingSetupPair ?? 'Pair & Import from Primary Device',
+                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                        ),
                         const SizedBox(height: 2),
                         Text('Scan Primary device QR code to pull notes, ledgers, and settings instantly.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                       ],
@@ -245,7 +280,10 @@ class OnboardingWelcomeSlide extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Migrate from Google Keep or Markdown', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                        Text(
+                          l10n?.onboardingSetupMigrate ?? 'Migrate from Google Keep or Markdown',
+                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                        ),
                         const SizedBox(height: 2),
                         Text('Import Takeout ZIPs directly with pre-selected link, clean headings & undo.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                       ],
@@ -294,6 +332,7 @@ class OnboardingPersonalizationSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Consumer<SettingsProvider>(
       builder: (context, settings, child) {
         return SingleChildScrollView(
@@ -316,7 +355,7 @@ class OnboardingPersonalizationSlide extends StatelessWidget {
               ),
               const SizedBox(height: AppLayout.spaceL),
               Text(
-                'Personalize Your Look',
+                l10n?.onboardingPersonalizeTitle ?? 'Personalize Your Look',
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -330,7 +369,36 @@ class OnboardingPersonalizationSlide extends StatelessWidget {
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: AppLayout.spaceL),
+              const SizedBox(height: AppLayout.spaceM),
+
+              // Compact Live Preview Card
+              AppCard.tonal(
+                color: theme.colorScheme.primaryContainer.withValues(
+                  alpha: theme.brightness == Brightness.dark ? 0.24 : 0.48,
+                ),
+                borderColor: theme.colorScheme.primary.withValues(alpha: 0.30),
+                padding: const EdgeInsets.symmetric(horizontal: AppLayout.spaceM, vertical: 10),
+                child: Row(
+                  children: [
+                    Icon(Icons.auto_awesome_rounded, color: theme.colorScheme.primary, size: 18),
+                    const SizedBox(width: AppLayout.spaceS),
+                    Expanded(
+                      child: Text(
+                        l10n?.onboardingLivePreviewTitle ?? 'Live Workspace Preview',
+                        style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    Text(
+                      '${settings.currencySymbol} · ${settings.useDynamicColor ? 'Dynamic' : 'Classic'}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppLayout.spaceM),
 
               // Theme Mode Options
               AppCard(
@@ -467,7 +535,7 @@ class OnboardingPersonalizationSlide extends StatelessWidget {
                       child: SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.only(right: AppLayout.spaceM),
+                        padding: const EdgeInsetsDirectional.only(end: AppLayout.spaceM),
                         child: Row(
                           children: [
                             buildLanguageChip(theme, 'System', 'system', settings),
@@ -514,7 +582,7 @@ class OnboardingPersonalizationSlide extends StatelessWidget {
                       child: SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.only(right: AppLayout.spaceM),
+                        padding: const EdgeInsetsDirectional.only(end: AppLayout.spaceM),
                         child: Row(
                           children: AppConstants.curatedCurrencies
                               .map((c) => buildCurrencyChip(theme, c, settings))
@@ -566,7 +634,7 @@ class OnboardingModulesSlide extends StatelessWidget {
               ),
               const SizedBox(height: AppLayout.spaceXL),
               Text(
-                'Modular Powerups',
+                AppLocalizations.of(context)?.onboardingModulesTitle ?? 'Modular Powerups',
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -754,7 +822,7 @@ class OnboardingModulesSlide extends StatelessWidget {
               if (settings.showFinancialManager) ...[
                 const SizedBox(height: AppLayout.spaceS),
                 AppCard(
-                  margin: const EdgeInsets.only(left: AppLayout.spaceL),
+                  margin: const EdgeInsetsDirectional.only(start: AppLayout.spaceL),
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppLayout.spaceL,
                     vertical: AppLayout.spaceXS,
@@ -784,7 +852,7 @@ class OnboardingModulesSlide extends StatelessWidget {
                 if (settings.enableSmsImport) ...[
                   const SizedBox(height: AppLayout.spaceS),
                   AppCard(
-                    margin: const EdgeInsets.only(left: AppLayout.spaceL),
+                    margin: const EdgeInsetsDirectional.only(start: AppLayout.spaceL),
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppLayout.spaceL,
                       vertical: AppLayout.spaceXS,
@@ -814,7 +882,7 @@ class OnboardingModulesSlide extends StatelessWidget {
                 ],
                 const SizedBox(height: AppLayout.spaceS),
                 AppCard(
-                  margin: const EdgeInsets.only(left: AppLayout.spaceL),
+                  margin: const EdgeInsetsDirectional.only(start: AppLayout.spaceL),
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppLayout.spaceL,
                     vertical: AppLayout.spaceXS,
@@ -843,7 +911,7 @@ class OnboardingModulesSlide extends StatelessWidget {
                 ),
                 const SizedBox(height: AppLayout.spaceS),
                 AppCard(
-                  margin: const EdgeInsets.only(left: AppLayout.spaceL),
+                  margin: const EdgeInsetsDirectional.only(start: AppLayout.spaceL),
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppLayout.spaceL,
                     vertical: AppLayout.spaceXS,
@@ -872,7 +940,7 @@ class OnboardingModulesSlide extends StatelessWidget {
                 ),
                 const SizedBox(height: AppLayout.spaceS),
                 AppCard(
-                  margin: const EdgeInsets.only(left: AppLayout.spaceL),
+                  margin: const EdgeInsetsDirectional.only(start: AppLayout.spaceL),
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppLayout.spaceL,
                     vertical: AppLayout.spaceXS,
@@ -901,7 +969,7 @@ class OnboardingModulesSlide extends StatelessWidget {
                 ),
                 const SizedBox(height: AppLayout.spaceS),
                 AppCard(
-                  margin: const EdgeInsets.only(left: AppLayout.spaceL),
+                  margin: const EdgeInsetsDirectional.only(start: AppLayout.spaceL),
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppLayout.spaceL,
                     vertical: AppLayout.spaceXS,
@@ -930,7 +998,7 @@ class OnboardingModulesSlide extends StatelessWidget {
                 ),
                 const SizedBox(height: AppLayout.spaceS),
                 AppCard(
-                  margin: const EdgeInsets.only(left: AppLayout.spaceL),
+                  margin: const EdgeInsetsDirectional.only(start: AppLayout.spaceL),
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppLayout.spaceL,
                     vertical: AppLayout.spaceS,
@@ -985,6 +1053,39 @@ class OnboardingModulesSlide extends StatelessWidget {
                   },
                 ),
               ),
+              const SizedBox(height: AppLayout.spaceM),
+              // Consolidated Hardware-Aware On-Device AI Toggle (Step 3)
+              AppCard(
+                padding: const EdgeInsets.symmetric(horizontal: AppLayout.spaceL, vertical: AppLayout.spaceS),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: Icon(Icons.auto_awesome_rounded, color: theme.colorScheme.primary),
+                      title: Text(
+                        AppLocalizations.of(context)?.onboardingAiSectionTitle ?? 'On-Device AI Assistant',
+                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        settings.isGenAiSupported
+                            ? 'Gemini Nano hardware acceleration detected on device.'
+                            : (settings.isEmbeddingSupported
+                                ? 'On-device semantic categorization & smart tags ready (100% offline).'
+                                : 'Offline rule-based categorization & smart SMS parsing enabled.'),
+                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      ),
+                      value: settings.useOnDeviceAi,
+                      onChanged: (val) {
+                        AppHaptics.selectionClick();
+                        settings.setUseOnDeviceAi(val);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppLayout.spaceM),
             ],
           ),
         );

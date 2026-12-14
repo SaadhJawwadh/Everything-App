@@ -85,7 +85,7 @@ class CategoryConstants {
     health: Color(0xFF5A9E75),
     entertainment: Color(0xFFE06D53),
     payments: Color(0xFF917265),
-    deposit: Color(0xFF4E9F90),
+    deposit: Color(0xFF146C32),
     transfer: Color(0xFF6B7280),
     other: Color(0xFF8E8E93),
   };

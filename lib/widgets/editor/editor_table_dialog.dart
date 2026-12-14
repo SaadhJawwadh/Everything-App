@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:note_taking_app/core/theme/app_layout.dart';
+import 'package:note_taking_app/l10n/app_localizations.dart';
 import '../../core/ui/app_dialog.dart';
 
 /// A Material 3 dialog for choosing dimensions (rows/columns) when inserting a table.
@@ -47,6 +48,7 @@ class _EditorTableDialogState extends State<EditorTableDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
 
     return AlertDialog(
       backgroundColor: colorScheme.surfaceContainerHigh,
@@ -57,7 +59,7 @@ class _EditorTableDialogState extends State<EditorTableDialog> {
         children: [
           Icon(Icons.table_chart_outlined, color: colorScheme.primary),
           const SizedBox(width: 12),
-          Text('Insert Table', style: theme.textTheme.titleLarge),
+          Expanded(child: Text('Insert Table', style: theme.textTheme.titleLarge)),
         ],
       ),
       content: Column(
@@ -71,8 +73,10 @@ class _EditorTableDialogState extends State<EditorTableDialog> {
             ),
           ),
           const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          Wrap(
+            alignment: WrapAlignment.spaceEvenly,
+            spacing: AppLayout.spaceM,
+            runSpacing: AppLayout.spaceM,
             children: [
               _DimensionCounter(
                 label: 'Columns',
@@ -80,7 +84,6 @@ class _EditorTableDialogState extends State<EditorTableDialog> {
                 onDecrement: _cols > 1 ? () => setState(() => _cols--) : null,
                 onIncrement: _cols < 10 ? () => setState(() => _cols++) : null,
               ),
-              const SizedBox(width: AppLayout.spaceM),
               _DimensionCounter(
                 label: 'Rows',
                 value: _rows,
@@ -94,7 +97,7 @@ class _EditorTableDialogState extends State<EditorTableDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, null),
-          child: const Text('Cancel'),
+          child: Text(l10n?.cancel ?? 'Cancel'),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, (rows: _rows, cols: _cols)),
@@ -134,9 +137,12 @@ class _DimensionCounter extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
               icon: const Icon(Icons.remove_circle_outline, size: 20),
+              tooltip: 'Decrease $label',
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               color: colorScheme.primary,
               onPressed: onDecrement,
             ),
@@ -150,12 +156,15 @@ class _DimensionCounter extends StatelessWidget {
                 '$value',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                   color: colorScheme.onSurfaceVariant,
                 ),
               ),
             ),
             IconButton(
               icon: const Icon(Icons.add_circle_outline, size: 20),
+              tooltip: 'Increase $label',
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               color: colorScheme.primary,
               onPressed: onIncrement,
             ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_chip.dart';
+import '../../../../core/ui/app_color_palette_grid.dart';
 import '../../data/note_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 
@@ -72,15 +73,12 @@ class _NoteTagPickerSheetState extends State<NoteTagPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final mediaQuery = MediaQuery.of(context);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.only(
-        bottom: mediaQuery.viewInsets.bottom + 8,
-      ),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -90,6 +88,7 @@ class _NoteTagPickerSheetState extends State<NoteTagPickerSheet> {
             decoration: InputDecoration(
               hintText: 'Create new tag',
               suffixIcon: IconButton(
+                tooltip: 'Create tag',
                 icon: const Icon(Icons.add),
                 onPressed: _handleCreateTag,
               ),
@@ -105,77 +104,16 @@ class _NoteTagPickerSheetState extends State<NoteTagPickerSheet> {
               ),
             ),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              alignment: WrapAlignment.center,
-              children: [
-                ...AppTheme.noteColors.map((c) {
-                  final bool isSystem = c.toARGB32() == 0;
-                  final bool isSelected = !isSystem && _newTagColor == c.toARGB32();
-                  return Semantics(
-                    label: isSystem ? 'Random Color' : 'Color option',
-                    selected: isSelected,
-                    button: true,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        setState(() {
-                          if (isSystem) {
-                            final nonZeroColors = AppTheme.noteColors
-                                .where((color) => color.toARGB32() != 0)
-                                .toList();
-                            final randomColor = (nonZeroColors..shuffle()).first;
-                            _newTagColor = randomColor.toARGB32();
-                          } else {
-                            _newTagColor = c.toARGB32();
-                          }
-                        });
-                      },
-                      child: SizedBox(
-                        width: 48,
-                        height: 48,
-                        child: Center(
-                          child: Container(
-                            width: isSelected ? 34 : 30,
-                            height: isSelected ? 34 : 30,
-                            decoration: BoxDecoration(
-                              color: isSystem ? colorScheme.surfaceContainerHigh : c,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: isSelected
-                                    ? colorScheme.primary
-                                    : colorScheme.outlineVariant,
-                                width: isSelected ? 3 : 1,
-                              ),
-                              boxShadow: isSelected
-                                  ? [
-                                      BoxShadow(
-                                        color: c.withValues(alpha: 0.4),
-                                        blurRadius: 6,
-                                        spreadRadius: 1,
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            child: isSystem
-                                ? const Icon(Icons.shuffle, size: 16)
-                                : (isSelected
-                                    ? Icon(
-                                        Icons.check,
-                                        size: 16,
-                                        color: c.computeLuminance() > 0.5
-                                            ? Colors.black
-                                            : Colors.white,
-                                      )
-                                    : null),
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-              ],
+            AppColorPaletteGrid(
+              selectedColor: _newTagColor,
+              onColorSelected: (val) => setState(() => _newTagColor = val),
+              onShuffle: () {
+                final nonZeroColors = AppTheme.noteColors
+                    .where((color) => color.toARGB32() != 0)
+                    .toList();
+                final randomColor = (nonZeroColors..shuffle()).first;
+                setState(() => _newTagColor = randomColor.toARGB32());
+              },
             ),
             const SizedBox(height: 16),
             if (widget.allTags.isNotEmpty) ...[

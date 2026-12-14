@@ -6,7 +6,7 @@ import '../../../../core/theme/app_layout.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_card.dart';
-import '../../../../core/ui/app_dialog.dart';
+import '../../../../core/ui/app_snack_bar.dart';
 
 /// Modular Material 3 Card displaying category budget progress and over-budget warnings.
 class CategoryBudgetsCard extends StatelessWidget {
@@ -24,44 +24,125 @@ class CategoryBudgetsCard extends StatelessWidget {
   });
 
   void _showSetBudgetDialog(BuildContext context, String category, double currentBudget) {
+    final spent = categoryExpenses[category] ?? 0.0;
     final controller = TextEditingController(
       text: currentBudget > 0 ? currentBudget.toStringAsFixed(0) : '',
     );
 
-    AppDialog.show(
+    AppBottomSheet.show(
       context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: Text('Set Monthly Budget for $category'),
-          content: TextField(
-            controller: controller,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            autofocus: true,
-            decoration: InputDecoration(
-              prefixText: '$currency ',
-              hintText: 'Enter monthly limit (e.g. 5000)',
-              helperText: 'Enter 0 or leave empty to remove budget',
-              border: const OutlineInputBorder(),
+      title: 'Monthly Budget: $category',
+      child: Builder(
+        builder: (sheetCtx) {
+          final cs = Theme.of(sheetCtx).colorScheme;
+          final tt = Theme.of(sheetCtx).textTheme;
+          final catColor = TransactionCategory.adaptiveColor(sheetCtx, category);
+          final presets = <double>{
+            if (spent > 0) (spent * 1.2).ceilToDouble(),
+            if (currentBudget > 0) (currentBudget * 1.25).ceilToDouble(),
+            1000,
+            5000,
+            10000,
+          }.toList()
+            ..sort();
+
+          Future<void> saveVal(double val) async {
+            await settings.setCategoryBudget(category, val);
+            AppHaptics.mediumImpact();
+            onBudgetChanged();
+            if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+            if (context.mounted) {
+              AppSnackBar.showSuccess(
+                context,
+                message: val > 0
+                    ? 'Set $category budget to $currency ${val.toStringAsFixed(0)}'
+                    : 'Cleared budget for $category',
+              );
+            }
+          }
+
+          return SingleChildScrollView(
+            padding: EdgeInsets.only(bottom: AppBottomSheet.keyboardInsetOf(sheetCtx) + AppLayout.spaceS),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: catColor.withValues(alpha: 0.16),
+                      child: Icon(TransactionCategory.iconFor(category), size: 18, color: catColor),
+                    ),
+                    const SizedBox(width: AppLayout.spaceM),
+                    Expanded(
+                      child: Text(
+                        spent > 0
+                            ? 'Spent this month: $currency ${spent.toStringAsFixed(0)}'
+                            : 'Enter a monthly spending limit for $category',
+                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppLayout.spaceM),
+                TextField(
+                  controller: controller,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    prefixText: '$currency ',
+                    hintText: 'Enter monthly limit (e.g. 5000)',
+                    helperText: 'Enter 0 or leave empty to remove budget',
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: AppLayout.spaceM),
+                Wrap(
+                  spacing: AppLayout.spaceXS,
+                  runSpacing: AppLayout.spaceXS,
+                  children: [
+                    for (final preset in presets.take(4))
+                      ActionChip(
+                        label: Text('$currency ${preset.toStringAsFixed(0)}'),
+                        onPressed: () {
+                          AppHaptics.selectionClick();
+                          controller.text = preset.toStringAsFixed(0);
+                        },
+                      ),
+                    if (currentBudget > 0)
+                      ActionChip(
+                        label: const Text('Clear Limit'),
+                        onPressed: () => saveVal(0.0),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppLayout.spaceL),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(sheetCtx),
+                        child: const Text('Cancel'),
+                      ),
+                    ),
+                    const SizedBox(width: AppLayout.spaceM),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () {
+                          final val = double.tryParse(controller.text.trim()) ?? 0.0;
+                          saveVal(val);
+                        },
+                        child: const Text('Save'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                final val = double.tryParse(controller.text.trim()) ?? 0.0;
-                await settings.setCategoryBudget(category, val);
-                AppHaptics.mediumImpact();
-                onBudgetChanged();
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -138,7 +219,7 @@ class CategoryBudgetsCard extends StatelessWidget {
                         itemBuilder: (ctx, i) {
                           final c = TransactionCategory.allNames[i];
                           return ListTile(
-                            leading: Icon(TransactionCategory.iconFor(c), color: TransactionCategory.colorFor(c)),
+                            leading: Icon(TransactionCategory.iconFor(c), color: TransactionCategory.adaptiveColor(ctx, c)),
                             title: Text(c),
                             trailing: (budgets[c] ?? 0) > 0
                                 ? Text('$currency ${budgets[c]!.toStringAsFixed(0)}', style: textTheme.labelMedium)
@@ -217,7 +298,7 @@ class CategoryBudgetsCard extends StatelessWidget {
                           Icon(
                             TransactionCategory.iconFor(category),
                             size: 16,
-                            color: TransactionCategory.colorFor(category),
+                            color: TransactionCategory.adaptiveColor(context, category),
                           ),
                           const SizedBox(width: 8),
                           Expanded(

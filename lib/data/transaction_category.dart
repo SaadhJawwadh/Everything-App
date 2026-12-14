@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'category_definition.dart';
 import '../features/finances/data/transaction_repository.dart';
+import '../core/theme/app_theme.dart';
 import 'category_constants.dart';
 
 class TransactionCategory {
@@ -78,6 +79,25 @@ class TransactionCategory {
     final def = _cacheByName[category];
     if (def != null) return Color(def.colorValue);
     return badgeColors[category] ?? const Color(0xFF9E9E9E);
+  }
+
+  /// Theme-aware category accent that unifies income/deposit categories with
+  /// [AppSemanticColors.success] and lifts dark tones on OLED/dark surfaces.
+  static Color adaptiveColor(BuildContext context, String category) {
+    final theme = Theme.of(context);
+    final semantic = theme.extension<AppSemanticColors>();
+    final lower = category.toLowerCase();
+    if (lower == 'deposit' || lower == 'income' || lower == 'salary') {
+      return semantic?.success ?? colorFor(category);
+    }
+    final base = colorFor(category);
+    if (theme.brightness == Brightness.dark) {
+      final hsl = HSLColor.fromColor(base);
+      if (hsl.lightness < 0.62) {
+        return hsl.withLightness(0.62).toColor();
+      }
+    }
+    return base;
   }
 
   static const List<IconData> swatches = [

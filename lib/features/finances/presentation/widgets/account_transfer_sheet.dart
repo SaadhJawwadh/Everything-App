@@ -104,7 +104,7 @@ class _AccountTransferSheetState extends State<AccountTransferSheet> {
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       physics: const BouncingScrollPhysics(),
       padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+        bottom: AppBottomSheet.keyboardInsetOf(context) + 8,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

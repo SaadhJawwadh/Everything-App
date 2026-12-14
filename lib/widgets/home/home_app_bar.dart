@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/services/app_haptics.dart';
 import 'package:provider/provider.dart';
@@ -14,8 +15,10 @@ import '../../core/theme/app_layout.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../core/ui/app_bottom_sheet.dart';
+import '../../core/ui/expressive_shape_morph_indicator.dart';
 import '../../core/routes/app_router.dart';
 import '../bouncing_widget.dart';
+import 'global_command_palette.dart';
 import 'package:note_taking_app/l10n/app_localizations.dart';
 
 class HomeAppBar extends StatefulWidget implements PreferredSizeWidget {
@@ -108,8 +111,13 @@ class _HomeAppBarState extends State<HomeAppBar> {
     }
     final noteViewMode = context.select<SettingsProvider, NoteViewMode>((s) => s.noteViewMode);
     final statusBarHeight = MediaQuery.paddingOf(context).top;
+    final viewPadding = MediaQuery.viewPaddingOf(context);
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final startInset = math.max(16.0, isRtl ? viewPadding.right : viewPadding.left);
+    final endInset = math.max(16.0, isRtl ? viewPadding.left : viewPadding.right);
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.3);
 
-    final totalHeight = statusBarHeight + 72.0;
+    final totalHeight = statusBarHeight + 72.0 * textScale;
 
     return SliverAppBar(
       pinned: true,
@@ -121,57 +129,55 @@ class _HomeAppBarState extends State<HomeAppBar> {
       toolbarHeight: totalHeight,
       titleSpacing: 0,
       automaticallyImplyLeading: false,
-      flexibleSpace: Container(
-        padding: EdgeInsets.only(
-          top: statusBarHeight + 6,
-          left: 16,
-          right: 16,
-          bottom: 6,
-        ),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerLow,
-          border: null,
-        ),
-        child: Align(
-          alignment: Alignment.center,
-          child: SizedBox(
-            height: 60,
-            child: AnimatedSwitcher(
-              duration: (_skipNextSearchAnimation || _isSearching || AppLayout.shouldReduceMotion(context))
-                  ? Duration.zero
-                  : AppLayout.animFast,
-              switchInCurve: AppLayout.curveStrongEaseOut,
-              switchOutCurve: AppLayout.curveEmphasizedAccelerate,
-              child: noteProvider.isSelectionMode
-                  ? KeyedSubtree(
-                      key: const ValueKey('selection_mode'),
-                      child: _buildSelectionMode(context, noteProvider))
-                  : _isSearching
-                      ? KeyedSubtree(
-                          key: const ValueKey('search_mode'),
-                          child: Container(
-                            height: 48,
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .surfaceContainerHigh
-                                  .withValues(alpha: 0.85),
-                              borderRadius: BorderRadius.circular(AppLayout.radiusMAX),
-                              border: Border.all(
+      flexibleSpace: Material(
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        child: Padding(
+          padding: EdgeInsetsDirectional.only(
+            top: statusBarHeight + 6,
+            start: startInset,
+            end: endInset,
+            bottom: 6,
+          ),
+          child: Align(
+            alignment: Alignment.center,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: 60.0 * textScale),
+              child: AnimatedSwitcher(
+                duration: (_skipNextSearchAnimation || _isSearching || AppLayout.shouldReduceMotion(context))
+                    ? Duration.zero
+                    : AppLayout.animFast,
+                switchInCurve: AppLayout.curveStrongEaseOut,
+                switchOutCurve: AppLayout.curveEmphasizedAccelerate,
+                child: noteProvider.isSelectionMode
+                    ? KeyedSubtree(
+                        key: const ValueKey('selection_mode'),
+                        child: _buildSelectionMode(context, noteProvider))
+                    : _isSearching
+                        ? KeyedSubtree(
+                            key: const ValueKey('search_mode'),
+                            child: Container(
+                              height: 48 * textScale,
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              decoration: BoxDecoration(
                                 color: Theme.of(context)
                                     .colorScheme
-                                    .outlineVariant
-                                    .withValues(alpha: 0.3),
-                                width: 1,
+                                    .surfaceContainerHigh,
+                                borderRadius: BorderRadius.circular(AppLayout.radiusMAX),
+                                border: Border.all(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant
+                                      .withValues(alpha: 0.3),
+                                  width: 1,
+                                ),
                               ),
+                              child: _buildSearchMode(context),
                             ),
-                            child: _buildSearchMode(context),
-                          ),
-                        )
-                      : KeyedSubtree(
-                          key: const ValueKey('normal_mode'),
-                          child: _buildNormalMode(context, noteViewMode)),
+                          )
+                        : KeyedSubtree(
+                            key: const ValueKey('normal_mode'),
+                            child: _buildNormalMode(context, noteViewMode)),
+              ),
             ),
           ),
         ),
@@ -264,7 +270,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
             decoration: InputDecoration(
               hintText: l10n?.searchNotes ?? 'Search notes, settings, tags...',
               hintStyle: theme.textTheme.titleMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                color: theme.colorScheme.onSurfaceVariant,
               ),
               filled: false,
               fillColor: Colors.transparent,
@@ -297,6 +303,14 @@ class _HomeAppBarState extends State<HomeAppBar> {
               setState(() {});
             },
           ),
+        IconButton(
+          icon: const Icon(Icons.bolt_rounded, size: 20),
+          tooltip: l10n?.commandPaletteTitle ?? 'Spotlight Command',
+          onPressed: () {
+            AppHaptics.selectionClick();
+            GlobalCommandPalette.show(context);
+          },
+        ),
         const SizedBox(width: 4),
       ],
     );
@@ -391,7 +405,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
                 children: [
                   if (count != null)
                     Padding(
-                      padding: const EdgeInsets.only(right: 4),
+                      padding: const EdgeInsetsDirectional.only(end: 4),
                       child: Text(
                         '$count',
                         style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -405,7 +419,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
                     ),
                   if (isSelected)
                     Padding(
-                      padding: const EdgeInsets.only(right: 2),
+                      padding: const EdgeInsetsDirectional.only(end: 2),
                       child: Icon(Icons.check, color: Theme.of(context).colorScheme.primary),
                     ),
                   if (isCustomFolder)
@@ -483,7 +497,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
               children: [
                 if (noteProvider.checklistNotesCount > 0)
                   Padding(
-                    padding: EdgeInsets.only(right: noteProvider.filterChecklistsOnly ? 8 : 0),
+                    padding: EdgeInsetsDirectional.only(end: noteProvider.filterChecklistsOnly ? 8 : 0),
                     child: Text(
                       '${noteProvider.checklistNotesCount}',
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -573,45 +587,49 @@ class _HomeAppBarState extends State<HomeAppBar> {
     final scopeLabel = isChecklistsView
         ? (l10n?.checklistsAndTasks ?? 'Checklists & Tasks')
         : getFolderLabel(displayFolder);
+    const minBtnWidth = 48.0;
 
     return Row(
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                l10n?.navNotes ?? 'Notes',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleLarge?.copyWith(
-                      fontFamily: AppTheme.fontGoogleSansFlex,
-                      fontFamilyFallback: AppTheme.fontFallbacks,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                      fontVariations: AppTheme.buildFontVariations(
-                        size: 18.0,
-                        brightness: theme.brightness,
-                        weight: 700,
+          child: Semantics(
+            button: true,
+            label: 'Folder: $scopeLabel, $count notes. Tap to change folder',
+            excludeSemantics: true,
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(AppLayout.radiusM),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                onTap: () {
+                  _showFolderPicker(context, noteProvider);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        l10n?.navNotes ?? 'Notes',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                              fontFamily: AppTheme.fontGoogleSansFlex,
+                              fontFamilyFallback: AppTheme.fontFallbacks,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                              fontVariations: AppTheme.buildFontVariations(
+                                size: 18.0,
+                                brightness: theme.brightness,
+                                weight: 700,
+                              ),
+                            ),
                       ),
-                    ),
-              ),
-              const SizedBox(height: 3),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Semantics(
-                      button: true,
-                      label: 'Folder: $scopeLabel, $count notes. Tap to change folder',
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
-                        onTap: () {
-                          _showFolderPicker(context, noteProvider);
-                        },
+                      const SizedBox(height: 3),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
                           decoration: BoxDecoration(
@@ -658,19 +676,18 @@ class _HomeAppBarState extends State<HomeAppBar> {
                           ),
                         ),
                       ),
-                    ),
-              ],
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
-        ],
-      ),
-    ),
+        ),
         IconButton(
           icon: const Icon(Icons.search),
           tooltip: l10n?.searchNotes ?? 'Search notes',
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(minWidth: minBtnWidth, minHeight: 48),
           onPressed: () {
             setState(() {
               _skipNextSearchAnimation = true;
@@ -682,7 +699,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
           icon: const Icon(Icons.sort_rounded),
           tooltip: l10n?.sortNotes ?? 'Sort notes',
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          constraints: const BoxConstraints(minWidth: minBtnWidth, minHeight: 48),
           elevation: 3,
           shadowColor: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.15),
           shape: RoundedRectangleBorder(
@@ -762,37 +779,51 @@ class _HomeAppBarState extends State<HomeAppBar> {
               syncIcon = Icons.sync_rounded;
               iconColor = null;
             }
-            return ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+            final syncTooltip = isSyncing
+                ? 'Syncing...'
+                : isError
+                    ? 'Sync failed — long-press for Sync settings'
+                    : 'Quick Sync (Tap) | P2P Sync Hub (Hold)';
+            return Semantics(
+              button: true,
+              label: syncTooltip,
+              excludeSemantics: true,
               child: Tooltip(
-                message: isSyncing
-                    ? 'Syncing...'
-                    : isError
-                        ? 'Sync failed — long-press for Sync settings'
-                        : 'Quick Sync (Tap) | P2P Sync Hub (Hold)',
+                message: syncTooltip,
                 child: BouncingWidget(
-                  onTap: isSyncing
-                      ? null
-                      : () async {
-                          await syncProvider.syncNow(onCompleted: () {
-                            noteProvider.refreshNotes();
-                          });
-                        },
-                  onLongPress: () {
-                    AppHaptics.mediumImpact();
-                    AppRouter.push(context, const P2pSyncScreen());
-                  },
-                  child: Center(
-                    child: isSyncing
-                        ? SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).colorScheme.primary),
-                            ),
-                          )
-                        : Icon(syncIcon, color: iconColor),
+                  passive: true,
+                  scaleFactor: 0.94,
+                  child: Material(
+                    color: Colors.transparent,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: isSyncing
+                          ? null
+                          : () async {
+                              AppHaptics.lightImpact();
+                              await syncProvider.syncNow(onCompleted: () {
+                                noteProvider.refreshNotes();
+                              });
+                            },
+                      onLongPress: () {
+                        AppHaptics.mediumImpact();
+                        AppRouter.push(context, const P2pSyncScreen());
+                      },
+                      child: SizedBox(
+                        width: minBtnWidth,
+                        height: 48,
+                        child: Center(
+                          child: isSyncing
+                              ? ExpressiveShapeMorphIndicator(
+                                  size: 20,
+                                  color: Theme.of(context).colorScheme.primary,
+                                  semanticLabel: 'Syncing',
+                                )
+                              : Icon(syncIcon, color: iconColor),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -801,9 +832,9 @@ class _HomeAppBarState extends State<HomeAppBar> {
         ),
         PopupMenuButton<String>(
           icon: const Icon(Icons.more_vert_rounded),
-          tooltip: l10n?.navNotes ?? 'Notes Tools',
+          tooltip: l10n?.notesTools ?? 'Notes Tools',
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+          constraints: const BoxConstraints(minWidth: minBtnWidth, minHeight: 48),
           elevation: 3,
           shadowColor: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.15),
           shape: RoundedRectangleBorder(
@@ -932,8 +963,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
           icon: const Icon(Icons.settings_outlined),
           tooltip: l10n?.settingsTitle ?? 'Settings',
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(minWidth: minBtnWidth, minHeight: 48),
           onPressed: () {
             AppRouter.push(context, const SettingsScreen())
                 .then((_) => widget.onRefresh());

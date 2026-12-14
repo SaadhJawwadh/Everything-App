@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import '../../../../core/services/app_haptics.dart';
-import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
+import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_dialog.dart';
+import '../../../../core/utils/app_formatters.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../providers/period_tracker_provider.dart';
 import 'daily_health_log_sheet.dart';
 import 'period_log_editor_sheet.dart';
@@ -48,6 +49,29 @@ class _PeriodLogDashboardCardState extends State<PeriodLogDashboardCard> {
   static const List<String> _intensityLabels = [
     'Spotting', 'Light', 'Medium', 'Heavy',
   ];
+
+  static IconData _symptomIcon(String symptom) {
+    switch (symptom) {
+      case 'Cramps':
+        return Icons.healing_rounded;
+      case 'Bloating':
+        return Icons.bubble_chart_outlined;
+      case 'Headache':
+        return Icons.psychology_alt_outlined;
+      case 'Fatigue':
+        return Icons.battery_2_bar_rounded;
+      case 'Acne':
+        return Icons.face_retouching_natural_rounded;
+      case 'Mood Swings':
+        return Icons.mood_outlined;
+      case 'Nausea':
+        return Icons.sick_outlined;
+      case 'Backache':
+        return Icons.accessibility_new_rounded;
+      default:
+        return Icons.spa_outlined;
+    }
+  }
 
   bool _symptomsExpanded = false;
 
@@ -94,6 +118,7 @@ class _PeriodLogDashboardCardState extends State<PeriodLogDashboardCard> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
 
     if (widget.isDiscreetMode) {
       return AppCard(
@@ -171,8 +196,8 @@ class _PeriodLogDashboardCardState extends State<PeriodLogDashboardCard> {
                       const SizedBox(height: 2),
                       Text(
                         selectedLog.endDate != null
-                            ? '${DateFormat.MMMd().format(selectedLog.startDate)} – ${DateFormat.MMMd().format(selectedLog.endDate!)}'
-                            : '${DateFormat.MMMd().format(selectedLog.startDate)} · Ongoing',
+                            ? '${AppFormatters.formatShortDate(context, selectedLog.startDate)} – ${AppFormatters.formatShortDate(context, selectedLog.endDate!)}'
+                            : '${AppFormatters.formatShortDate(context, selectedLog.startDate)} · Ongoing',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.w500,
@@ -257,7 +282,7 @@ class _PeriodLogDashboardCardState extends State<PeriodLogDashboardCard> {
                 label: Text(
                   isSelectedToday
                       ? 'Stop Period'
-                      : 'End Period on ${DateFormat.MMMd().format(widget.selectedDay)}',
+                      : 'End Period on ${AppFormatters.formatShortDate(context, widget.selectedDay)}',
                 ),
               ),
             ],
@@ -291,59 +316,76 @@ class _PeriodLogDashboardCardState extends State<PeriodLogDashboardCard> {
               ),
             ),
             const SizedBox(height: 8),
-            Row(
-              children: List.generate(_intensityLabels.length, (i) {
-                final label = _intensityLabels[i];
-                final icon = _intensityIcons[i];
-                final isChosen = selectedLog.intensity == label;
-                return Expanded(
-                  child: Semantics(
-                    button: true,
-                    label: '$label flow',
-                    selected: isChosen,
-                    child: GestureDetector(
-                      onTap: () async {
-                        AppHaptics.selectionClick();
-                        await widget.provider.updateIntensity(selectedLog, label);
-                      },
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 48),
-                        child: AnimatedContainer(
-                          duration: AppLayout.animFast,
-                          curve: AppLayout.curveStrongEaseOut,
-                          margin: const EdgeInsets.symmetric(horizontal: 3),
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          decoration: BoxDecoration(
-                            color: isChosen
-                                ? colorScheme.primaryContainer
-                                : colorScheme.surfaceContainerHighest,
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+                final useFourCol = constraints.maxWidth >= 340 && textScale <= 1.15;
+                final tileWidth = useFourCol
+                    ? (constraints.maxWidth - 18) / 4
+                    : (constraints.maxWidth - 8) / 2;
+
+                return Wrap(
+                  spacing: useFourCol ? 6 : 8,
+                  runSpacing: 8,
+                  children: List.generate(_intensityLabels.length, (i) {
+                    final label = _intensityLabels[i];
+                    final icon = _intensityIcons[i];
+                    final isChosen = selectedLog.intensity == label;
+                    return SizedBox(
+                      width: tileWidth,
+                      child: Semantics(
+                        button: true,
+                        label: '$label flow',
+                        selected: isChosen,
+                        child: Material(
+                          color: isChosen
+                              ? colorScheme.primaryContainer
+                              : colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                          child: InkWell(
                             borderRadius: BorderRadius.circular(AppLayout.radiusM),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                icon,
-                                size: 20,
-                                color: isChosen ? colorScheme.onPrimaryContainer : colorScheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                label,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: isChosen ? colorScheme.onPrimaryContainer : colorScheme.onSurfaceVariant,
-                                  fontWeight: isChosen ? FontWeight.bold : FontWeight.normal,
+                            onTap: () async {
+                              AppHaptics.selectionClick();
+                              await widget.provider.updateIntensity(selectedLog, label);
+                            },
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 48),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      icon,
+                                      size: 20,
+                                      color: isChosen
+                                          ? colorScheme.onPrimaryContainer
+                                          : colorScheme.onSurfaceVariant,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.labelSmall?.copyWith(
+                                        color: isChosen
+                                            ? colorScheme.onPrimaryContainer
+                                            : colorScheme.onSurfaceVariant,
+                                        fontWeight: isChosen ? FontWeight.bold : FontWeight.normal,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                  }),
                 );
-              }),
+              },
             ),
 
             const SizedBox(height: AppLayout.spaceM),
@@ -412,44 +454,26 @@ class _PeriodLogDashboardCardState extends State<PeriodLogDashboardCard> {
                       children: [
                         const SizedBox(height: 4),
                         Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
+                          spacing: 8,
+                          runSpacing: 8,
                           children: _predefinedSymptoms.map((symptom) {
                             final isSelected = selectedLog.symptoms.contains(symptom);
-                            return Semantics(
-                              button: true,
-                              selected: isSelected,
-                              label: symptom,
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-                                child: GestureDetector(
-                                  onTap: () async {
-                                    AppHaptics.selectionClick();
-                                    await widget.provider.toggleSymptom(selectedLog, symptom);
-                                  },
-                                  child: AnimatedContainer(
-                                    duration: AppLayout.animFast,
-                                    curve: AppLayout.curveStrongEaseOut,
-                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: isSelected
-                                          ? colorScheme.primaryContainer
-                                          : colorScheme.surfaceContainerHighest,
-                                      borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
-                                    ),
-                                    child: Text(
-                                      symptom,
-                                      style: theme.textTheme.labelMedium?.copyWith(
-                                        color: isSelected
-                                            ? colorScheme.onPrimaryContainer
-                                            : colorScheme.onSurfaceVariant,
-                                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                                      ),
-                                    ),
-                                  ),
-                                ),
+                            return FilterChip(
+                              showCheckmark: false,
+                              avatar: Icon(
+                                _symptomIcon(symptom),
+                                size: 16,
+                                color: isSelected
+                                    ? colorScheme.onPrimaryContainer
+                                    : colorScheme.onSurfaceVariant,
                               ),
+                              label: Text(symptom),
+                              selected: isSelected,
+                              shape: const StadiumBorder(),
+                              onSelected: (_) async {
+                                AppHaptics.selectionClick();
+                                await widget.provider.toggleSymptom(selectedLog, symptom);
+                              },
                             );
                           }).toList(),
                         ),
@@ -464,20 +488,30 @@ class _PeriodLogDashboardCardState extends State<PeriodLogDashboardCard> {
           Divider(height: 1, color: colorScheme.outlineVariant.withValues(alpha: 0.35)),
           const SizedBox(height: AppLayout.spaceM),
 
-          Row(
-            children: [
-              Icon(Icons.self_improvement_rounded, size: 18, color: colorScheme.primary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Daily Wellness Check-in',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: colorScheme.onSurface,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isCompact = constraints.maxWidth < 360 ||
+                  MediaQuery.textScalerOf(context).scale(1.0) > 1.15;
+              final titleRow = Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.self_improvement_rounded, size: 18, color: colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      l10n?.wellnessOverview ?? 'Daily Wellness Check-in',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
                   ),
+                ],
+              );
+              final actionButton = TextButton.icon(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 48),
                 ),
-              ),
-              TextButton.icon(
                 onPressed: () {
                   DailyHealthLogSheet.show(
                     context: context,
@@ -487,9 +521,27 @@ class _PeriodLogDashboardCardState extends State<PeriodLogDashboardCard> {
                   );
                 },
                 icon: Icon(dailyLog != null ? Icons.edit_outlined : Icons.add_rounded, size: 18),
-                label: Text(dailyLog != null ? 'Edit' : 'Check-in'),
-              ),
-            ],
+                label: Text(
+                  dailyLog != null ? (l10n?.showFullDetails ?? 'Edit') : (l10n?.addWellnessEntry ?? 'Check-in'),
+                ),
+              );
+              if (isCompact) {
+                return Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppLayout.spaceS,
+                  runSpacing: AppLayout.spaceXS,
+                  children: [titleRow, actionButton],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: titleRow),
+                  const SizedBox(width: AppLayout.spaceS),
+                  actionButton,
+                ],
+              );
+            },
           ),
           if (dailyLog != null && !dailyLog.isEmpty) ...[
             const SizedBox(height: 6),

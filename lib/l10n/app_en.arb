@@ -397,5 +397,116 @@
   "pinWidgetFinancesDesc": "Daily and monthly cash flow, dual account balances, and spending pace sparkline.",
   "pinAction": "Pin",
   "pinWidgetSent": "Pin request sent to your launcher",
-  "pinWidgetUnsupported": "Launcher pinning not supported. Add from your home screen widget menu."
+  "pinWidgetUnsupported": "Launcher pinning not supported. Add from your home screen widget menu.",
+  "loading": "Loading",
+  "deleteItemWithLabel": "Delete {label}",
+  "@deleteItemWithLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "moreOptions": "More options",
+  "showAll": "Show all",
+  "setLimit": "Set limit",
+  "clearFilter": "Clear filter",
+  "deleteForever": "Delete Forever",
+  "deleteForeverConfirm": "Delete this transaction permanently? It will be removed from backups and SMS auto-import will ignore it.",
+  "permanentDeleteWarning": "Permanently remove item",
+  "restoreItem": "Restore item",
+  "financesTools": "Finances Tools",
+  "healthTools": "Health Tools",
+  "notesTools": "Notes Tools",
+  "spotlightSearchHint": "Search notes, finances, health, settings or type /...",
+  "commandPaletteTitle": "Spotlight Command",
+  "wellnessNavLabel": "Wellness",
+  "emptyFolderTitle": "No notes in this folder",
+  "emptyTagTitle": "No notes with this tag",
+  "archiveAction": "Archive",
+  "trashAction": "Trash",
+  "safeZones": "Safe Zones",
+  "wordLimit": "Word Limit",
+  "tableAddRow": "Add Row",
+  "tableAddCol": "Add Column",
+  "deleteTableConfirm": "Delete this table from your note?",
+  "editedAgo": "Edited {time}",
+  "@editedAgo": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "wordsCount": "{count} words",
+  "@wordsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todayLabel": "Today",
+  "yesterdayLabel": "Yesterday",
+  "dailyBalanceLabel": "Daily",
+  "savingsBalanceLabel": "Savings",
+  "splitAllSettled": "All settled up",
+  "noMatchingFriends": "No friends match this filter",
+  "showAllFriends": "Show All",
+  "allocatedLabel": "Allocated",
+  "remainingLabel": "left",
+  "overAllocatedLabel": "over",
+  "otpBypass": "OTP bypass",
+  "includeDeletedSms": "Include transactions you previously deleted",
+  "wellnessOverview": "Wellness Overview",
+  "dailySummaryReady": "Daily summary ready",
+  "tapToViewDetails": "Tap to view details",
+  "showFullDetails": "Show Full Details",
+  "addWellnessEntry": "Add Wellness Entry",
+  "wellnessGuide": "Wellness Guide",
+  "reminderSettings": "Reminder Settings",
+  "checkInLabel": "Check-in",
+  "energyDrained": "Drained",
+  "energyLow": "Low",
+  "energyBalanced": "Balanced",
+  "energyGood": "Good",
+  "energyVibrant": "Vibrant",
+  "localDailyAlertDelivery": "Local daily alert delivery",
+  "cyclesLoggedProgress": "{logged} of {total} cycles logged — add 2 cycle start dates to unlock regularity stats",
+  "@cyclesLoggedProgress": {
+    "placeholders": {
+      "logged": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingWelcomeHeadline": "Your private workspace, always offline.",
+  "onboardingSetupFresh": "Start Fresh",
+  "onboardingSetupPair": "Pair Existing Device",
+  "onboardingSetupMigrate": "Import Notes",
+  "onboardingPersonalizeTitle": "Personalize Your Look",
+  "onboardingModulesTitle": "Modular Powerups",
+  "onboardingReadyTitle": "Ready to Explore!",
+  "onboardingGetStarted": "Get Started",
+  "onboardingConfigureP2p": "Configure P2P Sync →",
+  "onboardingAiSectionTitle": "On-Device AI Assistant",
+  "onboardingLivePreviewTitle": "Live Workspace Preview",
+  "onboardingTrustOffline": "Zero Cloud",
+  "onboardingTrustEncrypted": "SQLCipher",
+  "onboardingTrustP2p": "Local P2P",
+  "searchSettingsHint": "Search settings, modules, or tools...",
+  "liveWorkspacePreview": "Live Workspace Preview",
+  "p2pSyncTitle": "Bi-Directional Device Sync",
+  "p2pBiDirectional": "Bi-Directional Sync",
+  "p2pShowQr": "Show QR",
+  "p2pScanQr": "Scan QR",
+  "p2pEnterManually": "Enter Manually",
+  "p2pUpToDate": "Up to date (0 changes)",
+  "p2pWifiOfflineHint": "Connect both devices to the same Wi-Fi network to display your local address.",
+  "p2pCopyCode": "Copy Code",
+  "p2pShareUrl": "Share URL",
+  "autoBackupDeleteConfirm": "Delete this encrypted auto-backup file permanently?"
 }

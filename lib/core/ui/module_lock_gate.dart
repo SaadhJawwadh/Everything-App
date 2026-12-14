@@ -11,6 +11,7 @@ import '../../screens/app_lock_screen.dart';
 import '../services/app_haptics.dart';
 import '../theme/app_layout.dart';
 import 'app_card.dart';
+import 'app_snack_bar.dart';
 
 /// Session-scoped privacy gate for individual modules (e.g. Finances, Health)
 /// when full App Lock is disabled. Prompts only when [isActive] is true so
@@ -123,12 +124,14 @@ class ModuleLockGate extends StatefulWidget {
       if (e.code == 'NotAvailable' ||
           e.code == 'PasscodeNotSet' ||
           e.code == 'NotEnrolled') {
-        messenger?.showSnackBar(
-          SnackBar(
-            content: Text(noCredentialsMsg),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        if (context.mounted) {
+          AppSnackBar.showWithMessenger(
+            messenger!,
+            context: context,
+            message: noCredentialsMsg,
+            type: SnackBarType.error,
+          );
+        }
       }
       return false;
     } catch (e) {
@@ -234,6 +237,10 @@ class _ModuleLockGateState extends State<ModuleLockGate> {
     final colorScheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
 
+    final unlockLabel = l10n != null
+        ? '${l10n.unlock} ${widget.moduleTitle}'
+        : 'Unlock ${widget.moduleTitle}';
+
     return Scaffold(
       backgroundColor: colorScheme.surface,
       body: Center(
@@ -260,7 +267,7 @@ class _ModuleLockGateState extends State<ModuleLockGate> {
                   ),
                   const SizedBox(height: AppLayout.spaceL),
                   Text(
-                    '${widget.moduleTitle} Locked',
+                    '${widget.moduleTitle} ${l10n?.appLocked.split(' ').last ?? 'Locked'}',
                     style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                     textAlign: TextAlign.center,
                   ),
@@ -276,7 +283,7 @@ class _ModuleLockGateState extends State<ModuleLockGate> {
                   FilledButton.icon(
                     onPressed: _isAuthenticating ? null : () => _authenticate(settings),
                     icon: const Icon(Icons.fingerprint_rounded),
-                    label: Text('Unlock ${widget.moduleTitle}'),
+                    label: Text(unlockLabel),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(double.infinity, 48),
                     ),

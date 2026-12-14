@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../../../../core/theme/app_layout.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_dialog.dart';
+import '../../../../core/ui/app_snack_bar.dart';
 import '../../../../core/ui/expressive_shape_morph_indicator.dart';
+import '../../../../core/utils/app_formatters.dart';
 import '../../../../data/transaction_model.dart';
 import '../../data/transaction_repository.dart';
 import '../screens/financial_manager_screen.dart';
@@ -50,6 +52,7 @@ class _FinancialTrashSheetState extends State<FinancialTrashSheet> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final incomeColor = Theme.of(context).extension<AppSemanticColors>()?.success ?? colorScheme.primary;
 
     if (_isLoading) {
       return const Padding(
@@ -140,7 +143,7 @@ class _FinancialTrashSheetState extends State<FinancialTrashSheet> {
             itemBuilder: (context, index) {
               final txn = _trashed[index];
               final isExpense = txn.isExpense;
-              final amountFormatted = txn.amount.toStringAsFixed(0);
+              final amountFormatted = AppFormatters.formatAmountInt(txn.amount);
 
               return AppCard(
                 padding: const EdgeInsets.all(AppLayout.spaceM),
@@ -149,14 +152,14 @@ class _FinancialTrashSheetState extends State<FinancialTrashSheet> {
                     CircleAvatar(
                       backgroundColor: isExpense
                           ? colorScheme.errorContainer.withValues(alpha: 0.5)
-                          : colorScheme.primaryContainer.withValues(alpha: 0.5),
+                          : incomeColor.withValues(alpha: 0.16),
                       radius: 20,
                       child: Icon(
                         isExpense
                             ? Icons.arrow_upward_rounded
                             : Icons.arrow_downward_rounded,
                         size: 18,
-                        color: isExpense ? colorScheme.error : colorScheme.primary,
+                        color: isExpense ? colorScheme.error : incomeColor,
                       ),
                     ),
                     const SizedBox(width: AppLayout.spaceM),
@@ -175,7 +178,7 @@ class _FinancialTrashSheetState extends State<FinancialTrashSheet> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${txn.category} • ${DateFormat.MMMd().format(txn.date)}',
+                            '${txn.category} • ${AppFormatters.formatShortDate(context, txn.date)}',
                             style: textTheme.bodySmall?.copyWith(
                               color: colorScheme.onSurfaceVariant,
                             ),
@@ -192,7 +195,7 @@ class _FinancialTrashSheetState extends State<FinancialTrashSheet> {
                           style: textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                             fontFeatures: const [FontFeature.tabularFigures()],
-                            color: isExpense ? colorScheme.error : colorScheme.primary,
+                            color: isExpense ? colorScheme.error : incomeColor,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -246,15 +249,28 @@ class _FinancialTrashSheetState extends State<FinancialTrashSheet> {
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
                                 onTap: () async {
-                                  if (txn.id != null) {
-                                    // 1. Instant optimistic UI removal (0ms)
+                                  if (txn.id == null) return;
+                                  final confirmed = await AppDialog.showConfirm(
+                                    context: context,
+                                    title: 'Permanently Delete?',
+                                    message:
+                                        'Permanently delete "${txn.description}"? Its SMS ID will be remembered so it is never re-imported.',
+                                    confirmLabel: 'Delete Forever',
+                                    isDestructive: true,
+                                  );
+                                  if (confirmed == true && context.mounted) {
                                     setState(() {
                                       _trashed.removeWhere((t) => t.id == txn.id);
                                     });
-                                    // 2. Persist in background
                                     await TransactionRepository.instance.permanentlyDeleteTransaction(txn.id!);
                                     FinancialManagerScreen.refreshNotifier.value++;
                                     await _loadTrashed(showLoading: false);
+                                    if (context.mounted) {
+                                      AppSnackBar.showInfo(
+                                        context,
+                                        message: 'Permanently deleted "${txn.description}"',
+                                      );
+                                    }
                                   }
                                 },
                                 child: Container(

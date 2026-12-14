@@ -12,6 +12,7 @@ import '../core/theme/app_layout.dart';
 import '../core/services/app_haptics.dart';
 import '../core/services/app_intent_dispatcher.dart';
 import '../core/services/app_function_inbox_service.dart';
+import '../core/ui/app_bottom_sheet.dart';
 import '../core/ui/app_morphing_fab.dart';
 import '../core/ui/expressive_floating_toolbar.dart';
 import '../core/ui/module_lock_gate.dart';
@@ -25,7 +26,9 @@ export 'package:note_taking_app/features/notes/presentation/widgets/note_card.da
 import 'package:note_taking_app/features/notes/presentation/screens/note_editor_screen.dart';
 import 'package:note_taking_app/features/finances/presentation/screens/financial_manager_screen.dart';
 import 'package:note_taking_app/features/finances/providers/financial_manager_provider.dart';
+import 'package:note_taking_app/features/finances/providers/split_bill_provider.dart';
 import 'package:note_taking_app/features/finances/presentation/widgets/ledger_floating_toolbar.dart';
+import 'package:note_taking_app/features/finances/presentation/widgets/split_bills_floating_toolbar.dart';
 import 'package:note_taking_app/features/health/presentation/screens/period_tracker_screen.dart';
 import 'app_lock_screen.dart';
 import 'package:note_taking_app/features/finances/presentation/screens/category_management_screen.dart';
@@ -189,6 +192,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     Navigator.of(context).popUntil((route) => route.isFirst);
     if (_currentIndex != targetIndex) {
+      context.read<NoteProvider>().clearSelection();
+      context.read<FinancialManagerProvider>().clearSelection();
+      Provider.of<SplitBillProvider?>(context, listen: false)?.clearSelection();
       setState(() => _currentIndex = targetIndex!);
     }
   }
@@ -369,23 +375,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
 
     if (!mounted) return;
-    final reduceMotion = AppLayout.shouldReduceMotion(context);
     unawaited(
-      showModalBottomSheet(
+      AppBottomSheet.show<void>(
         context: context,
         isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: false,
-        backgroundColor: Colors.transparent,
-        sheetAnimationStyle: reduceMotion
-            ? AnimationStyle.noAnimation
-            : const AnimationStyle(
-                duration: AppLayout.animModal,
-                reverseDuration: AppLayout.animFast,
-                curve: AppLayout.curveSheet,
-                reverseCurve: AppLayout.curveEmphasizedAccelerate,
-              ),
-        builder: (context) => WhatsNewSheet(currentVersion: currentVersion),
+        child: WhatsNewSheet(
+          currentVersion: currentVersion,
+          embedded: true,
+        ),
       ).whenComplete(() {
         unawaited(settings.setLastSeenVersion(currentVersion));
       }),
@@ -430,12 +427,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           });
         }
 
-        final isNotesSelection = _currentIndex == 0 &&
+        final bool hasExtraFeatures = shell.showFinancialManager || shell.isPeriodTrackerEnabled;
+        final List<Widget> destinations = hasExtraFeatures ? _buildDestinations(settings) : const [SizedBox()];
+        final int safeIndex = hasExtraFeatures ? _currentIndex.clamp(0, destinations.length - 1) : 0;
+        _currentIndex = safeIndex;
+
+        final isNotesSelection = safeIndex == 0 &&
             context.select<NoteProvider, bool>((p) => p.isSelectionMode);
         final isFinancesSelection = shell.showFinancialManager &&
-            _currentIndex == 1 &&
+            safeIndex == 1 &&
+            !ModuleLockGate.isModuleCurrentlyLocked(settings, 'finances') &&
             context.select<FinancialManagerProvider, bool>((p) => p.isSelectionMode);
-        final isSelectionMode = isNotesSelection || isFinancesSelection;
+        final isSplitSelection = shell.showFinancialManager &&
+            safeIndex == 1 &&
+            !ModuleLockGate.isModuleCurrentlyLocked(settings, 'finances') &&
+            (Provider.of<SplitBillProvider?>(context)?.isSelectionMode ?? false);
+        final isSelectionMode =
+            isNotesSelection || isFinancesSelection || isSplitSelection;
 
         Widget? activeToolbar;
         if (isNotesSelection) {
@@ -444,12 +452,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           activeToolbar = LedgerFloatingToolbar(
             onActionCompleted: () => context.read<FinancialManagerProvider>().loadTransactions(),
           );
+        } else if (isSplitSelection) {
+          activeToolbar = SplitBillsFloatingToolbar(
+            onActionCompleted: () => context.read<FinancialManagerProvider>().loadTransactions(),
+          );
         }
 
-        final bool hasExtraFeatures = shell.showFinancialManager || shell.isPeriodTrackerEnabled;
+        final screenWidth = MediaQuery.sizeOf(context).width;
+        final bool isTablet = screenWidth >= AppLayout.breakpointCompact;
+        final bool isExtendedRail = screenWidth >= AppLayout.breakpointMedium;
+        final reduceMotion = AppLayout.shouldReduceMotion(context);
 
         if (!hasExtraFeatures) {
-          _currentIndex = 0;
           return _wrapWithKeyboardShortcuts(
             context: context,
             settings: settings,
@@ -461,78 +475,170 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 child: _buildNotesScaffold(context, settings),
               ),
               floatingActionButton: isSelectionMode ? null : _buildFAB(context),
-              bottomNavigationBar: isSelectionMode
-                  ? activeToolbar
-                  : null,
+              bottomNavigationBar: AnimatedSwitcher(
+                duration: reduceMotion ? Duration.zero : AppLayout.animFast,
+                switchInCurve: AppLayout.curveStrongEaseOut,
+                switchOutCurve: AppLayout.curveEmphasizedAccelerate,
+                transitionBuilder: (child, animation) => reduceMotion
+                    ? FadeTransition(opacity: animation, child: child)
+                    : SlideTransition(
+                        position: Tween<Offset>(
+                          begin: const Offset(0.0, 1.0),
+                          end: Offset.zero,
+                        ).animate(animation),
+                        child: child,
+                      ),
+                child: isSelectionMode
+                    ? Center(
+                        key: const ValueKey('notes_only_selection_toolbar'),
+                        heightFactor: 1.0,
+                        child: activeToolbar ?? const SizedBox.shrink(),
+                      )
+                    : const SizedBox.shrink(),
+              ),
             ),
           );
         }
 
-        final List<Widget> destinations = _buildDestinations(settings);
-        _currentIndex = _currentIndex.clamp(0, destinations.length - 1);
-
-        final bool isTablet = AppLayout.isDualPane(context);
+        void onSelectDestination(int index) {
+          if (index != safeIndex) {
+            AppHaptics.selectionClick();
+          }
+          final nProvider = context.read<NoteProvider>();
+          if (nProvider.isSelectionMode) nProvider.clearSelection();
+          final fProvider = context.read<FinancialManagerProvider>();
+          if (fProvider.isSelectionMode) fProvider.clearSelection();
+          final sProvider = Provider.of<SplitBillProvider?>(context, listen: false);
+          if (sProvider != null && sProvider.isSelectionMode) {
+            sProvider.clearSelection();
+          }
+          setState(() {
+            _currentIndex = index;
+            _isFabExpanded.value = true;
+          });
+        }
 
         if (isTablet) {
+          final l10n = AppLocalizations.of(context);
+          final spotlightLabel = l10n?.commandPaletteTitle ?? 'Spotlight';
           return _wrapWithKeyboardShortcuts(
             context: context,
             settings: settings,
             destinationsCount: destinations.length,
             child: Scaffold(
-              extendBody: true,
-              body: Row(
-                children: [
-                  NavigationRail(
-                    selectedIndex: _currentIndex,
-                    onDestinationSelected: (index) {
-                      AppHaptics.selectionClick();
-                      final nProvider = context.read<NoteProvider>();
-                      if (nProvider.isSelectionMode) nProvider.clearSelection();
-                      final fProvider = context.read<FinancialManagerProvider>();
-                      if (fProvider.isSelectionMode) fProvider.clearSelection();
-                      setState(() {
-                        _currentIndex = index;
-                        _isFabExpanded.value = true;
-                      });
-                    },
-                    labelType: NavigationRailLabelType.all,
+              extendBody: false,
+              body: FocusTraversalGroup(
+                policy: OrderedTraversalPolicy(),
+                child: Row(
+                  children: [
+                    FocusTraversalGroup(
+                      policy: OrderedTraversalPolicy(),
+                      child: NavigationRail(
+                    extended: isExtendedRail,
+                    selectedIndex: safeIndex,
+                    onDestinationSelected: onSelectDestination,
+                    labelType: isExtendedRail
+                        ? NavigationRailLabelType.none
+                        : NavigationRailLabelType.all,
                     destinations: _buildNavRailDestinations(settings),
                     backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+                    leading: SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          top: AppLayout.spaceS,
+                          bottom: AppLayout.spaceM,
+                        ),
+                        child: isExtendedRail
+                            ? FilledButton.tonalIcon(
+                                onPressed: () => GlobalCommandPalette.show(context),
+                                icon: const Icon(Icons.search_rounded, size: 18),
+                                label: Text('$spotlightLabel · ⌘K'),
+                              )
+                            : IconButton.filledTonal(
+                                tooltip: '$spotlightLabel (Ctrl + K)',
+                                icon: const Icon(Icons.search_rounded),
+                                onPressed: () => GlobalCommandPalette.show(context),
+                              ),
+                      ),
+                    ),
                     trailing: Expanded(
-                      child: Align(
-                        alignment: Alignment.bottomCenter,
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: AppLayout.spaceM),
-                          child: IconButton(
-                            key: const ValueKey('keyboard_shortcuts_rail_button'),
-                            tooltip: 'Keyboard Shortcuts (Ctrl + /)',
-                            icon: const Icon(Icons.keyboard_alt_outlined),
-                            onPressed: () => KeyboardShortcutsDialog.show(context),
+                      child: SafeArea(
+                        top: false,
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: AppLayout.spaceM),
+                            child: isExtendedRail
+                                ? TextButton.icon(
+                                    key: const ValueKey('keyboard_shortcuts_rail_button'),
+                                    onPressed: () => KeyboardShortcutsDialog.show(context),
+                                    icon: const Icon(Icons.keyboard_alt_outlined, size: 18),
+                                    label: const Text('Shortcuts'),
+                                  )
+                                : IconButton(
+                                    key: const ValueKey('keyboard_shortcuts_rail_button'),
+                                    tooltip: 'Keyboard Shortcuts (Ctrl + /)',
+                                    icon: const Icon(Icons.keyboard_alt_outlined),
+                                    onPressed: () => KeyboardShortcutsDialog.show(context),
+                                  ),
                           ),
                         ),
                       ),
                     ),
                   ),
+                ),
                   Expanded(
-                    child: NotificationListener<UserScrollNotification>(
-                      onNotification: _onScrollNotification,
-                      child: IndexedStack(
-                        index: _currentIndex,
-                        children: _buildFeatureScreens(settings),
+                    child: FocusTraversalGroup(
+                      policy: OrderedTraversalPolicy(),
+                      child: Stack(
+                      children: [
+                        NotificationListener<UserScrollNotification>(
+                          onNotification: _onScrollNotification,
+                          child: IndexedStack(
+                            index: safeIndex,
+                            children: _buildFeatureScreens(settings, safeIndex),
+                          ),
+                        ),
+                        PositionedDirectional(
+                          bottom: AppLayout.spaceL,
+                          start: AppLayout.spaceM,
+                          end: AppLayout.spaceM,
+                          child: AnimatedSwitcher(
+                            duration: reduceMotion ? Duration.zero : AppLayout.animFast,
+                            switchInCurve: AppLayout.curveStrongEaseOut,
+                            switchOutCurve: AppLayout.curveEmphasizedAccelerate,
+                            transitionBuilder: (child, animation) {
+                              if (reduceMotion) {
+                                return FadeTransition(opacity: animation, child: child);
+                              }
+                              return SlideTransition(
+                                position: Tween<Offset>(
+                                  begin: const Offset(0.0, 1.0),
+                                  end: Offset.zero,
+                                ).animate(animation),
+                                child: FadeTransition(opacity: animation, child: child),
+                              );
+                            },
+                            child: isSelectionMode
+                                ? Center(child: activeToolbar ?? const SizedBox.shrink())
+                                : const SizedBox.shrink(),
+                          ),
+                        ),
+                      ],
                       ),
                     ),
                   ),
                 ],
               ),
-              floatingActionButton: isSelectionMode ? null : _buildCurrentFAB(context, settings),
-              bottomNavigationBar: isSelectionMode
-                  ? activeToolbar
-                  : null,
+              ),
+              floatingActionButton: isSelectionMode
+                  ? null
+                  : _buildCurrentFAB(context, settings, safeIndex),
             ),
           );
         }
 
-        final reduceMotion = AppLayout.shouldReduceMotion(context);
         return _wrapWithKeyboardShortcuts(
           context: context,
           settings: settings,
@@ -542,11 +648,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             body: NotificationListener<UserScrollNotification>(
               onNotification: _onScrollNotification,
               child: IndexedStack(
-                index: _currentIndex,
-                children: _buildFeatureScreens(settings),
+                index: safeIndex,
+                children: _buildFeatureScreens(settings, safeIndex),
               ),
             ),
-            floatingActionButton: isSelectionMode ? null : _buildCurrentFAB(context, settings),
+            floatingActionButton: isSelectionMode
+                ? null
+                : _buildCurrentFAB(context, settings, safeIndex),
             bottomNavigationBar: AnimatedSwitcher(
               duration: reduceMotion ? Duration.zero : AppLayout.animFast,
               switchInCurve: AppLayout.curveStrongEaseOut,
@@ -574,18 +682,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       child: NavigationBar(
                         backgroundColor: Colors.transparent,
                         elevation: 0,
-                        selectedIndex: _currentIndex,
-                        onDestinationSelected: (index) {
-                          AppHaptics.selectionClick();
-                          final nProvider = context.read<NoteProvider>();
-                          if (nProvider.isSelectionMode) nProvider.clearSelection();
-                          final fProvider = context.read<FinancialManagerProvider>();
-                          if (fProvider.isSelectionMode) fProvider.clearSelection();
-                          setState(() {
-                            _currentIndex = index;
-                            _isFabExpanded.value = true;
-                          });
-                        },
+                        selectedIndex: safeIndex,
+                        onDestinationSelected: onSelectDestination,
                         destinations: _buildNavDestinations(settings),
                       ),
                     ),
@@ -636,6 +734,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (nProvider.isSelectionMode) nProvider.clearSelection();
         final fProvider = context.read<FinancialManagerProvider>();
         if (fProvider.isSelectionMode) fProvider.clearSelection();
+        Provider.of<SplitBillProvider?>(context, listen: false)?.clearSelection();
         setState(() => _currentIndex = target);
       }
     }
@@ -667,10 +766,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         const SingleActivator(LogicalKeyboardKey.escape): () {
           final noteProvider = context.read<NoteProvider>();
           final finProvider = context.read<FinancialManagerProvider>();
+          final splitProvider = Provider.of<SplitBillProvider?>(context, listen: false);
           if (noteProvider.isSelectionMode) {
             noteProvider.clearSelection();
           } else if (finProvider.isSelectionMode) {
             finProvider.clearSelection();
+          } else if (splitProvider != null && splitProvider.isSelectionMode) {
+            splitProvider.clearSelection();
           } else if (noteProvider.searchQuery.isNotEmpty) {
             noteProvider.setSearchQuery('');
           }
@@ -740,34 +842,56 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   List<NavigationRailDestination> _buildNavRailDestinations(SettingsProvider settings) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
+    final isDiscreet = settings.isDiscreetHealthMode;
     return [
       NavigationRailDestination(
         icon: const Icon(Icons.note_alt_outlined),
         selectedIcon: const Icon(Icons.note_alt),
-        label: Text(l10n.navNotes),
+        label: Text(l10n?.navNotes ?? 'Notes'),
       ),
       if (settings.showFinancialManager)
         NavigationRailDestination(
           icon: const Icon(Icons.account_balance_wallet_outlined),
           selectedIcon: const Icon(Icons.account_balance_wallet),
-          label: Text(l10n.navFinances),
+          label: Text(l10n?.navFinances ?? 'Finances'),
         ),
       if (settings.isPeriodTrackerEnabled)
         NavigationRailDestination(
-          icon: const Icon(Icons.water_drop_outlined),
-          selectedIcon: const Icon(Icons.water_drop),
-          label: Text(l10n.navTracker),
+          icon: Icon(isDiscreet ? Icons.spa_outlined : Icons.water_drop_outlined),
+          selectedIcon: Icon(isDiscreet ? Icons.spa_rounded : Icons.water_drop),
+          label: Text(
+            isDiscreet
+                ? (l10n?.wellnessNavLabel ?? 'Wellness')
+                : (l10n?.navTracker ?? 'Tracker'),
+          ),
         ),
     ];
   }
 
   List<Widget> _buildNavDestinations(SettingsProvider settings) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
+    final isDiscreet = settings.isDiscreetHealthMode;
     return [
-      NavigationDestination(icon: const Icon(Icons.note_alt_outlined), selectedIcon: const Icon(Icons.note_alt), label: l10n.navNotes),
-      if (settings.showFinancialManager) NavigationDestination(icon: const Icon(Icons.account_balance_wallet_outlined), selectedIcon: const Icon(Icons.account_balance_wallet), label: l10n.navFinances),
-      if (settings.isPeriodTrackerEnabled) NavigationDestination(icon: const Icon(Icons.water_drop_outlined), selectedIcon: const Icon(Icons.water_drop), label: l10n.navTracker),
+      NavigationDestination(
+        icon: const Icon(Icons.note_alt_outlined),
+        selectedIcon: const Icon(Icons.note_alt),
+        label: l10n?.navNotes ?? 'Notes',
+      ),
+      if (settings.showFinancialManager)
+        NavigationDestination(
+          icon: const Icon(Icons.account_balance_wallet_outlined),
+          selectedIcon: const Icon(Icons.account_balance_wallet),
+          label: l10n?.navFinances ?? 'Finances',
+        ),
+      if (settings.isPeriodTrackerEnabled)
+        NavigationDestination(
+          icon: Icon(isDiscreet ? Icons.spa_outlined : Icons.water_drop_outlined),
+          selectedIcon: Icon(isDiscreet ? Icons.spa_rounded : Icons.water_drop),
+          label: isDiscreet
+              ? (l10n?.wellnessNavLabel ?? 'Wellness')
+              : (l10n?.navTracker ?? 'Tracker'),
+        ),
     ];
   }
 
@@ -778,35 +902,35 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return list;
   }
 
-  List<Widget> _buildFeatureScreens(SettingsProvider settings) {
+  List<Widget> _buildFeatureScreens(SettingsProvider settings, int activeIndex) {
     final int financesIndex = settings.showFinancialManager ? 1 : -1;
     final int trackerIndex = settings.isPeriodTrackerEnabled
         ? (settings.showFinancialManager ? 2 : 1)
         : -1;
     return [
       TickerMode(
-        enabled: _currentIndex == 0,
+        enabled: activeIndex == 0,
         child: _buildNotesScaffold(context, settings),
       ),
       if (settings.showFinancialManager)
         TickerMode(
-          enabled: _currentIndex == financesIndex,
+          enabled: activeIndex == financesIndex,
           child: ModuleLockGate(
             moduleKey: 'finances',
             moduleTitle: 'Finances',
             isLockedSettingEnabled: settings.lockFinances,
-            isActive: _currentIndex == financesIndex,
+            isActive: activeIndex == financesIndex,
             child: const FinancialManagerScreen(),
           ),
         ),
       if (settings.isPeriodTrackerEnabled)
         TickerMode(
-          enabled: _currentIndex == trackerIndex,
+          enabled: activeIndex == trackerIndex,
           child: ModuleLockGate(
             moduleKey: 'health',
             moduleTitle: 'Health',
             isLockedSettingEnabled: settings.lockHealth,
-            isActive: _currentIndex == trackerIndex,
+            isActive: activeIndex == trackerIndex,
             child: const PeriodTrackerScreen(),
           ),
         ),
@@ -829,8 +953,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget? _buildCurrentFAB(BuildContext context, SettingsProvider settings) {
-    if (_currentIndex == 0) {
+  Widget? _buildCurrentFAB(BuildContext context, SettingsProvider settings, int activeIndex) {
+    if (activeIndex == 0) {
       return _buildFAB(context);
     }
 
@@ -842,12 +966,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       trackerIndex = settings.showFinancialManager ? 2 : 1;
     }
 
-    if (_currentIndex == financesIndex) {
+    if (activeIndex == financesIndex) {
       if (ModuleLockGate.isModuleCurrentlyLocked(settings, 'finances')) return null;
       return _buildFinancesFAB(context);
     }
 
-    if (_currentIndex == trackerIndex) {
+    if (activeIndex == trackerIndex) {
       if (ModuleLockGate.isModuleCurrentlyLocked(settings, 'health')) return null;
       return _buildTrackerFAB(context);
     }
@@ -911,13 +1035,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         return AppMorphingFab(
           isExpanded: isExpanded,
           icon: Icons.add,
-          label: isDiscreet ? 'Log Wellness' : (l10n?.periodLog ?? 'Log Period'),
+          label: isDiscreet
+              ? (l10n?.addWellnessEntry ?? 'Log Wellness')
+              : (l10n?.periodLog ?? 'Log Period'),
           backgroundColor: colorScheme.tertiaryContainer,
           foregroundColor: colorScheme.onTertiaryContainer,
           onPressed: () {
-            final now = DateTime.now();
-            PeriodTrackerScreen.openLogEditorNotifier.value =
-                DateTime.utc(now.year, now.month, now.day);
+            if (isDiscreet) {
+              PeriodTrackerScreen.openWellnessLogNotifier.value++;
+            } else {
+              final now = DateTime.now();
+              PeriodTrackerScreen.openLogEditorNotifier.value =
+                  DateTime.utc(now.year, now.month, now.day);
+            }
           },
           secondaryAction: IconButton(
             tooltip: 'Jump to Today',

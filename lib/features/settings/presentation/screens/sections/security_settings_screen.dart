@@ -100,7 +100,15 @@ class SecuritySettingsScreen extends StatelessWidget {
                             await settings.setAppLockEnabled(enabled);
                           },
                         ),
-                        if (settings.appLockEnabled || settings.hasAnyModuleLockEnabled)
+                        if (settings.appLockEnabled || settings.hasAnyModuleLockEnabled) ...[
+                          SettingsSwitchTile(
+                            icon: Icons.fingerprint_outlined,
+                            iconColor: colorScheme.secondary,
+                            title: 'Use Biometrics',
+                            subtitle: 'Require biometric scan specifically for App Lock & locked modules',
+                            value: settings.useBiometrics,
+                            onChanged: settings.setUseBiometrics,
+                          ),
                           SettingsTile(
                             icon: Icons.timer_outlined,
                             iconColor: colorScheme.tertiary,
@@ -110,6 +118,7 @@ class SecuritySettingsScreen extends StatelessWidget {
                             showArrow: true,
                             onTap: () => SettingsDialogs.showTimeoutPicker(context, settings),
                           ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: AppLayout.spaceL),
@@ -159,15 +168,6 @@ class SecuritySettingsScreen extends StatelessWidget {
                               await settings.setLockHealth(enabled);
                             },
                           ),
-                        if (settings.appLockEnabled || settings.hasAnyModuleLockEnabled)
-                          SettingsSwitchTile(
-                            icon: Icons.fingerprint_outlined,
-                            iconColor: colorScheme.secondary,
-                            title: 'Use Biometrics',
-                            subtitle: 'Require biometric scan specifically for App Lock & locked modules',
-                            value: settings.useBiometrics,
-                            onChanged: settings.setUseBiometrics,
-                          ),
                         SettingsSwitchTile(
                           icon: Icons.notifications_off_outlined,
                           iconColor: colorScheme.tertiary,
@@ -214,7 +214,7 @@ class SecuritySettingsScreen extends StatelessWidget {
                           ),
                       ],
                     ),
-                    const SizedBox(height: AppLayout.fabBottomPadding),
+                    SizedBox(height: AppLayout.bottomScrollClearance(context)),
                   ]),
                 ),
               ),

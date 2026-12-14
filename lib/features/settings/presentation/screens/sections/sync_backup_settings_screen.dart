@@ -8,6 +8,7 @@ import '../../../../../core/services/app_haptics.dart';
 import '../../../../../core/theme/app_layout.dart';
 import '../../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../../core/ui/app_dialog.dart';
+import '../../../../../core/ui/app_snack_bar.dart';
 import '../../../../../core/ui/expressive_sliver_app_bar.dart';
 import '../../../../../core/ui/module_lock_gate.dart';
 import '../../../../../services/backup_service.dart';
@@ -239,7 +240,7 @@ class SyncBackupSettingsScreen extends StatelessWidget {
                         ],
                       ),
                     ],
-                    const SizedBox(height: AppLayout.fabBottomPadding),
+                    SizedBox(height: AppLayout.bottomScrollClearance(context)),
                   ]),
                 ),
               ),
@@ -300,7 +301,7 @@ class SyncBackupSettingsScreen extends StatelessWidget {
       child: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
         padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom + AppLayout.spaceM,
+          bottom: AppBottomSheet.keyboardInsetOf(context) + AppLayout.spaceM,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -319,13 +320,14 @@ class SyncBackupSettingsScreen extends StatelessWidget {
                   await Clipboard.setData(ClipboardData(text: currentKey));
                   AppHaptics.mediumImpact();
                   if (context.mounted) {
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Recovery key copied to clipboard'),
-                        behavior: SnackBarBehavior.floating,
-                      ),
+                    final messenger = ScaffoldMessenger.of(context);
+                    final bar = AppSnackBar.build(
+                      context,
+                      message: 'Recovery key copied to clipboard',
+                      type: SnackBarType.info,
                     );
+                    Navigator.pop(context);
+                    messenger.showSnackBar(bar);
                   }
                 },
                 icon: const Icon(Icons.copy_rounded),
@@ -362,11 +364,10 @@ class SyncBackupSettingsScreen extends StatelessWidget {
                 final ok = await BackupVaultKeyService.instance.importVaultKey(importController.text);
                 if (context.mounted) {
                   Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(ok ? 'Recovery key imported' : 'Invalid recovery key (must be at least 16 characters)'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
+                  AppSnackBar.show(
+                    context,
+                    message: ok ? 'Recovery key imported' : 'Invalid recovery key (must be at least 16 characters)',
+                    type: ok ? SnackBarType.success : SnackBarType.error,
                   );
                 }
               },
@@ -399,9 +400,12 @@ class SyncBackupSettingsScreen extends StatelessWidget {
               ),
             );
           }
-          return SizedBox(
-            height: 360,
+          return ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.55,
+            ),
             child: ListView.separated(
+              shrinkWrap: true,
               physics: const BouncingScrollPhysics(),
               itemCount: files.length,
               separatorBuilder: (_, __) => const Divider(height: 1),
@@ -431,6 +435,16 @@ class SyncBackupSettingsScreen extends StatelessWidget {
                         tooltip: 'Delete Backup',
                         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                         onPressed: () async {
+                          final l10n = AppLocalizations.of(sheetCtx);
+                          final confirmed = await AppDialog.showConfirm(
+                            context: sheetCtx,
+                            title: 'Delete Auto-Backup?',
+                            message: l10n?.autoBackupDeleteConfirm ??
+                                'Permanently delete this internal encrypted auto-backup? This cannot be undone.',
+                            confirmLabel: 'Delete',
+                            isDestructive: true,
+                          );
+                          if (confirmed != true || !sheetCtx.mounted) return;
                           await BackupService.deleteInternalAutoBackup(f.path);
                           files = await BackupService.listInternalAutoBackups();
                           setSheetState(() {});

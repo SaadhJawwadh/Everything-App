@@ -23,6 +23,7 @@ import '../widgets/note_ai_options_sheet.dart';
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/services/ocr_service.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
+import '../../../../core/ui/app_snack_bar.dart';
 
 import '../widgets/note_locked_gate.dart';
 import '../widgets/note_editor_top_bar.dart';
@@ -563,11 +564,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     final extracted = await OcrService.pickAndExtractText(source);
     if (!mounted) return;
     if (extracted == null || extracted.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No readable text found in image'),
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppSnackBar.showWarning(
+        context,
+        message: 'No readable text found in image',
       );
       return;
     }
@@ -789,11 +788,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     setState(() => isPinned = !isPinned);
     _debounce?.cancel();
     unawaited(saveNote(isAutoSave: true));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(isPinned ? 'Note pinned' : 'Note unpinned'),
-        behavior: SnackBarBehavior.floating,
-      ),
+    AppSnackBar.showInfo(
+      context,
+      icon: isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+      message: isPinned ? 'Note pinned' : 'Note unpinned',
     );
   }
 
@@ -813,11 +811,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     _debounce?.cancel();
     await saveNote(isAutoSave: false);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(isArchived ? 'Note archived' : 'Note unarchived'),
-        behavior: SnackBarBehavior.floating,
-      ),
+    AppSnackBar.showInfo(
+      context,
+      icon: isArchived ? Icons.archive_outlined : Icons.unarchive_outlined,
+      message: isArchived ? 'Note archived' : 'Note unarchived',
     );
   }
 
@@ -846,11 +843,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     }
     await saveNote(isAutoSave: false);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Version restored'),
-        behavior: SnackBarBehavior.floating,
-      ),
+    AppSnackBar.showSuccess(
+      context,
+      message: 'Version restored',
     );
   }
 
@@ -918,11 +913,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     _hasChanges = true;
     await context.read<NoteProvider>().refreshNotes();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Note restored from Trash'),
-        behavior: SnackBarBehavior.floating,
-      ),
+    AppSnackBar.showSuccess(
+      context,
+      message: 'Note restored from Trash',
     );
   }
 
@@ -1023,6 +1016,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     final hintColor = onBackground.withValues(alpha: 0.6);
     final isKeyboardOpen = _isKeyboardOpen;
     final reduceMotion = AppLayout.shouldReduceMotion(context);
+    final plainText = _quillController.document.toPlainText().trim();
+    final wordCount = plainText.isEmpty
+        ? 0
+        : plainText.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
+    final lastEditedAt = _lastSavedNote?.dateModified ?? widget.note?.dateModified;
 
     final isIos = defaultTargetPlatform == TargetPlatform.iOS;
 
@@ -1173,6 +1171,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
                           isEditingTableCell: _isEditingTableCell,
                           noteUrls: _noteUrls,
                           isKeyboardOpen: isKeyboardOpen,
+                          wordCount: wordCount,
+                          lastEditedAt: lastEditedAt,
                           onPickReminder: _pickReminder,
                           onClearReminder: _clearReminder,
                           onPickFolder: _pickFolder,
@@ -1256,6 +1256,26 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
                       if (_showSlashMenu && !_isImageSelected && !_isNoteInTrash)
                         _buildSlashMenuOverlay(theme, noteScheme),
 
+                      // AI Summary Panel (docked cleanly above bottom bar to prevent overlap)
+                      if (_aiSummary != null)
+                        NoteAiSummaryPanel(
+                          summary: _aiSummary!,
+                          noteScheme: noteScheme,
+                          onClose: () => setState(() => _aiSummary = null),
+                          onCopy: () => NoteEditorActions.copyAiSummary(
+                            context,
+                            _aiSummary!,
+                          ),
+                          onAppend: () {
+                            NoteEditorActions.appendAiSummary(
+                              _quillController,
+                              _aiSummary!,
+                            );
+                            _onContentChanged();
+                            setState(() => _aiSummary = null);
+                          },
+                        ),
+
                       // Note Editor Bottom Bar (Formatting sub-tier + Main Pill Toolbar)
                       if (!_isNoteInTrash)
                         NoteEditorBottomBar(
@@ -1285,28 +1305,19 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
                         onHideKeyboard: () {
                           FocusScope.of(context).unfocus();
                         },
+                        onClearEmbedSelection: () {
+                          final len = _quillController.document.length;
+                          final nextOffset = (_quillController.selection.extentOffset + 1)
+                              .clamp(0, len > 0 ? len - 1 : 0);
+                          _quillController.updateSelection(
+                            TextSelection.collapsed(offset: nextOffset),
+                            ChangeSource.local,
+                          );
+                          _focusNode.requestFocus();
+                        },
                       ),
                     ],
                   ),
-                  // AI Summary Panel Overlay
-                  if (_aiSummary != null)
-                    NoteAiSummaryPanel(
-                      summary: _aiSummary!,
-                      noteScheme: noteScheme,
-                      onClose: () => setState(() => _aiSummary = null),
-                      onCopy: () => NoteEditorActions.copyAiSummary(
-                        context,
-                        _aiSummary!,
-                      ),
-                      onAppend: () {
-                        NoteEditorActions.appendAiSummary(
-                          _quillController,
-                          _aiSummary!,
-                        );
-                        _onContentChanged();
-                        setState(() => _aiSummary = null);
-                      },
-                    ),
                 ],
               ),
             ),

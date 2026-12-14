@@ -219,11 +219,12 @@ class NoteApp extends StatelessWidget {
           home: const HomeScreen(),
           builder: (context, child) {
             final mediaQueryData = MediaQuery.of(context);
-            final deviceFontScale = mediaQueryData.textScaler.scale(1.0);
+            final double appFactor = appConfig.textSize / 16.0;
+            final TextScaler effectiveScaler = (appFactor - 1.0).abs() < 0.005
+                ? mediaQueryData.textScaler
+                : _ScaledTextScaler(mediaQueryData.textScaler, appFactor);
             return MediaQuery(
-              data: mediaQueryData.copyWith(
-                textScaler: TextScaler.linear(deviceFontScale * (appConfig.textSize / 16.0)),
-              ),
+              data: mediaQueryData.copyWith(textScaler: effectiveScaler),
               child: AppLockScreen(child: child!),
             );
           },
@@ -255,4 +256,40 @@ class NoteApp extends StatelessWidget {
       },
     );
   }
+}
+
+/// Composes an app-level font multiplier over the OS [TextScaler] without
+/// flattening Android 14+ nonlinear font scaling curves.
+class _ScaledTextScaler extends TextScaler {
+  final TextScaler base;
+  final double factor;
+
+  const _ScaledTextScaler(this.base, this.factor);
+
+  @override
+  double get textScaleFactor => base.scale(1.0) * factor;
+
+  @override
+  double scale(double fontSize) => base.scale(fontSize) * factor;
+
+  @override
+  TextScaler clamp({
+    double minScaleFactor = 0.0,
+    double maxScaleFactor = double.infinity,
+  }) {
+    final double effective = textScaleFactor;
+    final double clamped = effective.clamp(minScaleFactor, maxScaleFactor);
+    if (clamped == effective) return this;
+    return TextScaler.linear(clamped);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _ScaledTextScaler &&
+          other.base == base &&
+          other.factor == factor;
+
+  @override
+  int get hashCode => Object.hash(base, factor);
 }

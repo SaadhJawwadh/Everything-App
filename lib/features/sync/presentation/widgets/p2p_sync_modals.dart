@@ -5,6 +5,8 @@ import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_dialog.dart';
+import '../../../../core/ui/app_snack_bar.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../services/p2p_sync_service.dart';
 import '../../data/p2p_pairing_model.dart';
 import '../../providers/p2p_sync_provider.dart';
@@ -48,6 +50,7 @@ class P2pSyncModals {
           builder: (context, setDialogState) {
             final theme = Theme.of(context);
             final colorScheme = theme.colorScheme;
+            final l10n = AppLocalizations.of(context);
 
             return AppDialog(
               title: 'Pair New Device',
@@ -89,11 +92,9 @@ class P2pSyncModals {
                               targetIpController.clear();
                               if (dialogCtx.mounted) Navigator.pop(dialogCtx);
                               if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('Successfully paired with ${paired.deviceName}!'),
-                                    behavior: SnackBarBehavior.floating,
-                                  ),
+                                AppSnackBar.showSuccess(
+                                  context,
+                                  message: 'Successfully paired with ${paired.deviceName}!',
                                 );
                               }
                             } catch (e) {
@@ -214,7 +215,10 @@ class P2pSyncModals {
                                 }
                               },
                         icon: const Icon(Icons.qr_code_scanner_rounded),
-                        label: const Text('Scan QR Code', style: TextStyle(fontWeight: FontWeight.bold)),
+                        label: Text(
+                          l10n?.p2pScanQr ?? 'Scan QR Code',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ),
                     const SizedBox(height: AppLayout.spaceL),
@@ -222,7 +226,7 @@ class P2pSyncModals {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: AppLayout.spaceXS),
                         child: Text(
-                          'OR ENTER MANUAL IP & CODE',
+                          l10n?.p2pEnterManually ?? 'OR ENTER MANUAL IP & CODE',
                           style: theme.textTheme.labelSmall?.copyWith(
                             fontWeight: FontWeight.bold,
                             color: colorScheme.outline,
@@ -288,7 +292,7 @@ class P2pSyncModals {
 
     await AppBottomSheet.show(
       context: context,
-      title: 'Primary Host QR Code',
+      title: AppLocalizations.of(context)?.p2pShowQr ?? 'Primary Host QR Code',
       child: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
         child: Column(
@@ -296,7 +300,7 @@ class P2pSyncModals {
           children: [
             const SizedBox(height: AppLayout.spaceS),
             Container(
-              padding: const EdgeInsets.all(AppLayout.spaceM),
+              padding: const EdgeInsets.all(AppLayout.spaceL),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(AppLayout.radiusL),
@@ -324,6 +328,7 @@ class P2pSyncModals {
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                     letterSpacing: 4.0,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                     color: Theme.of(context).colorScheme.primary,
                   ),
             ),
@@ -386,11 +391,9 @@ class P2pSyncModals {
             if (dialogContext.mounted) Navigator.pop(dialogContext);
           } catch (e) {
             if (dialogContext.mounted) {
-              ScaffoldMessenger.of(dialogContext).showSnackBar(
-                SnackBar(
-                  content: Text(e.toString().replaceFirst('Invalid argument(s): ', '')),
-                  behavior: SnackBarBehavior.floating,
-                ),
+              AppSnackBar.showError(
+                dialogContext,
+                message: e.toString().replaceFirst('Invalid argument(s): ', ''),
               );
             }
           }

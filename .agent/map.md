@@ -25,15 +25,18 @@ lib/
 │   │   └── app_intent_dispatcher.dart# Android App Shortcuts & Assistant quick-capture intent router
 │   ├── theme/
 │   │   ├── app_layout.dart           # Single Source of Truth: spacing, padding, radii, motion curves
-│   │   └── app_theme.dart            # Single Source of Truth: ColorSchemes & M3 Expressive typography
+│   │   ├── app_theme.dart            # Single Source of Truth: ColorSchemes & M3 Expressive typography
+│   │   └── variable_font_text_style.dart # Variable font weight/axis helpers
 │   └── ui/                           # Shared Atomic UI Component Library
 │       ├── app_bottom_sheet.dart     # Standardized drag-handled modal sheet
 │       ├── app_card.dart             # Standardized surface card container
 │       ├── app_chip.dart             # Standardized pill/chip widget (tags, categories, phases)
+│       ├── app_color_palette_grid.dart # Unified M3 chromatic color swatch selector grid
 │       ├── app_dialog.dart           # Standardized M3 confirmation & input dialogs
 │       ├── app_morphing_fab.dart     # Standardized stadium-to-circle morphing action button
 │       ├── expressive_floating_toolbar.dart # Tactile contextual floating action pill toolbar
-│       └── expressive_sliver_app_bar.dart # Seamless borderless M3 surface header
+│       ├── expressive_sliver_app_bar.dart # Seamless borderless M3 surface header
+│       └── staggered_entrance.dart   # Motion-safe staggered entrance reveal wrapper
 ├── features/                         # Modular Domain Feature Bundles
 │   ├── finances/                     # Financial Manager & Split Bills Feature Module
 │   │   ├── data/
@@ -73,6 +76,7 @@ lib/
 │   │   │       ├── savings_goal_editor_sheet.dart # Target goal creator/editor with monthly auto-breakdown
 │   │   │       ├── savings_goals_card.dart        # Target savings pockets carousel, progress ring, quick deposit
 │   │   │       ├── settle_up_sheet.dart           # Debt settlement sheet with optional Daily Account ledger entry
+│   │   │       ├── split_bills_floating_toolbar.dart # Split Bills contextual floating action toolbar
 │   │   │       ├── split_bills_tab.dart           # 3rd Finance tab: Hero summary, People/Bills view, filter chips
 │   │   │       └── teach_sms_rule_sheet.dart      # Interactive SMS rule training modal sheet
 │   │   └── providers/
@@ -117,7 +121,6 @@ lib/
 │   │   │       ├── note_editor_bottom_bar.dart# Extracted modular formatting action pill dock
 │   │   │       ├── note_embed_builders.dart   # Modular Quill custom block & inline embed builders
 │   │   │       ├── note_migration_sheet.dart  # Google Keep & Markdown file import modal sheet
-│   │   │       └── note_search_replace_bar.dart# Keyboard-shortcut aware find/replace toolbar
 │   │   └── providers/
 │   │       ├── note_editor_provider.dart      # Editor state, dirty tracking, auto-save timer
 │   │       └── note_provider.dart             # Colocated core note collection & filter provider

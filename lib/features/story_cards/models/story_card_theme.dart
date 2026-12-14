@@ -86,7 +86,7 @@ class StoryCardThemeStyle {
         final seedColor = noteColorValue != 0
             ? Color(noteColorValue)
             : appTheme.colorScheme.primaryContainer;
-        final isBright = seedColor.computeLuminance() > 0.42;
+        final isBright = seedColor.computeLuminance() > 0.36;
         final textColor = isBright
             ? const Color(0xFF0E1116)
             : const Color(0xFFF6F7F9);
@@ -98,7 +98,7 @@ class StoryCardThemeStyle {
               : const Color(0xFFFF5E3A);
         } else {
           accentColor = hsl
-              .withLightness(isBright ? 0.24 : 0.82)
+              .withLightness(isBright ? 0.22 : 0.84)
               .withSaturation((hsl.saturation + 0.15).clamp(0.45, 0.92))
               .toColor();
         }
@@ -106,8 +106,8 @@ class StoryCardThemeStyle {
           background: seedColor,
           text: textColor,
           accent: accentColor,
-          subtext: textColor.withValues(alpha: 0.74),
-          border: textColor.withValues(alpha: 0.16),
+          subtext: textColor.withValues(alpha: 0.84),
+          border: textColor.withValues(alpha: 0.18),
         );
 
       case StoryCardThemePreset.terminal:

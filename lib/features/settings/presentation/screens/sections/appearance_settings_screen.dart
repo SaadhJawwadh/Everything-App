@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../../core/services/app_haptics.dart';
 import '../../../../../core/theme/app_layout.dart';
+import '../../../../../core/ui/app_card.dart';
+import '../../../../../core/ui/app_snack_bar.dart';
 import '../../../../../core/ui/expressive_sliver_app_bar.dart';
 import '../../../../../utils/widget_helper.dart';
 import '../../../../../widgets/settings_widgets.dart';
@@ -19,16 +21,12 @@ class AppearanceSettingsScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final pinned = await WidgetHelper.requestPinWidget(widgetType);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          pinned
-              ? (l10n?.pinWidgetSent ?? 'Pin request sent to your launcher')
-              : (l10n?.pinWidgetUnsupported ??
-                  'Launcher pinning not supported. Add from your home screen widget menu.'),
-        ),
-        behavior: SnackBarBehavior.floating,
-      ),
+    AppSnackBar.showInfo(
+      context,
+      message: pinned
+          ? (l10n?.pinWidgetSent ?? 'Pin request sent to your launcher')
+          : (l10n?.pinWidgetUnsupported ??
+              'Launcher pinning not supported. Add from your home screen widget menu.'),
     );
   }
 
@@ -50,12 +48,66 @@ class AppearanceSettingsScreen extends StatelessWidget {
                 showBackButton: true,
               ),
               SliverPadding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppLayout.spaceXL,
-                  vertical: AppLayout.spaceL,
+                padding: EdgeInsets.fromLTRB(
+                  AppLayout.spaceXL,
+                  AppLayout.spaceL,
+                  AppLayout.spaceXL,
+                  AppLayout.bottomScrollClearance(context),
                 ),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
+                    // Live surface & accent preview (strictly avoids duplicate 'Light'/'Dark' strings)
+                    AppCard.tonal(
+                      color: colorScheme.primaryContainer.withValues(alpha: theme.brightness == Brightness.dark ? 0.24 : 0.48),
+                      borderColor: colorScheme.primary.withValues(alpha: 0.30),
+                      padding: const EdgeInsets.all(AppLayout.spaceM),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: colorScheme.primary,
+                              borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                            ),
+                            child: Icon(Icons.auto_awesome_rounded, color: colorScheme.onPrimary, size: 20),
+                          ),
+                          const SizedBox(width: AppLayout.spaceM),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l10n?.liveWorkspacePreview ?? 'Live Workspace Preview',
+                                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${settings.useDynamicColor ? 'Dynamic Material You' : 'Standard Palette'}${settings.oledDarkMode ? ' · OLED' : ''}',
+                                  style: theme.textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: colorScheme.secondaryContainer,
+                              borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
+                            ),
+                            child: Text(
+                              '${settings.textSize.toInt()}sp',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colorScheme.onSecondaryContainer,
+                                fontWeight: FontWeight.bold,
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppLayout.spaceL),
                     SettingsSection(
                       title: l10n?.themeAndColorSystem ?? 'Theme & Color System',
                       icon: Icons.palette_outlined,
@@ -197,7 +249,7 @@ class AppearanceSettingsScreen extends StatelessWidget {
                         ],
                       ),
                     ],
-                    const SizedBox(height: AppLayout.fabBottomPadding),
+                    SizedBox(height: AppLayout.bottomScrollClearance(context)),
                   ]),
                 ),
               ),

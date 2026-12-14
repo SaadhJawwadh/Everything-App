@@ -11,10 +11,13 @@ import '../../../../services/sms_service.dart';
 import 'package:note_taking_app/features/finances/presentation/screens/transaction_editor_screen.dart';
 import '../../../../screens/app_lock_screen.dart';
 import 'package:note_taking_app/features/finances/providers/financial_manager_provider.dart';
+import 'package:note_taking_app/features/finances/providers/split_bill_provider.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_dialog.dart';
+import '../../../../core/ui/app_snack_bar.dart';
+import '../../../../core/ui/edge_fade_mask.dart';
 
 import '../widgets/financial_ledger_tab.dart';
 import '../widgets/financial_analytics_tab.dart';
@@ -50,6 +53,7 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
   DateTime? _lastResumeReload;
   List<TransactionModel>? _lastGroupedSource;
   String? _lastGroupedCurrency;
+  String? _lastGroupedLocale;
   List<dynamic> _cachedGroupedTransactions = const [];
 
   @override
@@ -118,23 +122,31 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
 
   Future<void> _refreshTransactions({bool showLoading = false}) async {
     if (!mounted) return;
-    await context.read<FinancialManagerProvider>().refreshTransactions(showLoading: showLoading);
+    final finFuture = context.read<FinancialManagerProvider>().refreshTransactions(showLoading: showLoading);
+    final splitFuture = context.read<SplitBillProvider?>()?.loadSplitBills(showLoading: false);
+    await finFuture;
+    if (splitFuture != null) await splitFuture;
   }
 
   List<dynamic> _buildGroupedTransactions(
+    BuildContext context,
     List<TransactionModel> transactions,
     String currency,
   ) {
+    final localeTag = Localizations.maybeLocaleOf(context)?.toLanguageTag() ?? 'default';
     if (identical(transactions, _lastGroupedSource) &&
-        currency == _lastGroupedCurrency) {
+        currency == _lastGroupedCurrency &&
+        localeTag == _lastGroupedLocale) {
       return _cachedGroupedTransactions;
     }
     if (transactions.isEmpty) {
       _lastGroupedSource = transactions;
       _lastGroupedCurrency = currency;
+      _lastGroupedLocale = localeTag;
       _cachedGroupedTransactions = const [];
       return _cachedGroupedTransactions;
     }
+    final l10n = AppLocalizations.of(context);
     final items = <dynamic>[];
     DateTime? lastDate;
     final now = DateTime.now();
@@ -155,27 +167,22 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
       if (lastDate == null || tDate != lastDate) {
         String header;
         if (tDate == today) {
-          header = 'Today';
+          header = l10n?.todayLabel ?? 'Today';
         } else if (tDate == yesterday) {
-          header = 'Yesterday';
+          header = l10n?.yesterdayLabel ?? 'Yesterday';
         } else {
-          header = AppFormatters.formatMonthDay(tDate);
+          header = AppFormatters.formatShortDate(context, tDate);
         }
 
-        final dailyNet = dailyNetMap[tDate];
-        if (dailyNet != null && dailyNet != 0) {
-          final sign = dailyNet < 0 ? '-' : '+';
-          final formattedAmount = AppFormatters.formatAmountCompactDec(dailyNet.abs());
-          header = '$header • $sign$currency $formattedAmount';
-        }
-
-        items.add(header);
+        final dailyNet = dailyNetMap[tDate] ?? 0.0;
+        items.add(LedgerDateGroupHeader(dateLabel: header, netDelta: dailyNet));
         lastDate = tDate;
       }
       items.add(t);
     }
     _lastGroupedSource = transactions;
     _lastGroupedCurrency = currency;
+    _lastGroupedLocale = localeTag;
     _cachedGroupedTransactions = items;
     return items;
   }
@@ -216,22 +223,18 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
       );
       if (!mounted) return;
       if (!ok) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('SMS permission is required to import transactions.'),
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppSnackBar.showWarning(
+          context,
+          message: 'SMS permission is required to import transactions.',
         );
         return;
       }
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Scanning messages from the last 24h...'),
-        behavior: SnackBarBehavior.floating,
-        duration: Duration(seconds: 2),
-      ),
+    AppSnackBar.showInfo(
+      context,
+      message: 'Scanning messages from the last 24h...',
+      duration: const Duration(seconds: 2),
     );
 
     // Non-blocking trigger of daily auto-sync pipeline
@@ -273,13 +276,17 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
     final settings = Provider.of<SettingsProvider>(context);
     final currency = settings.currencySymbol;
     final finProvider = Provider.of<FinancialManagerProvider>(context);
+    final splitProvider = Provider.of<SplitBillProvider?>(context);
+    final hasSelection = finProvider.isSelectionMode || (splitProvider?.isSelectionMode ?? false);
 
     return PopScope(
-      canPop: !finProvider.isSelectionMode && !_isSearching,
+      canPop: !hasSelection && !_isSearching,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
         if (finProvider.isSelectionMode) {
           finProvider.clearSelection();
+        } else if (splitProvider?.isSelectionMode ?? false) {
+          splitProvider!.clearSelection();
         } else if (_isSearching) {
           setState(() {
             _isSearching = false;
@@ -325,25 +332,24 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
               primary: false,
               backgroundColor: Colors.transparent,
               elevation: 0,
-              toolbarHeight: MediaQuery.paddingOf(context).top + 72.0,
+              toolbarHeight: MediaQuery.paddingOf(context).top +
+                  MediaQuery.textScalerOf(context).scale(72.0).clamp(72.0, 92.0),
               titleSpacing: 0,
               automaticallyImplyLeading: false,
-              flexibleSpace: Container(
-                padding: EdgeInsets.only(
-                  top: MediaQuery.paddingOf(context).top + 6,
-                  left: 16,
-                  right: 16,
-                  bottom: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerLow,
-                  border: null,
-                ),
-                child: Align(
-                  alignment: Alignment.center,
-                  child: SizedBox(
-                    height: 60,
-                    child: FinanceTopBar(
+              flexibleSpace: Material(
+                color: Theme.of(context).colorScheme.surfaceContainerLow,
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    top: MediaQuery.paddingOf(context).top + 6,
+                    start: 16 + MediaQuery.paddingOf(context).left,
+                    end: 16 + MediaQuery.paddingOf(context).right,
+                    bottom: 6,
+                  ),
+                  child: Align(
+                    alignment: Alignment.center,
+                    child: SizedBox(
+                      height: MediaQuery.textScalerOf(context).scale(60.0).clamp(60.0, 80.0),
+                      child: FinanceTopBar(
                       isSearching: _isSearching,
                       searchController: _searchController,
                       currency: currency,
@@ -370,6 +376,7 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
                   ),
                 ),
               ),
+            ),
             ),
 
             if (finProvider.isSmsSyncing && settings.enableSmsImport && finProvider.smsSyncProgress != null)
@@ -458,9 +465,12 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
                   curve: AppLayout.curveStrongEaseOut,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
+                    child: EdgeFadeMask(
+                      axis: EdgeFadeAxis.horizontalRight,
+                      fadeColor: colorScheme.surface,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
                         children: [
                           if (showBudgets &&
                               (finProvider.categoryExpenses.isNotEmpty ||
@@ -530,11 +540,11 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
                             ),
                             const SizedBox(width: 8),
                             ...finProvider.activeCategories.map((cat) {
-                              final catColor = TransactionCategory.colorFor(cat);
+                              final catColor = TransactionCategory.adaptiveColor(context, cat);
                               final catIcon = TransactionCategory.iconFor(cat);
                               final selected = finProvider.selectedCategory == cat;
                               return Padding(
-                                padding: const EdgeInsets.only(right: 8),
+                                padding: const EdgeInsetsDirectional.only(end: 8),
                                 child: FilterChip(
                                   showCheckmark: false,
                                   avatar: Icon(
@@ -563,6 +573,7 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
                           ],
                         ],
                       ),
+                    ),
                     ),
                   ),
                 ),
@@ -610,7 +621,7 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
               )
             else
               FinancialLedgerTab(
-                groupedTransactions: _buildGroupedTransactions(finProvider.transactions, currency),
+                groupedTransactions: _buildGroupedTransactions(context, finProvider.transactions, currency),
                 currency: currency,
                 onRefresh: _refreshTransactions,
                 onDuplicate: (transaction) async {
@@ -625,12 +636,9 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
                   );
                   await finProvider.addTransaction(duplicate);
                   if (mounted) {
-                    ScaffoldMessenger.of(context).clearSnackBars();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Duplicated "${transaction.description}"'),
-                        behavior: SnackBarBehavior.floating,
-                      ),
+                    AppSnackBar.showSuccess(
+                      context,
+                      message: 'Duplicated "${transaction.description}"',
                     );
                   }
                 },
@@ -640,19 +648,17 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
                   }
 
                   if (mounted) {
-                    ScaffoldMessenger.of(context).clearSnackBars();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Deleted "${transaction.description}"'),
-                        behavior: SnackBarBehavior.floating,
-                        action: SnackBarAction(
-                          label: 'UNDO',
-                          onPressed: () async {
-                            if (transaction.id != null) {
-                              await finProvider.restoreTransaction(transaction.id!);
-                            }
-                          },
-                        ),
+                    AppSnackBar.show(
+                      context,
+                      message: 'Deleted "${transaction.description}"',
+                      icon: Icons.delete_outline_rounded,
+                      action: SnackBarAction(
+                        label: 'UNDO',
+                        onPressed: () async {
+                          if (transaction.id != null) {
+                            await finProvider.restoreTransaction(transaction.id!);
+                          }
+                        },
                       ),
                     );
                   }
@@ -684,11 +690,8 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
           },
         ),
       ] else if (effectiveTab == 'Split Bills') ...[
-        // ── Tab 3: Split Bills & Shared Liabilities ──────────────────
-        const SliverFillRemaining(
-          hasScrollBody: true,
-          child: SplitBillsTab(),
-        ),
+        // ── Tab 3: Split Bills & Shared Liabilities (flattened sliver) ──
+        const SplitBillsTab(),
       ],
     ];
   }
@@ -736,14 +739,18 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
           if (finProvider.isSelectionMode) {
             finProvider.clearSelection();
           }
+          final splitProvider = Provider.of<SplitBillProvider?>(context, listen: false);
+          if (splitProvider?.isSelectionMode ?? false) {
+            splitProvider!.clearSelection();
+          }
           _setActiveTab(newSelection.first);
           if (_scrollController.hasClients && _scrollController.offset > 0) {
             _scrollController.jumpTo(0.0);
           }
         },
         style: SegmentedButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          tapTargetSize: MaterialTapTargetSize.padded,
+          minimumSize: const Size(0, 48),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           selectedBackgroundColor: colorScheme.secondaryContainer,
           selectedForegroundColor: colorScheme.onSecondaryContainer,

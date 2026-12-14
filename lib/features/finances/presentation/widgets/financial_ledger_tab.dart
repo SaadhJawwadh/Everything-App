@@ -6,11 +6,24 @@ import '../../../../data/transaction_model.dart';
 import '../../../../data/transaction_category.dart';
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../core/utils/app_formatters.dart';
 import '../../../settings/providers/settings_provider.dart';
 import '../../providers/financial_manager_provider.dart';
 import '../screens/transaction_editor_screen.dart';
+
+/// Structured two-sided date group header passed from [FinancialManagerScreen]
+/// so the ledger renders the localized date on start and net delta on end.
+class LedgerDateGroupHeader {
+  final String dateLabel;
+  final double netDelta;
+
+  const LedgerDateGroupHeader({
+    required this.dateLabel,
+    required this.netDelta,
+  });
+}
 
 /// Modular Ledger Tab widget for FinancialManagerScreen displaying transactions list and date grouping.
 class FinancialLedgerTab extends StatelessWidget {
@@ -80,6 +93,8 @@ class FinancialLedgerTab extends StatelessWidget {
 
     final reduceMotion = AppLayout.shouldReduceMotion(context);
     final settings = Provider.of<SettingsProvider?>(context);
+    final semantic = theme.extension<AppSemanticColors>();
+    final incomeColor = semantic?.success ?? colorScheme.primary;
 
     AppCardGroupPosition resolveGroupPos(int idx) {
       final hasPrevTx = idx > 0 && groupedTransactions[idx - 1] is TransactionModel;
@@ -91,13 +106,69 @@ class FinancialLedgerTab extends StatelessWidget {
     }
 
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, AppLayout.fabBottomPadding + AppLayout.spaceM),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        0,
+        16,
+        AppLayout.bottomScrollClearance(context),
+      ),
       sliver: SliverList(
         delegate: SliverChildBuilderDelegate(
           (context, index) {
             final item = groupedTransactions[index];
 
-            // Date group header
+            // Two-sided date group header
+            if (item is LedgerDateGroupHeader) {
+              final hasDelta = item.netDelta.abs() > 0.004;
+              final isPositive = item.netDelta >= 0;
+              final formattedDelta = AppFormatters.formatSmartAmount(
+                context,
+                item.netDelta.abs(),
+                currency: currency,
+              );
+              return AnimationConfiguration.staggeredList(
+                key: ValueKey('hdr_${item.dateLabel}'),
+                position: index.clamp(0, 8),
+                duration: AppLayout.animShort,
+                child: SlideAnimation(
+                  verticalOffset: reduceMotion ? 0.0 : 16.0,
+                  curve: AppLayout.curveStrongEaseOut,
+                  child: FadeInAnimation(
+                    curve: AppLayout.curveStrongEaseOut,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(4, 16, 4, 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.dateLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.labelMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          if (hasDelta) ...[
+                            const SizedBox(width: AppLayout.spaceS),
+                            Text(
+                              '${isPositive ? '+' : '-'}$formattedDelta',
+                              style: textTheme.labelMedium?.copyWith(
+                                color: isPositive ? incomeColor : colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }
+
             if (item is String) {
               return AnimationConfiguration.staggeredList(
                 key: ValueKey('hdr_$item'),
@@ -109,7 +180,7 @@ class FinancialLedgerTab extends StatelessWidget {
                   child: FadeInAnimation(
                     curve: AppLayout.curveStrongEaseOut,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+                      padding: const EdgeInsetsDirectional.fromSTEB(4, 16, 4, 8),
                       child: Text(
                         item,
                         style: textTheme.labelMedium?.copyWith(
@@ -139,6 +210,7 @@ class FinancialLedgerTab extends StatelessWidget {
                   child: Padding(
                     padding: EdgeInsets.only(bottom: isConnectedAbove ? 2.0 : AppLayout.spaceS),
                     child: OpenContainer<bool>(
+                      tappable: false,
                       transitionType: ContainerTransitionType.fadeThrough,
                       transitionDuration: reduceMotion ? Duration.zero : AppLayout.animModal,
                       openBuilder: (context, _) => TransactionEditorScreen(transaction: transaction),
@@ -161,10 +233,10 @@ class FinancialLedgerTab extends StatelessWidget {
                         );
                         final isSelected = selState.isSelected;
                         final isSelectionMode = selState.isSelectionMode;
-                        final catColor = TransactionCategory.colorFor(transaction.category);
+                        final catColor = TransactionCategory.adaptiveColor(context, transaction.category);
                         final isDark = theme.brightness == Brightness.dark;
                         final formattedAmount = AppFormatters.formatAmountFixed(transaction.amount);
-                        final formattedTime = AppFormatters.formatTime12h(transaction.date);
+                        final formattedTime = AppFormatters.formatTime(context, transaction.date);
                         final isTransfer = transaction.isTransfer;
                         final accountLabel = transaction.account == AccountType.savings
                             ? (settings?.account2Name ?? 'Savings')
@@ -259,7 +331,7 @@ class FinancialLedgerTab extends StatelessWidget {
                                   fontFeatures: const [FontFeature.tabularFigures()],
                                   color: isTransfer
                                       ? colorScheme.onSurfaceVariant
-                                      : (transaction.isExpense ? colorScheme.error : colorScheme.primary),
+                                      : (transaction.isExpense ? colorScheme.error : incomeColor),
                                 ),
                               ),
                               onTap: () {

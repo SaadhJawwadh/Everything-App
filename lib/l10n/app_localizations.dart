@@ -1993,6 +1993,486 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Launcher pinning not supported. Add from your home screen widget menu.'**
   String get pinWidgetUnsupported;
+
+  /// No description provided for @loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get loading;
+
+  /// No description provided for @deleteItemWithLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {label}'**
+  String deleteItemWithLabel(String label);
+
+  /// No description provided for @moreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get moreOptions;
+
+  /// No description provided for @showAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get showAll;
+
+  /// No description provided for @setLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Set limit'**
+  String get setLimit;
+
+  /// No description provided for @clearFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filter'**
+  String get clearFilter;
+
+  /// No description provided for @deleteForever.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Forever'**
+  String get deleteForever;
+
+  /// No description provided for @deleteForeverConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this transaction permanently? It will be removed from backups and SMS auto-import will ignore it.'**
+  String get deleteForeverConfirm;
+
+  /// No description provided for @permanentDeleteWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently remove item'**
+  String get permanentDeleteWarning;
+
+  /// No description provided for @restoreItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore item'**
+  String get restoreItem;
+
+  /// No description provided for @financesTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Finances Tools'**
+  String get financesTools;
+
+  /// No description provided for @healthTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Tools'**
+  String get healthTools;
+
+  /// No description provided for @notesTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes Tools'**
+  String get notesTools;
+
+  /// No description provided for @spotlightSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search notes, finances, health, settings or type /...'**
+  String get spotlightSearchHint;
+
+  /// No description provided for @commandPaletteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Spotlight Command'**
+  String get commandPaletteTitle;
+
+  /// No description provided for @wellnessNavLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Wellness'**
+  String get wellnessNavLabel;
+
+  /// No description provided for @emptyFolderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes in this folder'**
+  String get emptyFolderTitle;
+
+  /// No description provided for @emptyTagTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes with this tag'**
+  String get emptyTagTitle;
+
+  /// No description provided for @archiveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get archiveAction;
+
+  /// No description provided for @trashAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Trash'**
+  String get trashAction;
+
+  /// No description provided for @safeZones.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Zones'**
+  String get safeZones;
+
+  /// No description provided for @wordLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Word Limit'**
+  String get wordLimit;
+
+  /// No description provided for @tableAddRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Row'**
+  String get tableAddRow;
+
+  /// No description provided for @tableAddCol.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Column'**
+  String get tableAddCol;
+
+  /// No description provided for @deleteTableConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this table from your note?'**
+  String get deleteTableConfirm;
+
+  /// No description provided for @editedAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited {time}'**
+  String editedAgo(String time);
+
+  /// No description provided for @wordsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} words'**
+  String wordsCount(int count);
+
+  /// No description provided for @todayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get todayLabel;
+
+  /// No description provided for @yesterdayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get yesterdayLabel;
+
+  /// No description provided for @dailyBalanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get dailyBalanceLabel;
+
+  /// No description provided for @savingsBalanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings'**
+  String get savingsBalanceLabel;
+
+  /// No description provided for @splitAllSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'All settled up'**
+  String get splitAllSettled;
+
+  /// No description provided for @noMatchingFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'No friends match this filter'**
+  String get noMatchingFriends;
+
+  /// No description provided for @showAllFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Show All'**
+  String get showAllFriends;
+
+  /// No description provided for @allocatedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocated'**
+  String get allocatedLabel;
+
+  /// No description provided for @remainingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'left'**
+  String get remainingLabel;
+
+  /// No description provided for @overAllocatedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'over'**
+  String get overAllocatedLabel;
+
+  /// No description provided for @otpBypass.
+  ///
+  /// In en, this message translates to:
+  /// **'OTP bypass'**
+  String get otpBypass;
+
+  /// No description provided for @includeDeletedSms.
+  ///
+  /// In en, this message translates to:
+  /// **'Include transactions you previously deleted'**
+  String get includeDeletedSms;
+
+  /// No description provided for @wellnessOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Wellness Overview'**
+  String get wellnessOverview;
+
+  /// No description provided for @dailySummaryReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily summary ready'**
+  String get dailySummaryReady;
+
+  /// No description provided for @tapToViewDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to view details'**
+  String get tapToViewDetails;
+
+  /// No description provided for @showFullDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Full Details'**
+  String get showFullDetails;
+
+  /// No description provided for @addWellnessEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Wellness Entry'**
+  String get addWellnessEntry;
+
+  /// No description provided for @wellnessGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Wellness Guide'**
+  String get wellnessGuide;
+
+  /// No description provided for @reminderSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder Settings'**
+  String get reminderSettings;
+
+  /// No description provided for @checkInLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in'**
+  String get checkInLabel;
+
+  /// No description provided for @energyDrained.
+  ///
+  /// In en, this message translates to:
+  /// **'Drained'**
+  String get energyDrained;
+
+  /// No description provided for @energyLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get energyLow;
+
+  /// No description provided for @energyBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced'**
+  String get energyBalanced;
+
+  /// No description provided for @energyGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get energyGood;
+
+  /// No description provided for @energyVibrant.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibrant'**
+  String get energyVibrant;
+
+  /// No description provided for @localDailyAlertDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Local daily alert delivery'**
+  String get localDailyAlertDelivery;
+
+  /// No description provided for @cyclesLoggedProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{logged} of {total} cycles logged — add 2 cycle start dates to unlock regularity stats'**
+  String cyclesLoggedProgress(int logged, int total);
+
+  /// No description provided for @onboardingWelcomeHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Your private workspace, always offline.'**
+  String get onboardingWelcomeHeadline;
+
+  /// No description provided for @onboardingSetupFresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Fresh'**
+  String get onboardingSetupFresh;
+
+  /// No description provided for @onboardingSetupPair.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair Existing Device'**
+  String get onboardingSetupPair;
+
+  /// No description provided for @onboardingSetupMigrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Notes'**
+  String get onboardingSetupMigrate;
+
+  /// No description provided for @onboardingPersonalizeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Personalize Your Look'**
+  String get onboardingPersonalizeTitle;
+
+  /// No description provided for @onboardingModulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Modular Powerups'**
+  String get onboardingModulesTitle;
+
+  /// No description provided for @onboardingReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to Explore!'**
+  String get onboardingReadyTitle;
+
+  /// No description provided for @onboardingGetStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Started'**
+  String get onboardingGetStarted;
+
+  /// No description provided for @onboardingConfigureP2p.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure P2P Sync →'**
+  String get onboardingConfigureP2p;
+
+  /// No description provided for @onboardingAiSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On-Device AI Assistant'**
+  String get onboardingAiSectionTitle;
+
+  /// No description provided for @onboardingLivePreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Workspace Preview'**
+  String get onboardingLivePreviewTitle;
+
+  /// No description provided for @onboardingTrustOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero Cloud'**
+  String get onboardingTrustOffline;
+
+  /// No description provided for @onboardingTrustEncrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'SQLCipher'**
+  String get onboardingTrustEncrypted;
+
+  /// No description provided for @onboardingTrustP2p.
+  ///
+  /// In en, this message translates to:
+  /// **'Local P2P'**
+  String get onboardingTrustP2p;
+
+  /// No description provided for @searchSettingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search settings, modules, or tools...'**
+  String get searchSettingsHint;
+
+  /// No description provided for @liveWorkspacePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Workspace Preview'**
+  String get liveWorkspacePreview;
+
+  /// No description provided for @p2pSyncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bi-Directional Device Sync'**
+  String get p2pSyncTitle;
+
+  /// No description provided for @p2pBiDirectional.
+  ///
+  /// In en, this message translates to:
+  /// **'Bi-Directional Sync'**
+  String get p2pBiDirectional;
+
+  /// No description provided for @p2pShowQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Show QR'**
+  String get p2pShowQr;
+
+  /// No description provided for @p2pScanQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR'**
+  String get p2pScanQr;
+
+  /// No description provided for @p2pEnterManually.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Manually'**
+  String get p2pEnterManually;
+
+  /// No description provided for @p2pUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date (0 changes)'**
+  String get p2pUpToDate;
+
+  /// No description provided for @p2pWifiOfflineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect both devices to the same Wi-Fi network to display your local address.'**
+  String get p2pWifiOfflineHint;
+
+  /// No description provided for @p2pCopyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Code'**
+  String get p2pCopyCode;
+
+  /// No description provided for @p2pShareUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Share URL'**
+  String get p2pShareUrl;
+
+  /// No description provided for @autoBackupDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this encrypted auto-backup file permanently?'**
+  String get autoBackupDeleteConfirm;
 }
 
 class _AppLocalizationsDelegate

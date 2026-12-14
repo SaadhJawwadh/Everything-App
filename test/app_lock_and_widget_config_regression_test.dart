@@ -719,7 +719,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final lockFinancesSwitch = find.byType(Switch).at(1);
+      final lockFinancesSwitch = find.descendant(
+        of: find.widgetWithText(SwitchListTile, 'Lock Finances Tab'),
+        matching: find.byType(Switch),
+      );
       await tester.ensureVisible(lockFinancesSwitch);
 
       // Cancelled auth -> Lock Finances stays ON

@@ -7,6 +7,7 @@ import 'package:note_taking_app/core/theme/app_theme.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:note_taking_app/core/theme/app_layout.dart';
 import 'package:note_taking_app/core/ui/app_card.dart';
+import 'package:note_taking_app/core/ui/app_color_palette_grid.dart';
 import 'package:note_taking_app/core/ui/app_dialog.dart';
 import 'package:note_taking_app/core/ui/expressive_sliver_app_bar.dart';
 import 'package:note_taking_app/core/ui/expressive_shape_morph_indicator.dart';
@@ -66,57 +67,18 @@ class _ManageTagsScreenState extends State<ManageTagsScreen> {
                 const SizedBox(height: 16),
                 const Text('Tag Color'),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  alignment: WrapAlignment.center,
-                  children: AppTheme.noteColors.map((c) {
-                    final isSystem = c.toARGB32() == 0;
-                    final isSelected = !isSystem && selectedColor == c.toARGB32();
-                    return InkWell(
-                      onTap: () {
-                        AppHaptics.selectionClick();
-                        if (isSystem) {
-                          final nonZero = AppTheme.noteColors.where((col) => col.toARGB32() != 0).toList();
-                          setDialogState(() => selectedColor = (nonZero..shuffle()).first.toARGB32());
-                        } else {
-                          setDialogState(() => selectedColor = c.toARGB32());
-                        }
-                      },
-                      borderRadius: BorderRadius.circular(24),
-                      child: SizedBox(
-                        width: 48,
-                        height: 48,
-                        child: Center(
-                          child: Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              color: isSystem
-                                  ? Theme.of(dialogContext).colorScheme.surfaceContainerHigh
-                                  : c,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: isSelected
-                                    ? Theme.of(dialogContext).colorScheme.primary
-                                    : Theme.of(dialogContext).colorScheme.outlineVariant,
-                                width: isSelected ? 3 : 1,
-                              ),
-                            ),
-                            child: isSystem
-                                ? const Icon(Icons.shuffle, size: 16)
-                                : (isSelected
-                                    ? Icon(
-                                        Icons.check,
-                                        size: 18,
-                                        color: c.computeLuminance() > 0.5 ? Colors.black : Colors.white,
-                                      )
-                                    : null),
-                          ),
-                        ),
-                      ),
+                AppColorPaletteGrid(
+                  selectedColor: selectedColor,
+                  onColorSelected: (val) =>
+                      setDialogState(() => selectedColor = val),
+                  onShuffle: () {
+                    final nonZero = AppTheme.noteColors
+                        .where((col) => col.toARGB32() != 0)
+                        .toList();
+                    setDialogState(
+                      () => selectedColor = (nonZero..shuffle()).first.toARGB32(),
                     );
-                  }).toList(),
+                  },
                 ),
               ],
             ),
@@ -162,70 +124,17 @@ class _ManageTagsScreenState extends State<ManageTagsScreen> {
               const SizedBox(height: 16),
               const Text('Tag Color'),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                alignment: WrapAlignment.center,
-                children: AppTheme.noteColors.map((c) {
-                  final bool isSystem = c.toARGB32() == 0;
-                  final bool isSelected = !isSystem && selectedColor == c.toARGB32();
-                  return GestureDetector(
-                    onTap: () {
-                      AppHaptics.selectionClick();
-                      if (isSystem) {
-                        final nonZeroColors = AppTheme.noteColors.where((color) => color.toARGB32() != 0).toList();
-                        final randomColor = (nonZeroColors..shuffle()).first;
-                        setDialogState(() => selectedColor = randomColor.toARGB32());
-                      } else {
-                        setDialogState(() => selectedColor = c.toARGB32());
-                      }
-                    },
-                    child: SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Center(
-                        child: AnimatedContainer(
-                          duration: AppLayout.shouldReduceMotion(dialogContext)
-                              ? Duration.zero
-                              : AppLayout.animShort,
-                          curve: AppLayout.curveStrongEaseOut,
-                          width: isSelected ? 36 : 32,
-                          height: isSelected ? 36 : 32,
-                          decoration: BoxDecoration(
-                            color: isSystem
-                                ? Theme.of(dialogContext).colorScheme.surfaceContainerHigh
-                                : c,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: isSelected
-                                  ? Theme.of(dialogContext).colorScheme.primary
-                                  : Theme.of(dialogContext).colorScheme.outlineVariant,
-                              width: isSelected ? 3 : 1,
-                            ),
-                            boxShadow: isSelected
-                                ? [
-                                    BoxShadow(
-                                      color: c.withValues(alpha: 0.4),
-                                      blurRadius: 6,
-                                      spreadRadius: 1,
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                          child: isSystem
-                              ? const Icon(Icons.shuffle, size: 16)
-                              : (isSelected
-                                  ? Icon(Icons.check,
-                                      size: 18,
-                                      color: c.computeLuminance() > 0.5
-                                          ? Colors.black
-                                          : Colors.white)
-                                  : null),
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
+              AppColorPaletteGrid(
+                selectedColor: selectedColor,
+                onColorSelected: (val) =>
+                    setDialogState(() => selectedColor = val),
+                onShuffle: () {
+                  final nonZeroColors = AppTheme.noteColors
+                      .where((color) => color.toARGB32() != 0)
+                      .toList();
+                  final randomColor = (nonZeroColors..shuffle()).first;
+                  setDialogState(() => selectedColor = randomColor.toARGB32());
+                },
               ),
             ],
           ),
@@ -323,7 +232,12 @@ class _ManageTagsScreenState extends State<ManageTagsScreen> {
               )
             else
               SliverPadding(
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  AppLayout.bottomScrollClearance(context, hasFab: false),
+                ),
                 sliver: SliverList(
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
@@ -348,7 +262,11 @@ class _ManageTagsScreenState extends State<ManageTagsScreen> {
                           padding: EdgeInsets.only(bottom: isLast ? 0 : 2),
                           child: AppCard(
                             borderRadiusGeometry: connectedRadius,
-                            backgroundColor: colorScheme.surfaceContainerLow,
+                            backgroundColor: colorScheme.surfaceContainer,
+                            border: BorderSide(
+                              color: colorScheme.outlineVariant.withValues(alpha: 0.25),
+                              width: 1.0,
+                            ),
                             padding: EdgeInsets.zero,
                             onTap: () {
                               context.read<NoteProvider>().setTag(tag);

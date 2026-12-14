@@ -24,14 +24,21 @@ class SettingsIndexItem {
   /// section name, or keyword synonyms.
   bool matches(String query, {String? sectionFilter}) {
     final q = query.trim().toLowerCase();
+    final qNormalized = q.replaceAll(RegExp(r'[-_]+'), ' ');
     if (q.isEmpty) return false;
     if (sectionFilter != null && sectionFilter != 'All' && section.toLowerCase() != sectionFilter.toLowerCase()) {
       return false;
     }
-    if (title.toLowerCase().contains(q)) return true;
-    if (subtitle.toLowerCase().contains(q)) return true;
-    if (section.toLowerCase().contains(q)) return true;
-    if (keywords.any((k) => k.toLowerCase().contains(q))) return true;
+    bool hit(String value) {
+      final v = value.toLowerCase();
+      if (v.contains(q)) return true;
+      return v.replaceAll(RegExp(r'[-_]+'), ' ').contains(qNormalized);
+    }
+
+    if (hit(title)) return true;
+    if (hit(subtitle)) return true;
+    if (hit(section)) return true;
+    if (keywords.any(hit)) return true;
     return false;
   }
 }
@@ -250,7 +257,7 @@ class SettingsSearchIndex {
       subtitle: 'Daily background SMS transaction import & real-time parser',
       section: 'Finances',
       icon: Icons.sync_outlined,
-      keywords: ['sms sync', 'bank sms', 'auto sync', 'daily sync', 'telephony', 'import sms', 'bank parser'],
+      keywords: ['sms sync', 'sms auto-sync', 'bank sms', 'auto sync', 'daily sync', 'telephony', 'import sms', 'bank parser'],
       settingKey: 'smsAutoSync',
     ),
     SettingsIndexItem(

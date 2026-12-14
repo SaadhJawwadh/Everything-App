@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_card.dart';
+import '../../../../core/utils/app_formatters.dart';
 import '../../providers/period_tracker_provider.dart';
 
 /// Displays past cycle history timeline and phase-to-symptom pattern correlations.
@@ -130,8 +130,8 @@ class CycleHistoryAndCorrelationsCard extends StatelessWidget {
             ...history.take(6).map((entry) {
               final log = entry.log;
               final range = log.endDate != null
-                  ? '${DateFormat.MMMd().format(log.startDate)} – ${DateFormat.MMMd().format(log.endDate!)}'
-                  : '${DateFormat.MMMd().format(log.startDate)} · Ongoing';
+                  ? '${AppFormatters.formatShortDate(context, log.startDate)} – ${AppFormatters.formatShortDate(context, log.endDate!)}'
+                  : '${AppFormatters.formatShortDate(context, log.startDate)} · Ongoing';
               final metrics = <String>[
                 '${entry.durationDays}d flow',
                 if (entry.cycleLengthDays != null) '${entry.cycleLengthDays}d cycle',

@@ -34,6 +34,7 @@ class SplitBillProvider extends ChangeNotifier {
   String _activeFilter = 'all'; // 'all', 'unsettled', 'settled', 'i_am_owed', 'i_owe'
   String? _activeGroupTag;
   int _activeViewMode = 0; // 0: People View, 1: Bills View
+  final Set<String> _selectedBillIds = {};
 
   List<String>? _cachedAvailableGroupTags;
   List<SplitBillModel>? _cachedFilteredBills;
@@ -51,6 +52,29 @@ class SplitBillProvider extends ChangeNotifier {
   String get activeFilter => _activeFilter;
   String? get activeGroupTag => _activeGroupTag;
   int get activeViewMode => _activeViewMode;
+  Set<String> get selectedBillIds => Set.unmodifiable(_selectedBillIds);
+  bool get isSelectionMode => _selectedBillIds.isNotEmpty;
+  int get selectedCount => _selectedBillIds.length;
+
+  void toggleSelection(String id) {
+    if (_selectedBillIds.contains(id)) {
+      _selectedBillIds.remove(id);
+    } else {
+      _selectedBillIds.add(id);
+    }
+    notifyListeners();
+  }
+
+  void selectAll(Iterable<String> ids) {
+    _selectedBillIds.addAll(ids);
+    notifyListeners();
+  }
+
+  void clearSelection() {
+    if (_selectedBillIds.isEmpty) return;
+    _selectedBillIds.clear();
+    notifyListeners();
+  }
 
   /// O(1) lookup for unsettled bills involving [name] (case-insensitive).
   List<SplitBillModel> openBillsForContact(String name) =>

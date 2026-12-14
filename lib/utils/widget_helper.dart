@@ -30,6 +30,15 @@ class WidgetHelper {
   static bool _todoDirty = false;
   static Future<void>? _pendingTodoSyncFuture;
 
+  @visibleForTesting
+  static void resetForTesting() {
+    _financeActiveFuture = null;
+    _financeDirty = false;
+    _todoActiveFuture = null;
+    _todoDirty = false;
+    _pendingTodoSyncFuture = null;
+  }
+
   /// Pushes non-sensitive widget configuration & privacy flags to the native
   /// `WidgetCacheStore` and triggers launcher shortcut / component state sync.
   static Future<void> syncWidgetConfig({

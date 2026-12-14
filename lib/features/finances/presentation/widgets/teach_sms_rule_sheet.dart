@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
+import '../../../../core/ui/app_snack_bar.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../data/custom_sms_rule.dart';
 import '../../../../data/transaction_category.dart';
 import '../../../settings/providers/settings_provider.dart';
@@ -102,8 +104,9 @@ class _TeachSmsRuleSheetState extends State<TeachSmsRuleSheet> {
   void _save() {
     final keyword = _keywordController.text.trim();
     if (keyword.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter or select a trigger keyword.')),
+      AppSnackBar.showWarning(
+        context,
+        message: 'Please enter or select a trigger keyword.',
       );
       return;
     }
@@ -130,12 +133,13 @@ class _TeachSmsRuleSheetState extends State<TeachSmsRuleSheet> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: EdgeInsets.only(
         top: AppLayout.spaceXS,
-        bottom: MediaQuery.of(context).viewInsets.bottom + AppLayout.spaceXL,
+        bottom: AppBottomSheet.keyboardInsetOf(context) + AppLayout.spaceXL,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -157,6 +161,7 @@ class _TeachSmsRuleSheetState extends State<TeachSmsRuleSheet> {
               suffixIcon: _keywordController.text.isNotEmpty
                   ? IconButton(
                       icon: const Icon(Icons.clear_rounded),
+                      tooltip: 'Clear keyword',
                       onPressed: () {
                         setState(() {
                           _keywordController.clear();
@@ -361,7 +366,7 @@ class _TeachSmsRuleSheetState extends State<TeachSmsRuleSheet> {
                 });
               },
               title: Text(
-                'Bypass OTP / Authorization Filter',
+                l10n?.otpBypass ?? 'Bypass OTP / Authorization Filter',
                 style: tt.titleSmall?.copyWith(fontWeight: FontWeight.bold),
               ),
               subtitle: Text(

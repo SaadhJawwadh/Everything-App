@@ -142,7 +142,12 @@ class _FinancialAnalyticsTabState extends State<FinancialAnalyticsTab> {
     final totalExpense = _totalExpense;
 
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, AppLayout.fabBottomPadding),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        6,
+        16,
+        AppLayout.bottomScrollClearance(context),
+      ),
       sliver: SliverList(
         delegate: SliverChildListDelegate([
           // ── 1. Sub-Segmented Deep-Dive Toggle ───────────────────────
@@ -533,21 +538,34 @@ class _FinancialAnalyticsTabState extends State<FinancialAnalyticsTab> {
                           PieChartData(
                             pieTouchData: PieTouchData(
                               touchCallback: (FlTouchEvent event, pieTouchResponse) {
-                                if (!event.isInterestedForInteractions ||
-                                    pieTouchResponse == null ||
-                                    pieTouchResponse.touchedSection == null) {
-                                  _touchedPieIndex.value = null;
-                                  return;
-                                }
-                                final idx = pieTouchResponse
-                                    .touchedSection!.touchedSectionIndex;
-                                if (idx >= 0 && idx < sortedEntries.length) {
-                                  if (_touchedPieIndex.value != idx) {
+                                if (event is FlTapUpEvent) {
+                                  final idx = pieTouchResponse
+                                      ?.touchedSection?.touchedSectionIndex;
+                                  if (idx != null &&
+                                      idx >= 0 &&
+                                      idx < sortedEntries.length) {
+                                    final next =
+                                        _touchedPieIndex.value == idx ? null : idx;
+                                    if (_touchedPieIndex.value != next) {
+                                      AppHaptics.selectionClick();
+                                    }
+                                    _touchedPieIndex.value = next;
+                                  } else {
+                                    _touchedPieIndex.value = null;
+                                  }
+                                } else if (event is FlPanStartEvent ||
+                                    event is FlPanUpdateEvent ||
+                                    event is FlLongPressStart ||
+                                    event is FlLongPressMoveUpdate) {
+                                  final idx = pieTouchResponse
+                                      ?.touchedSection?.touchedSectionIndex;
+                                  if (idx != null &&
+                                      idx >= 0 &&
+                                      idx < sortedEntries.length &&
+                                      _touchedPieIndex.value != idx) {
                                     AppHaptics.selectionClick();
                                     _touchedPieIndex.value = idx;
                                   }
-                                } else {
-                                  _touchedPieIndex.value = null;
                                 }
                               },
                             ),
@@ -557,7 +575,8 @@ class _FinancialAnalyticsTabState extends State<FinancialAnalyticsTab> {
                             sections: List.generate(sortedEntries.length, (i) {
                               final isTouched = i == touchedPieIndex;
                               final entry = sortedEntries[i];
-                              final catColor = TransactionCategory.colorFor(entry.key);
+                              final catColor = TransactionCategory.adaptiveColor(
+                                  context, entry.key);
                               final radius = isTouched ? 22.0 : 16.0;
 
                               // Enforce a minimum 1.5% visual angle floor so micro-slivers remain visible and crisp
@@ -596,7 +615,8 @@ class _FinancialAnalyticsTabState extends State<FinancialAnalyticsTab> {
                                     selectedCat ?? 'Total Spent',
                                     style: textTheme.labelSmall?.copyWith(
                                       color: selectedCat != null
-                                          ? TransactionCategory.colorFor(selectedCat)
+                                          ? TransactionCategory.adaptiveColor(
+                                              context, selectedCat)
                                           : colorScheme.onSurfaceVariant,
                                       fontWeight: selectedCat != null
                                           ? FontWeight.bold
@@ -638,6 +658,25 @@ class _FinancialAnalyticsTabState extends State<FinancialAnalyticsTab> {
               ),
             ),
 
+            if (selectedCat != null && widget.onCategoryDrillDown != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Center(
+                  child: ActionChip(
+                    avatar: Icon(
+                      Icons.filter_alt_outlined,
+                      size: 16,
+                      color: colorScheme.primary,
+                    ),
+                    label: Text('Filter ledger by $selectedCat'),
+                    onPressed: () {
+                      AppHaptics.selectionClick();
+                      widget.onCategoryDrillDown!(selectedCat);
+                    },
+                  ),
+                ),
+              ),
+
             // ── Ranked Category Spend List ────────────────────────────────
             Text(
               'Ranked Category Spend',
@@ -651,7 +690,7 @@ class _FinancialAnalyticsTabState extends State<FinancialAnalyticsTab> {
               final cat = entry.key;
               final amount = entry.value;
               final pct = totalExpense > 0 ? (amount / totalExpense) : 0.0;
-              final catColor = TransactionCategory.colorFor(cat);
+              final catColor = TransactionCategory.adaptiveColor(context, cat);
               final catIcon = TransactionCategory.iconFor(cat);
 
               final txCount = _categoryCounts[cat] ?? 0;

@@ -10,7 +10,9 @@ import 'package:note_taking_app/services/sms_service.dart';
 import 'package:note_taking_app/services/sms_parser.dart';
 import 'package:note_taking_app/services/sms_constants.dart';
 import 'package:note_taking_app/core/theme/app_layout.dart';
+import 'package:note_taking_app/core/theme/app_theme.dart';
 import 'package:note_taking_app/core/ui/expressive_sliver_app_bar.dart';
+import 'package:note_taking_app/l10n/app_localizations.dart';
 import 'package:note_taking_app/data/custom_sms_rule.dart';
 import 'package:note_taking_app/features/finances/presentation/widgets/teach_sms_rule_sheet.dart';
 import 'package:note_taking_app/core/routes/app_router.dart';
@@ -579,9 +581,10 @@ class _SmsRulesScreenState extends State<SmsRulesScreen> {
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
                       itemBuilder: (context, index) {
                         final rule = settings.customSmsRules[index];
+                        final semantic = Theme.of(context).extension<AppSemanticColors>();
                         final typeColor = switch (rule.type) {
                           RuleTransactionType.expense => cs.error,
-                          RuleTransactionType.income => cs.tertiary,
+                          RuleTransactionType.income => semantic?.success ?? cs.tertiary,
                           RuleTransactionType.transfer => cs.secondary,
                         };
                         final typeIcon = switch (rule.type) {
@@ -594,8 +597,8 @@ class _SmsRulesScreenState extends State<SmsRulesScreen> {
                           key: Key(rule.id),
                           direction: DismissDirection.endToStart,
                           background: Container(
-                            alignment: Alignment.centerRight,
-                            padding: const EdgeInsets.only(right: 20),
+                            alignment: AlignmentDirectional.centerEnd,
+                            padding: const EdgeInsetsDirectional.only(end: 20),
                             decoration: BoxDecoration(
                               color: cs.errorContainer,
                               borderRadius: BorderRadius.circular(AppLayout.radiusL),
@@ -720,13 +723,16 @@ class _SmsRulesScreenState extends State<SmsRulesScreen> {
 
                                               // OTP Bypass Pill
                                               if (rule.bypassOtpFilter)
-                                                Container(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                                                  decoration: BoxDecoration(
-                                                    color: cs.tertiaryContainer.withValues(alpha: 0.5),
-                                                    borderRadius: BorderRadius.circular(AppLayout.radiusS),
+                                                Tooltip(
+                                                  message: AppLocalizations.of(context)?.otpBypass ?? 'OTP Bypass',
+                                                  child: Container(
+                                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                                    decoration: BoxDecoration(
+                                                      color: cs.tertiaryContainer.withValues(alpha: 0.5),
+                                                      borderRadius: BorderRadius.circular(AppLayout.radiusS),
+                                                    ),
+                                                    child: Icon(Icons.lock_open_rounded, size: 13, color: cs.onTertiaryContainer),
                                                   ),
-                                                  child: Icon(Icons.lock_open_rounded, size: 13, color: cs.onTertiaryContainer),
                                                 ),
                                             ],
                                           ),

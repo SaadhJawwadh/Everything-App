@@ -15,6 +15,7 @@ import '../widgets/cycle_phase_hero_card.dart';
 import '../widgets/cycle_insights_card.dart';
 import '../widgets/period_log_dashboard_card.dart';
 import '../widgets/period_calendar_card.dart';
+import '../widgets/daily_health_log_sheet.dart';
 import '../widgets/period_log_editor_sheet.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../widgets/cycle_history_and_correlations_card.dart';
@@ -22,6 +23,7 @@ import '../widgets/period_alert_preferences_sheet.dart';
 
 class PeriodTrackerScreen extends StatefulWidget {
   static final ValueNotifier<DateTime?> openLogEditorNotifier = ValueNotifier<DateTime?>(null);
+  static final ValueNotifier<int> openWellnessLogNotifier = ValueNotifier<int>(0);
   static final ValueNotifier<int> selectTodayNotifier = ValueNotifier<int>(0);
   static final ValueNotifier<DateTime?> focusDayNotifier = ValueNotifier<DateTime?>(null);
 
@@ -34,6 +36,7 @@ class PeriodTrackerScreen extends StatefulWidget {
 class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
   DateTime _focusedDay = DateTime.utc(DateTime.now().year, DateTime.now().month, DateTime.now().day);
   DateTime? _selectedDay;
+  bool _isPeeking = false;
   final ScrollController _scrollController = ScrollController();
 
   @override
@@ -41,8 +44,22 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
     super.initState();
     _selectedDay = _focusedDay;
     PeriodTrackerScreen.openLogEditorNotifier.addListener(_handleLogEditorNotifier);
+    PeriodTrackerScreen.openWellnessLogNotifier.addListener(_handleWellnessLogNotifier);
     PeriodTrackerScreen.selectTodayNotifier.addListener(_handleSelectTodayNotifier);
     PeriodTrackerScreen.focusDayNotifier.addListener(_handleFocusDayNotifier);
+  }
+
+  void _handleWellnessLogNotifier() {
+    if (!mounted) return;
+    final day = _selectedDay ?? _focusedDay;
+    final provider = context.read<PeriodTrackerProvider>();
+    final existing = provider.getDailyLogForDay(day);
+    DailyHealthLogSheet.show(
+      context: context,
+      day: day,
+      existingLog: existing,
+      provider: provider,
+    );
   }
 
   void _handleFocusDayNotifier() {
@@ -91,6 +108,7 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
   @override
   void dispose() {
     PeriodTrackerScreen.openLogEditorNotifier.removeListener(_handleLogEditorNotifier);
+    PeriodTrackerScreen.openWellnessLogNotifier.removeListener(_handleWellnessLogNotifier);
     PeriodTrackerScreen.selectTodayNotifier.removeListener(_handleSelectTodayNotifier);
     PeriodTrackerScreen.focusDayNotifier.removeListener(_handleFocusDayNotifier);
     _scrollController.dispose();
@@ -256,8 +274,17 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
         final isDark = theme.brightness == Brightness.dark;
         final phaseColor = _resolvePhaseColor(context, provider.currentPhase);
         final settings = context.watch<SettingsProvider>();
+        final l10n = AppLocalizations.of(context);
         final isDiscreet = settings.isDiscreetHealthMode;
         final reduceMotion = AppLayout.shouldReduceMotion(context);
+        final isDualPane = MediaQuery.sizeOf(context).width >= AppLayout.breakpointMedium;
+        final mediaPadding = MediaQuery.paddingOf(context);
+        final cycleLengths = provider.cycleHistory
+            .map((e) => e.cycleLengthDays)
+            .whereType<int>()
+            .toList()
+            .reversed
+            .toList();
 
         final daysUntilNext = provider.daysUntilNext;
         final predictionStatus = provider.isPeriodActive
@@ -270,38 +297,75 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
                         ? 'Period in $daysUntilNext ${daysUntilNext == 1 ? 'day' : 'days'}'
                         : 'Period overdue by ${daysUntilNext.abs()} ${daysUntilNext.abs() == 1 ? 'day' : 'days'}')));
 
+        final calendarCard = PeriodCalendarCard(
+          focusedDay: _focusedDay,
+          selectedDay: _selectedDay,
+          provider: provider,
+          isDiscreetMode: isDiscreet,
+          onDaySelected: (selected, focused) {
+            AppHaptics.selectionClick();
+            setState(() {
+              _selectedDay = selected;
+              _focusedDay = focused;
+            });
+          },
+          onPageChanged: (focused) {
+            setState(() {
+              _focusedDay = focused;
+            });
+          },
+        );
+
+        final dashboardCard = PeriodLogDashboardCard(
+          selectedDay: _selectedDay ?? _focusedDay,
+          provider: provider,
+          isDiscreetMode: isDiscreet,
+        );
+
+        final insightsCard = CycleInsightsCard(
+          stats: provider.cycleStats,
+          isDiscreetMode: isDiscreet,
+          recentCycleLengths: cycleLengths,
+        );
+
+        final historyCard = CycleHistoryAndCorrelationsCard(
+          provider: provider,
+          isDiscreetMode: isDiscreet,
+        );
+
         return Scaffold(
           backgroundColor: Colors.transparent,
-          body: AnimationLimiter(
-            child: CustomScrollView(
-              controller: _scrollController,
-              scrollCacheExtent: const ScrollCacheExtent.pixels(600.0),
-              slivers: [
-                // ── Seamless Borderless Top Bar ────────────────────────────
-                SliverAppBar(
-                  pinned: true,
-                  floating: false,
-                  snap: false,
-                  primary: false,
-                  backgroundColor: Colors.transparent,
-                  elevation: 0,
-                  toolbarHeight: MediaQuery.paddingOf(context).top + 72.0,
-                  titleSpacing: 0,
-                  automaticallyImplyLeading: false,
-                  flexibleSpace: Container(
-                    padding: EdgeInsets.only(
-                      top: MediaQuery.paddingOf(context).top + 6,
-                      left: 16,
-                      right: 16,
-                      bottom: 6,
-                    ),
-                    decoration: BoxDecoration(
+          body: RefreshIndicator(
+            onRefresh: () => provider.loadData(),
+            child: AnimationLimiter(
+              child: CustomScrollView(
+                controller: _scrollController,
+                scrollCacheExtent: const ScrollCacheExtent.pixels(600.0),
+                slivers: [
+                  // ── Seamless Borderless Top Bar ────────────────────────────
+                  SliverAppBar(
+                    pinned: true,
+                    floating: false,
+                    snap: false,
+                    primary: false,
+                    backgroundColor: Colors.transparent,
+                    elevation: 0,
+                    toolbarHeight: mediaPadding.top +
+                        MediaQuery.textScalerOf(context).scale(72.0).clamp(72.0, 92.0),
+                    titleSpacing: 0,
+                    automaticallyImplyLeading: false,
+                    flexibleSpace: Material(
                       color: colorScheme.surfaceContainerLow,
-                      border: null,
-                    ),
-                    child: SizedBox(
-                      height: 60,
-                      child: Row(
+                      child: Padding(
+                        padding: EdgeInsetsDirectional.only(
+                          top: mediaPadding.top + 6,
+                          start: 16 + mediaPadding.left,
+                          end: 16 + mediaPadding.right,
+                          bottom: 6,
+                        ),
+                        child: SizedBox(
+                          height: MediaQuery.textScalerOf(context).scale(60.0).clamp(60.0, 80.0),
+                          child: Row(
                             children: [
                               Expanded(
                                 child: Column(
@@ -379,10 +443,9 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
                               ),
                               IconButton(
                                 icon: const Icon(Icons.today_outlined),
-                                tooltip: 'Today',
+                                tooltip: l10n?.todayLabel ?? 'Today',
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                                visualDensity: VisualDensity.compact,
                                 onPressed: () async {
                                   final now = DateTime.now();
                                   final todayUtc = DateTime.utc(now.year, now.month, now.day);
@@ -481,7 +544,13 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
                                       children: [
                                         Icon(Icons.notifications_active_outlined, size: 20, color: colorScheme.primary),
                                         const SizedBox(width: 12),
-                                        Text('Alert Preferences', style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                                        Text(
+                                          l10n?.reminderSettings ?? 'Alert Preferences',
+                                          style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                                                color: colorScheme.onSurface,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -489,10 +558,9 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
                               ),
                               IconButton(
                                 icon: const Icon(Icons.settings_outlined),
-                                tooltip: 'Settings',
+                                tooltip: l10n?.settingsTitle ?? 'Settings',
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                                visualDensity: VisualDensity.compact,
                                 onPressed: () {
                                   AppRouter.push(context, const SettingsScreen())
                                       .then((_) => provider.loadData());
@@ -503,141 +571,168 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
                         ),
                       ),
                     ),
-                // ── Hero Moon Phase Card ──────────────────────────────────
-                SliverToBoxAdapter(
-                  child: AnimationConfiguration.staggeredList(
-                    position: 0,
-                    duration: AppLayout.animShort,
-                    child: SlideAnimation(
-                      verticalOffset: reduceMotion ? 0.0 : 16.0,
-                      curve: AppLayout.curveStrongEaseOut,
-                      child: FadeInAnimation(
+                  ),
+                  // ── Hero Moon Phase Card ──────────────────────────────────
+                  SliverToBoxAdapter(
+                    child: AnimationConfiguration.staggeredList(
+                      position: 0,
+                      duration: AppLayout.animShort,
+                      child: SlideAnimation(
+                        verticalOffset: reduceMotion ? 0.0 : 16.0,
                         curve: AppLayout.curveStrongEaseOut,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                          child: CyclePhaseHeroCard(
-                            phase: provider.currentPhase,
-                            description: provider.phaseDescription,
-                            cycleDay: provider.currentCycleDay,
-                            avgCycleLength: provider.avgCycleLength,
-                            phaseColor: phaseColor,
-                            predictionStatus: predictionStatus,
-                            isDiscreetMode: isDiscreet,
+                        child: FadeInAnimation(
+                          curve: AppLayout.curveStrongEaseOut,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                            child: CyclePhaseHeroCard(
+                              phase: provider.currentPhase,
+                              description: provider.phaseDescription,
+                              cycleDay: provider.currentCycleDay,
+                              avgCycleLength: provider.avgCycleLength,
+                              phaseColor: phaseColor,
+                              predictionStatus: predictionStatus,
+                              isDiscreetMode: isDiscreet,
+                              isRevealed: _isPeeking,
+                              onToggleReveal: () => setState(() => _isPeeking = !_isPeeking),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
 
-                // ── Cycle Statistical Insights Card ───────────────────────
-                SliverToBoxAdapter(
-                  child: AnimationConfiguration.staggeredList(
-                    position: 1,
-                    duration: AppLayout.animShort,
-                    child: SlideAnimation(
-                      verticalOffset: reduceMotion ? 0.0 : 16.0,
-                      curve: AppLayout.curveStrongEaseOut,
-                      child: FadeInAnimation(
-                        curve: AppLayout.curveStrongEaseOut,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                  if (isDualPane)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          12,
+                          16,
+                          AppLayout.bottomScrollClearance(context),
+                        ),
+                        child: FocusTraversalGroup(
+                          policy: OrderedTraversalPolicy(),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              CycleInsightsCard(
-                                stats: provider.cycleStats,
-                                isDiscreetMode: isDiscreet,
+                              Expanded(
+                                flex: 5,
+                                child: FocusTraversalGroup(
+                                  policy: OrderedTraversalPolicy(),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      calendarCard,
+                                      const SizedBox(height: 12),
+                                      insightsCard,
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                flex: 5,
+                                child: FocusTraversalGroup(
+                                  policy: OrderedTraversalPolicy(),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      dashboardCard,
+                                      const SizedBox(height: 12),
+                                      historyCard,
+                                    ],
+                                  ),
+                                ),
                               ),
                             ],
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                ),
-
-                // ── Selected-Day Logging Dashboard Card ───────────────────
-                SliverToBoxAdapter(
-                  child: AnimationConfiguration.staggeredList(
-                    position: 2,
-                    duration: AppLayout.animShort,
-                    child: SlideAnimation(
-                      verticalOffset: reduceMotion ? 0.0 : 16.0,
-                      curve: AppLayout.curveStrongEaseOut,
-                      child: FadeInAnimation(
-                        curve: AppLayout.curveStrongEaseOut,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                          child: PeriodLogDashboardCard(
-                            selectedDay: _selectedDay ?? _focusedDay,
-                            provider: provider,
-                            isDiscreetMode: isDiscreet,
+                    )
+                  else ...[
+                    // ── Period & Ovulation Calendar Card ──────────────────
+                    SliverToBoxAdapter(
+                      child: AnimationConfiguration.staggeredList(
+                        position: 1,
+                        duration: AppLayout.animShort,
+                        child: SlideAnimation(
+                          verticalOffset: reduceMotion ? 0.0 : 16.0,
+                          curve: AppLayout.curveStrongEaseOut,
+                          child: FadeInAnimation(
+                            curve: AppLayout.curveStrongEaseOut,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                              child: calendarCard,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ),
 
-                // ── Period & Ovulation Calendar Card ──────────────────────
-                SliverToBoxAdapter(
-                  child: AnimationConfiguration.staggeredList(
-                    position: 3,
-                    duration: AppLayout.animShort,
-                    child: SlideAnimation(
-                      verticalOffset: reduceMotion ? 0.0 : 16.0,
-                      curve: AppLayout.curveStrongEaseOut,
-                      child: FadeInAnimation(
-                        curve: AppLayout.curveStrongEaseOut,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                          child: PeriodCalendarCard(
-                            focusedDay: _focusedDay,
-                            selectedDay: _selectedDay,
-                            provider: provider,
-                            isDiscreetMode: isDiscreet,
-                            onDaySelected: (selected, focused) {
-                              AppHaptics.selectionClick();
-                              setState(() {
-                                _selectedDay = selected;
-                                _focusedDay = focused;
-                              });
-                            },
-                            onPageChanged: (focused) {
-                              setState(() {
-                                _focusedDay = focused;
-                              });
-                            },
+                    // ── Selected-Day Logging Dashboard Card ───────────────
+                    SliverToBoxAdapter(
+                      child: AnimationConfiguration.staggeredList(
+                        position: 2,
+                        duration: AppLayout.animShort,
+                        child: SlideAnimation(
+                          verticalOffset: reduceMotion ? 0.0 : 16.0,
+                          curve: AppLayout.curveStrongEaseOut,
+                          child: FadeInAnimation(
+                            curve: AppLayout.curveStrongEaseOut,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                              child: dashboardCard,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ),
 
-                // ── Cycle History & Phase-Symptom Correlations ─────────────
-                SliverToBoxAdapter(
-                  child: AnimationConfiguration.staggeredList(
-                    position: 4,
-                    duration: AppLayout.animShort,
-                    child: SlideAnimation(
-                      verticalOffset: reduceMotion ? 0.0 : 16.0,
-                      curve: AppLayout.curveStrongEaseOut,
-                      child: FadeInAnimation(
-                        curve: AppLayout.curveStrongEaseOut,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, AppLayout.fabBottomPadding),
-                          child: CycleHistoryAndCorrelationsCard(
-                            provider: provider,
-                            isDiscreetMode: isDiscreet,
+                    // ── Cycle Statistical Insights Card ───────────────────
+                    SliverToBoxAdapter(
+                      child: AnimationConfiguration.staggeredList(
+                        position: 3,
+                        duration: AppLayout.animShort,
+                        child: SlideAnimation(
+                          verticalOffset: reduceMotion ? 0.0 : 16.0,
+                          curve: AppLayout.curveStrongEaseOut,
+                          child: FadeInAnimation(
+                            curve: AppLayout.curveStrongEaseOut,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                              child: insightsCard,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-              ],
+
+                    // ── Cycle History & Phase-Symptom Correlations ─────────
+                    SliverToBoxAdapter(
+                      child: AnimationConfiguration.staggeredList(
+                        position: 4,
+                        duration: AppLayout.animShort,
+                        child: SlideAnimation(
+                          verticalOffset: reduceMotion ? 0.0 : 16.0,
+                          curve: AppLayout.curveStrongEaseOut,
+                          child: FadeInAnimation(
+                            curve: AppLayout.curveStrongEaseOut,
+                            child: Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                16,
+                                12,
+                                16,
+                                AppLayout.bottomScrollClearance(context),
+                              ),
+                              child: historyCard,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
         );

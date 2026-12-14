@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../core/services/app_haptics.dart';
 import '../core/theme/app_layout.dart';
+import '../core/ui/app_snack_bar.dart';
 import 'package:note_taking_app/features/notes/providers/note_provider.dart';
 import '../features/finances/providers/financial_manager_provider.dart';
 import '../features/settings/providers/settings_provider.dart';
@@ -65,104 +66,145 @@ class ClarityMosaicStrip extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppLayout.spaceM, vertical: AppLayout.spaceXS),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: isDark ? colorScheme.surfaceContainer : colorScheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
-          border: Border.all(
-            color: isDark
-                ? colorScheme.primary.withValues(alpha: 0.28)
-                : colorScheme.outlineVariant.withValues(alpha: 0.4),
-            width: 1.0,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.wb_sunny_outlined,
-              size: 15,
-              color: colorScheme.primary,
-            ),
-            const SizedBox(width: AppLayout.spaceS),
-            Flexible(
-              child: Text(
-                '$activeCount of 14 mindful days',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colorScheme.onSurface,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppLayout.spaceS),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: days.map((day) {
-                final key = _dayKey(day);
-                final activityCount = activeDaysMap[key] ?? 0;
-                final isActive = activityCount > 0;
-                final isToday = day == todayMidnight;
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompactWidth = constraints.maxWidth < 375;
+          final dotsRow = Row(
+            mainAxisSize: MainAxisSize.min,
+            children: days.map((day) {
+              final key = _dayKey(day);
+              final activityCount = activeDaysMap[key] ?? 0;
+              final isActive = activityCount > 0;
+              final isToday = day == todayMidnight;
 
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2.0),
-                  child: Tooltip(
-                    message: '${_formatDayLabel(context, day)}: $activityCount action${activityCount == 1 ? '' : 's'}',
-                    child: AnimatedContainer(
-                      duration: AppLayout.animModal,
-                      width: isToday ? 12 : 9,
-                      height: isToday ? 12 : 9,
-                      decoration: BoxDecoration(
-                        color: isActive
-                            ? (isToday
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2.0),
+                child: Tooltip(
+                  message: '${_formatDayLabel(context, day)}: $activityCount action${activityCount == 1 ? '' : 's'}',
+                  child: AnimatedContainer(
+                    duration: AppLayout.shouldReduceMotion(context)
+                        ? Duration.zero
+                        : AppLayout.animModal,
+                    width: isToday ? 12 : 9,
+                    height: isToday ? 12 : 9,
+                    decoration: BoxDecoration(
+                      color: isActive
+                          ? (isToday
+                              ? colorScheme.primary
+                              : colorScheme.primary.withValues(alpha: isDark ? 0.9 : 0.75))
+                          : colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.8 : 0.6),
+                      borderRadius: BorderRadius.circular(isToday ? 4 : 3),
+                      border: Border.all(
+                        color: isToday
+                            ? (isActive ? colorScheme.primary : colorScheme.outline)
+                            : (isActive
                                 ? colorScheme.primary
-                                : colorScheme.primary.withValues(alpha: isDark ? 0.9 : 0.75))
-                            : colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.8 : 0.6),
-                        borderRadius: BorderRadius.circular(isToday ? 4 : 3),
-                        border: Border.all(
-                          color: isToday
-                              ? (isActive ? colorScheme.primary : colorScheme.outline)
-                              : (isActive
-                                  ? colorScheme.primary
-                                  : colorScheme.outlineVariant.withValues(alpha: isDark ? 0.7 : 0.4)),
-                          width: isToday ? 1.4 : 1.0,
-                        ),
+                                : colorScheme.outlineVariant.withValues(alpha: isDark ? 0.7 : 0.4)),
+                        width: isToday ? 1.4 : 1.0,
                       ),
                     ),
                   ),
-                );
-              }).toList(),
+                ),
+              );
+            }).toList(),
+          );
+
+          final closeButton = IconButton(
+            tooltip: 'Hide Days of Clarity',
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            padding: EdgeInsets.zero,
+            onPressed: () {
+              AppHaptics.lightImpact();
+              settings?.setShowClarityMosaic(false);
+              AppSnackBar.show(
+                context,
+                message: 'Days of Clarity hidden. Re-enable anytime in Settings.',
+                type: SnackBarType.info,
+                action: SnackBarAction(
+                  label: 'UNDO',
+                  onPressed: () {
+                    settings?.setShowClarityMosaic(true);
+                  },
+                ),
+              );
+            },
+            icon: Icon(
+              Icons.close_rounded,
+              size: 16,
+              color: colorScheme.onSurfaceVariant.withValues(alpha: isDark ? 0.85 : 0.6),
             ),
-            const SizedBox(width: AppLayout.spaceXS),
-            IconButton(
-              tooltip: 'Hide Days of Clarity',
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              padding: EdgeInsets.zero,
-              onPressed: () {
-                AppHaptics.lightImpact();
-                settings?.setShowClarityMosaic(false);
-                ScaffoldMessenger.of(context).clearSnackBars();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: const Text('Days of Clarity hidden. Re-enable anytime in Settings.'),
-                    action: SnackBarAction(
-                      label: 'UNDO',
-                      onPressed: () {
-                        settings?.setShowClarityMosaic(true);
-                      },
-                    ),
+          );
+
+          final labelWidget = Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.wb_sunny_outlined,
+                size: 15,
+                color: colorScheme.primary,
+              ),
+              const SizedBox(width: AppLayout.spaceS),
+              Flexible(
+                child: Text(
+                  '$activeCount of 14 mindful days',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.onSurface,
                   ),
-                );
-              },
-              icon: Icon(
-                Icons.close_rounded,
-                size: 16,
-                color: colorScheme.onSurfaceVariant.withValues(alpha: isDark ? 0.85 : 0.6),
+                ),
+              ),
+            ],
+          );
+
+          return Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: isCompactWidth ? 6 : 2,
+            ),
+            decoration: BoxDecoration(
+              color: isDark ? colorScheme.surfaceContainer : colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(
+                isCompactWidth ? AppLayout.radiusL : AppLayout.radiusStadium,
+              ),
+              border: Border.all(
+                color: isDark
+                    ? colorScheme.primary.withValues(alpha: 0.28)
+                    : colorScheme.outlineVariant.withValues(alpha: 0.4),
+                width: 1.0,
               ),
             ),
-          ],
-        ),
+            child: isCompactWidth
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: labelWidget),
+                          closeButton,
+                        ],
+                      ),
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: dotsRow,
+                        ),
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Expanded(child: labelWidget),
+                      const SizedBox(width: AppLayout.spaceS),
+                      dotsRow,
+                      const SizedBox(width: AppLayout.spaceXS),
+                      closeButton,
+                    ],
+                  ),
+          );
+        },
       ),
     );
   }

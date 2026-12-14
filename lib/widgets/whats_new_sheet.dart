@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:provider/provider.dart';
@@ -9,10 +10,12 @@ import '../widgets/bouncing_widget.dart';
 
 class WhatsNewSheet extends StatelessWidget {
   final String currentVersion;
+  final bool embedded;
 
   const WhatsNewSheet({
     super.key,
     required this.currentVersion,
+    this.embedded = false,
   });
 
   void _finishWhatsNew(BuildContext context) async {
@@ -37,19 +40,14 @@ class WhatsNewSheet extends StatelessWidget {
         bgColor: theme.colorScheme.primaryContainer.withValues(alpha: isDark ? 0.3 : 0.4),
         items: [
           _WhatsNewItem(
-            icon: Icons.favorite_outline_rounded,
-            title: "Daily wellness journal & cycle insights",
-            desc: "Log daily mood and symptoms with 4-cycle projections, fertile & ovulation windows, and custom alert timing.",
+            icon: Icons.auto_awesome_rounded,
+            title: "Streamlined 4-step welcome & Split Bills bar",
+            desc: "Get started faster with a cleaner 4-step setup wizard and manage group bills quickly with the new Split Bills floating toolbar.",
           ),
           _WhatsNewItem(
-            icon: Icons.devices_rounded,
-            title: "Web Companion 2.0 & merge backups",
-            desc: "Compose and edit notes from your browser, scope P2P sync per device, and safely merge encrypted backups.",
-          ),
-          _WhatsNewItem(
-            icon: Icons.bolt_rounded,
-            title: "Command palette, OLED dark & quick-add",
-            desc: "Launch actions via Ctrl/Cmd + K, switch to true OLED pitch-black mode, and log expenses right from your Home widget.",
+            icon: Icons.edit_note_rounded,
+            title: "Redesigned Note Editor dock & OLED contrast",
+            desc: "Enjoy an uncluttered editor toolbar that never overlaps your writing, paired with deeper, easier-to-read OLED pitch-black cards.",
           ),
         ],
       ),
@@ -60,9 +58,14 @@ class WhatsNewSheet extends StatelessWidget {
         bgColor: theme.colorScheme.tertiaryContainer.withValues(alpha: isDark ? 0.3 : 0.4),
         items: [
           _WhatsNewItem(
-            icon: Icons.tune_rounded,
-            title: "Cleaner Finances, Settings & transfers",
-            desc: "Readable dual-account balances, aligned Running totals, 1-tap Home widget pinning, and clearer transfer cues.",
+            icon: Icons.palette_outlined,
+            title: "Unified card themes, contrast & readability",
+            desc: "Every note card, Finance hero, Health banner, and calculator button now shares crisp contrast, aligned numbers, and smooth spring animations.",
+          ),
+          _WhatsNewItem(
+            icon: Icons.accessibility_new_rounded,
+            title: "Larger touch targets, RTL & safer prompts",
+            desc: "Comfortable 48dp tap targets, full right-to-left layout support, and clear confirmation checks before permanent deletions or backup restores.",
           ),
         ],
       ),
@@ -74,44 +77,33 @@ class WhatsNewSheet extends StatelessWidget {
         items: [
           _WhatsNewItem(
             icon: Icons.verified_user_rounded,
-            title: "Charts, checklists & Home widgets",
-            desc: "Fixed chart label overlap, orphan time wraps, singular task labels, instant widget refreshes, and smoother widget deep links.",
+            title: "Charts, calendar & sheet polish",
+            desc: "Removed double sheet drag handles, fixed Finance chart tap drops, resolved Health pill alignment and calendar overlaps, and stabilized Web Companion.",
           ),
         ],
       ),
     ];
 
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.75,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHigh,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppLayout.radiusXXL)),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: isDark ? 0.25 : 0.35),
-          width: 1.0,
-        ),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppLayout.spaceXL),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-                  const SizedBox(height: AppLayout.spaceM),
-                  // Top Drag Handle
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppLayout.spaceXL),
+    final innerColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (!embedded) ...[
+          const SizedBox(height: AppLayout.spaceM),
+          // Top Drag Handle
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppLayout.spaceXL),
+        ],
 
-                  // Header Row
+        // Header Row
                   Row(
                     children: [
                       Container(
@@ -273,37 +265,62 @@ class WhatsNewSheet extends StatelessWidget {
                     ),
                   ),
 
-                  // Got It Button
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: AppLayout.spaceL),
-                    child: BouncingWidget(
-                      onTap: () => _finishWhatsNew(context),
-                      child: Container(
-                        width: double.infinity,
-                        constraints: const BoxConstraints(minHeight: 48),
-                        padding: const EdgeInsets.symmetric(vertical: AppLayout.spaceM),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary,
-                          borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
-                        ),
-                        child: Center(
-                          child: Text(
-                            "Awesome, Got It!",
-                            style: TextStyle(
-                              color: theme.colorScheme.onPrimary,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+        // Got It Button
+        Padding(
+          padding: EdgeInsets.only(
+            top: AppLayout.spaceL,
+            bottom: embedded ? AppLayout.spaceXS : AppLayout.spaceL,
+          ),
+          child: BouncingWidget(
+            onTap: () => _finishWhatsNew(context),
+            child: Container(
+              width: double.infinity,
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(vertical: AppLayout.spaceM),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary,
+                borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
+              ),
+              child: Center(
+                child: Text(
+                  "Awesome, Got It!",
+                  style: TextStyle(
+                    color: theme.colorScheme.onPrimary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
                   ),
-                ],
+                ),
               ),
             ),
           ),
-        );
+        ),
+      ],
+    );
+
+    if (embedded) {
+      return SizedBox(
+        height: math.min(MediaQuery.sizeOf(context).height * 0.68, 620.0),
+        child: innerColumn,
+      );
+    }
+
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.75,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHigh,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppLayout.radiusXXL)),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: isDark ? 0.25 : 0.35),
+          width: 1.0,
+        ),
+      ),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppLayout.spaceXL),
+          child: innerColumn,
+        ),
+      ),
+    );
   }
 }
 

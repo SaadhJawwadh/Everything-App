@@ -39,7 +39,12 @@ class StoryCardConfig {
   });
 
   /// Cleans raw markdown/checklist syntax into card-ready typography.
-  static String cleanMarkdownForCard(String raw) {
+  /// When [preserveHeadings] is true, `#` prefixes are preserved so article mode
+  /// can render styled section headings.
+  static String cleanMarkdownForCard(
+    String raw, {
+    bool preserveHeadings = false,
+  }) {
     var cleaned = raw;
     cleaned = cleaned.replaceAllMapped(
       RegExp(r'^(\s*)[-*]\s+\[[xX]\]\s+', multiLine: true),
@@ -49,7 +54,9 @@ class StoryCardConfig {
       RegExp(r'^(\s*)[-*]\s+\[ \]\s+', multiLine: true),
       (m) => '${m.group(1)}☐ ',
     );
-    cleaned = cleaned.replaceAll(RegExp(r'^#{1,6}\s+', multiLine: true), '');
+    if (!preserveHeadings) {
+      cleaned = cleaned.replaceAll(RegExp(r'^#{1,6}\s+', multiLine: true), '');
+    }
     cleaned = cleaned.replaceAllMapped(
       RegExp(r'\[([^\]]+)\]\(([^)]+)\)'),
       (m) => m.group(1)!,
@@ -79,7 +86,11 @@ class StoryCardConfig {
 
   /// Resolves the display quote text applying the selected [wordLimit].
   String get resolvedText {
-    final cleaned = cleanMarkdownForCard(text).trim();
+    final preserveHeadings = layoutMode == StoryCardLayoutMode.article;
+    final cleaned = cleanMarkdownForCard(
+      text,
+      preserveHeadings: preserveHeadings,
+    ).trim();
     final maxWords = wordLimit.maxWords;
     if (maxWords == null || cleaned.isEmpty) return cleaned;
     final words = cleaned.split(RegExp(r'\s+'));
@@ -116,7 +127,11 @@ class StoryCardConfig {
   /// Splits [cleanMarkdownForCard(resolvedText)] into readable carousel slides
   /// along paragraph, sentence, and word boundaries.
   List<String> get slides {
-    final cleaned = cleanMarkdownForCard(resolvedText).trim();
+    final preserveHeadings = layoutMode == StoryCardLayoutMode.article;
+    final cleaned = cleanMarkdownForCard(
+      resolvedText,
+      preserveHeadings: preserveHeadings,
+    ).trim();
     if (cleaned.isEmpty) return const [''];
 
     final int maxWords;

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_localizations.dart';
+import '../services/app_haptics.dart';
 import '../theme/app_layout.dart';
 import '../theme/app_theme.dart';
-import '../services/app_haptics.dart';
 
 /// Reusable Chip/Pill component for tags, categories, phase badges, and filters.
 class AppChip extends StatelessWidget {
@@ -11,6 +12,7 @@ class AppChip extends StatelessWidget {
   final bool isSelected;
   final bool isCompact;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final VoidCallback? onDelete;
   final Color? backgroundColor;
   final Color? selectedBackgroundColor;
@@ -27,6 +29,7 @@ class AppChip extends StatelessWidget {
     this.isSelected = false,
     this.isCompact = false,
     this.onTap,
+    this.onLongPress,
     this.onDelete,
     this.backgroundColor,
     this.selectedBackgroundColor,
@@ -92,6 +95,7 @@ class AppChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final effectiveBg = isSelected
         ? (selectedBackgroundColor ?? theme.colorScheme.primaryContainer)
         : (backgroundColor ?? theme.colorScheme.surfaceContainerHighest);
@@ -108,112 +112,145 @@ class AppChip extends StatelessWidget {
 
     final effectiveRadius = borderRadiusGeometry ??
         BorderRadius.circular(borderRadius ?? AppLayout.radiusStadium);
+    final resolvedRadius = effectiveRadius.resolve(Directionality.of(context));
 
     final reduceMotion = AppLayout.shouldReduceMotion(context);
-    final chipWidget = AnimatedContainer(
-      duration: reduceMotion ? Duration.zero : AppLayout.animMicro,
-      curve: AppLayout.curveStrongEaseOut,
-      decoration: BoxDecoration(
-        color: effectiveBg,
-        borderRadius: effectiveRadius,
-        border: border != null ? Border.fromBorderSide(border!) : null,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: effectiveRadius is BorderRadius ? effectiveRadius : null,
-        child: InkWell(
-          onTap: onTap != null
-              ? () {
-                  AppHaptics.selectionClick();
-                  onTap!();
-                }
-              : null,
-          borderRadius: effectiveRadius is BorderRadius ? effectiveRadius : null,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: horizPadding,
-              vertical: vertPadding,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (avatar != null) ...[
-                  avatar!,
-                  const SizedBox(width: AppLayout.spaceXS),
-                ] else if (icon != null) ...[
-                  Icon(icon, size: iconSize, color: effectiveFg),
-                  const SizedBox(width: AppLayout.spaceXS),
-                ],
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: (theme.textTheme.labelLarge ?? const TextStyle()).copyWith(
-                      fontFamily: AppTheme.fontGoogleSansFlex,
-                      fontFamilyFallback: AppTheme.fontFallbacks,
-                      fontSize: fontSize,
-                      color: effectiveFg,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                      fontVariations: AppTheme.buildFontVariations(
-                        size: fontSize,
-                        brightness: theme.brightness,
-                        weight: isSelected ? 650.0 : 500.0,
-                        grade: isSelected ? 50.0 : null,
-                      ),
-                    ),
+    final hasMainTap = onTap != null || onLongPress != null;
+
+    final Widget mainContent = InkWell(
+      onTap: onTap != null
+          ? () {
+              AppHaptics.selectionClick();
+              onTap!();
+            }
+          : null,
+      onLongPress: onLongPress != null
+          ? () {
+              AppHaptics.mediumImpact();
+              onLongPress!();
+            }
+          : null,
+      borderRadius: resolvedRadius,
+      child: Padding(
+        padding: EdgeInsetsDirectional.only(
+          start: horizPadding,
+          end: onDelete != null ? AppLayout.spaceXS : horizPadding,
+          top: vertPadding,
+          bottom: vertPadding,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (avatar != null) ...[
+              avatar!,
+              const SizedBox(width: AppLayout.spaceXS),
+            ] else if (icon != null) ...[
+              Icon(icon, size: iconSize, color: effectiveFg),
+              const SizedBox(width: AppLayout.spaceXS),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: (theme.textTheme.labelLarge ?? const TextStyle()).copyWith(
+                  fontFamily: AppTheme.fontGoogleSansFlex,
+                  fontFamilyFallback: AppTheme.fontFallbacks,
+                  fontSize: fontSize,
+                  color: effectiveFg,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  fontVariations: AppTheme.buildFontVariations(
+                    size: fontSize,
+                    brightness: theme.brightness,
+                    weight: isSelected ? 650.0 : 500.0,
+                    grade: isSelected ? 50.0 : null,
+                    round: 50.0,
                   ),
                 ),
-                if (onDelete != null) ...[
-                  const SizedBox(width: AppLayout.spaceXS),
-                  Semantics(
-                    button: true,
-                    label: 'Delete $label',
-                    child: GestureDetector(
-                      onTap: () {
-                        AppHaptics.lightImpact();
-                        onDelete!();
-                      },
-                      behavior: HitTestBehavior.opaque,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minWidth: 48,
-                          minHeight: 48,
-                        ),
-                        child: Center(
-                          child: Icon(
-                            Icons.close_rounded,
-                            size: iconSize,
-                            color: effectiveFg,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
 
-    if (onTap != null) {
-      return Semantics(
-        button: true,
-        selected: isSelected,
-        label: label,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Align(
-            alignment: Alignment.center,
-            widthFactor: 1.0,
-            child: chipWidget,
-          ),
+    final Widget bodyNode = hasMainTap
+        ? Semantics(
+            button: true,
+            selected: isSelected,
+            label: label,
+            excludeSemantics: true,
+            onTap: onTap != null
+                ? () {
+                    AppHaptics.selectionClick();
+                    onTap!();
+                  }
+                : null,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Center(
+                widthFactor: 1.0,
+                child: mainContent,
+              ),
+            ),
+          )
+        : mainContent;
+
+    final Widget chipPill = AnimatedContainer(
+      duration: reduceMotion ? Duration.zero : AppLayout.animMicro,
+      curve: AppLayout.curveStrongEaseOut,
+      decoration: BoxDecoration(
+        color: effectiveBg,
+        borderRadius: resolvedRadius,
+        border: border != null ? Border.fromBorderSide(border!) : null,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: resolvedRadius,
+        clipBehavior: Clip.antiAlias,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(child: bodyNode),
+            if (onDelete != null)
+              Semantics(
+                button: true,
+                label: l10n?.deleteItemWithLabel(label) ?? 'Delete $label',
+                excludeSemantics: true,
+                child: IconButton(
+                  onPressed: () {
+                    AppHaptics.lightImpact();
+                    onDelete!();
+                  },
+                  icon: Icon(
+                    Icons.close_rounded,
+                    size: iconSize,
+                    color: effectiveFg,
+                  ),
+                  tooltip: l10n?.deleteItemWithLabel(label) ?? 'Delete $label',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+          ],
         ),
-      );
-    }
-    return chipWidget;
+      ),
+    );
+
+    return ConstrainedBox(
+      constraints: hasMainTap || onDelete != null
+          ? const BoxConstraints(minHeight: 48)
+          : const BoxConstraints(),
+      child: Align(
+        alignment: Alignment.center,
+        widthFactor: 1.0,
+        child: chipPill,
+      ),
+    );
   }
 }

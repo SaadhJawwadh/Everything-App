@@ -58,15 +58,17 @@ class AppFormatters {
     }
 
     if (compact) {
+      final isNeg = amount < 0;
       final compactFormat = _cachedNum('compact_$locale', () => NumberFormat.compact(locale: locale));
-      final formattedNumber = compactFormat.format(amount);
+      final formattedNumber = compactFormat.format(amount.abs());
+      final sign = isNeg ? '-' : '';
       return activeCurrency.isNotEmpty
-          ? '$activeCurrency$formattedNumber'
-          : formattedNumber;
+          ? '$sign$activeCurrency$formattedNumber'
+          : '$sign$formattedNumber';
     }
 
     try {
-      final digits = showDecimals ? (amount.truncateToDouble() == amount && !showDecimals ? 0 : 2) : 0;
+      final digits = showDecimals ? 2 : 0;
       final formatter = _cachedNum(
         'curr_${locale}_${activeCurrency}_$digits',
         () => NumberFormat.currency(
@@ -136,5 +138,31 @@ class AppFormatters {
     } catch (_) {
       return number.toString();
     }
+  }
+
+  /// Formats a currency value with explicit space between symbol and grouped
+  /// number (`Rs. 4,500` or `-$1,250.50`), dropping trailing `.00` when whole.
+  static String formatSmartAmount(
+    BuildContext context,
+    double amount, {
+    String? currency,
+    bool forceDecimals = false,
+  }) {
+    String activeCurrency = currency ?? '';
+    if (activeCurrency.isEmpty) {
+      try {
+        final settings = Provider.of<SettingsProvider>(context, listen: false);
+        activeCurrency = settings.currencySymbol;
+      } catch (_) {
+        activeCurrency = '';
+      }
+    }
+    final isNeg = amount < 0;
+    final absVal = amount.abs();
+    final hasFraction = (absVal - absVal.truncateToDouble()).abs() > 0.004;
+    final digits = (forceDecimals || hasFraction) ? 2 : 0;
+    final formattedNum = formatNumber(context, absVal, decimalDigits: digits);
+    final sign = isNeg ? '-' : '';
+    return activeCurrency.isNotEmpty ? '$sign$activeCurrency $formattedNum' : '$sign$formattedNum';
   }
 }

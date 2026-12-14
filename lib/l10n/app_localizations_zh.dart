@@ -986,4 +986,252 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pinWidgetUnsupported => '当前启动器不支持直接固定，请从主屏幕小组件菜单中添加。';
+
+  @override
+  String get loading => '加载中';
+
+  @override
+  String deleteItemWithLabel(String label) {
+    return '删除 $label';
+  }
+
+  @override
+  String get moreOptions => '更多选项';
+
+  @override
+  String get showAll => '显示全部';
+
+  @override
+  String get setLimit => '设置限额';
+
+  @override
+  String get clearFilter => '清除筛选';
+
+  @override
+  String get deleteForever => '永久删除';
+
+  @override
+  String get deleteForeverConfirm => '永久删除此笔交易？它将从备份中移除，且短信自动导入将忽略该记录。';
+
+  @override
+  String get permanentDeleteWarning => '永久移除项目';
+
+  @override
+  String get restoreItem => '恢复项目';
+
+  @override
+  String get financesTools => '财务工具';
+
+  @override
+  String get healthTools => '健康工具';
+
+  @override
+  String get notesTools => '笔记工具';
+
+  @override
+  String get spotlightSearchHint => '搜索笔记、财务、健康、设置或输入 /...';
+
+  @override
+  String get commandPaletteTitle => 'Spotlight 命令';
+
+  @override
+  String get wellnessNavLabel => '健康';
+
+  @override
+  String get emptyFolderTitle => '此文件夹暂无笔记';
+
+  @override
+  String get emptyTagTitle => '此标签下暂无笔记';
+
+  @override
+  String get archiveAction => '归档';
+
+  @override
+  String get trashAction => '废纸篓';
+
+  @override
+  String get safeZones => '安全区域';
+
+  @override
+  String get wordLimit => '字数限制';
+
+  @override
+  String get tableAddRow => '添加行';
+
+  @override
+  String get tableAddCol => '添加列';
+
+  @override
+  String get deleteTableConfirm => '要从笔记中删除此表格吗？';
+
+  @override
+  String editedAgo(String time) {
+    return '编辑于 $time';
+  }
+
+  @override
+  String wordsCount(int count) {
+    return '$count 字';
+  }
+
+  @override
+  String get todayLabel => '今天';
+
+  @override
+  String get yesterdayLabel => '昨天';
+
+  @override
+  String get dailyBalanceLabel => '日常';
+
+  @override
+  String get savingsBalanceLabel => '储蓄';
+
+  @override
+  String get splitAllSettled => '已全部结清';
+
+  @override
+  String get noMatchingFriends => '没有符合该筛选的好友';
+
+  @override
+  String get showAllFriends => '显示全部';
+
+  @override
+  String get allocatedLabel => '已分配';
+
+  @override
+  String get remainingLabel => '剩余';
+
+  @override
+  String get overAllocatedLabel => '超出';
+
+  @override
+  String get otpBypass => '跳过验证码';
+
+  @override
+  String get includeDeletedSms => '包含您之前删除过的交易记录';
+
+  @override
+  String get wellnessOverview => '健康概览';
+
+  @override
+  String get dailySummaryReady => '今日摘要已就绪';
+
+  @override
+  String get tapToViewDetails => '轻点查看详情';
+
+  @override
+  String get showFullDetails => '显示完整详情';
+
+  @override
+  String get addWellnessEntry => '添加健康记录';
+
+  @override
+  String get wellnessGuide => '健康指南';
+
+  @override
+  String get reminderSettings => '提醒设置';
+
+  @override
+  String get checkInLabel => '打卡';
+
+  @override
+  String get energyDrained => '疲惫';
+
+  @override
+  String get energyLow => '较低';
+
+  @override
+  String get energyBalanced => '平和';
+
+  @override
+  String get energyGood => '良好';
+
+  @override
+  String get energyVibrant => '充沛';
+
+  @override
+  String get localDailyAlertDelivery => '本地每日提醒推送';
+
+  @override
+  String cyclesLoggedProgress(int logged, int total) {
+    return '已记录 $logged/$total 个周期 — 添加 2 个开始日期即可解锁规律度统计';
+  }
+
+  @override
+  String get onboardingWelcomeHeadline => '您的私密工作区，始终离线运行。';
+
+  @override
+  String get onboardingSetupFresh => '全新开始';
+
+  @override
+  String get onboardingSetupPair => '配对现有设备';
+
+  @override
+  String get onboardingSetupMigrate => '导入笔记';
+
+  @override
+  String get onboardingPersonalizeTitle => '个性化您的外观';
+
+  @override
+  String get onboardingModulesTitle => '模块化功能';
+
+  @override
+  String get onboardingReadyTitle => '准备就绪！';
+
+  @override
+  String get onboardingGetStarted => '开始使用';
+
+  @override
+  String get onboardingConfigureP2p => '配置 P2P 同步 →';
+
+  @override
+  String get onboardingAiSectionTitle => '端侧 AI 助手';
+
+  @override
+  String get onboardingLivePreviewTitle => '实时预览';
+
+  @override
+  String get onboardingTrustOffline => '零云端';
+
+  @override
+  String get onboardingTrustEncrypted => 'SQLCipher';
+
+  @override
+  String get onboardingTrustP2p => '本地 P2P';
+
+  @override
+  String get searchSettingsHint => '搜索设置、模块或工具...';
+
+  @override
+  String get liveWorkspacePreview => '实时预览';
+
+  @override
+  String get p2pSyncTitle => '双向设备同步';
+
+  @override
+  String get p2pBiDirectional => '双向同步';
+
+  @override
+  String get p2pShowQr => '显示二维码';
+
+  @override
+  String get p2pScanQr => '扫描二维码';
+
+  @override
+  String get p2pEnterManually => '手动输入';
+
+  @override
+  String get p2pUpToDate => '已是最新（0 项更改）';
+
+  @override
+  String get p2pWifiOfflineHint => '请将两台设备连接至同一 Wi-Fi 网络以显示本地地址。';
+
+  @override
+  String get p2pCopyCode => '复制配对码';
+
+  @override
+  String get p2pShareUrl => '分享链接';
+
+  @override
+  String get autoBackupDeleteConfirm => '永久删除此加密的自动备份文件？';
 }

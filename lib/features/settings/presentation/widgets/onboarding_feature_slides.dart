@@ -6,6 +6,7 @@ import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../utils/app_constants.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../widgets/bouncing_widget.dart';
 import '../../../../widgets/home/keyboard_shortcuts_dialog.dart';
 import '../../../notes/presentation/widgets/note_migration_sheet.dart';
@@ -152,6 +153,7 @@ class OnboardingTipsSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: AppLayout.spaceXL),
       child: Column(
@@ -172,7 +174,7 @@ class OnboardingTipsSlide extends StatelessWidget {
           ),
           const SizedBox(height: AppLayout.spaceXL),
           Text(
-            'Ready to Explore!',
+            l10n?.onboardingReadyTitle ?? 'Ready to Explore!',
             style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.bold,
             ),
@@ -280,7 +282,7 @@ class OnboardingTipsSlide extends StatelessWidget {
             icon: Icons.sync_lock_rounded,
             title: 'P2P Device Sync & Backups',
             desc: 'Bi-directional P2P sync across Wi-Fi and E2EE Relay, plus encrypted background auto-backups and recovery key support.',
-            actionLabel: 'Configure P2P Sync →',
+            actionLabel: l10n?.onboardingConfigureP2p ?? 'Configure P2P Sync →',
             onAction: () {
               AppRouter.push(context, const P2pSyncScreen());
             },
@@ -458,7 +460,7 @@ Widget buildLanguageChip(
 ) {
   final isSelected = settings.selectedLanguageCode == code;
   return Padding(
-    padding: const EdgeInsets.only(right: AppLayout.spaceS),
+    padding: const EdgeInsetsDirectional.only(end: AppLayout.spaceS),
     child: FilterChip(
       selected: isSelected,
       showCheckmark: false,
@@ -496,7 +498,7 @@ Widget buildCurrencyChip(
   final isSelected =
       settings.currency == info.code || settings.currency == info.symbol;
   return Padding(
-    padding: const EdgeInsets.only(right: AppLayout.spaceS),
+    padding: const EdgeInsetsDirectional.only(end: AppLayout.spaceS),
     child: FilterChip(
       selected: isSelected,
       showCheckmark: false,

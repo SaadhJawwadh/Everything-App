@@ -5,6 +5,8 @@ import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/app_card.dart';
+import '../../../../core/utils/app_formatters.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../data/transaction_category.dart';
 import '../../data/models/split_bill_model.dart';
 
@@ -457,6 +459,61 @@ class SplitBillParticipantsCard extends StatelessWidget {
             ],
           ),
           if (splitMode == SplitMode.exact) ...[
+            if (totalAmount > 0) ...[
+              const SizedBox(height: AppLayout.spaceS),
+              Builder(
+                builder: (context) {
+                  final l10n = AppLocalizations.of(context);
+                  final semantic = theme.extension<AppSemanticColors>();
+                  final allocated = (totalAmount - remainingToAllocate).clamp(0.0, double.infinity);
+                  final isOverAllocated = remainingToAllocate < -0.01;
+                  final isBalanced = remainingToAllocate.abs() <= 0.01;
+                  final barColor = isOverAllocated
+                      ? colorScheme.error
+                      : (isBalanced ? (semantic?.success ?? colorScheme.primary) : colorScheme.primary);
+                  final statusText = isOverAllocated
+                      ? '${l10n?.overAllocatedLabel ?? 'Over-allocated'}: ${AppFormatters.formatSmartAmount(context, remainingToAllocate.abs(), currency: currency)}'
+                      : (isBalanced
+                          ? '${l10n?.allocatedLabel ?? 'Allocated'}: 100%'
+                          : '${l10n?.remainingLabel ?? 'Remaining'}: ${AppFormatters.formatSmartAmount(context, remainingToAllocate, currency: currency)}');
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '${l10n?.allocatedLabel ?? 'Allocated'}: ${AppFormatters.formatSmartAmount(context, allocated, currency: currency)}',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                          Text(
+                            statusText,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: barColor,
+                              fontWeight: FontWeight.bold,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(AppLayout.radiusMAX),
+                        child: LinearProgressIndicator(
+                          value: (allocated / totalAmount).clamp(0.0, 1.0),
+                          minHeight: 6,
+                          backgroundColor: colorScheme.surfaceContainerHighest,
+                          color: barColor,
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ],
             const SizedBox(height: AppLayout.spaceS),
             Wrap(
               spacing: AppLayout.spaceS,

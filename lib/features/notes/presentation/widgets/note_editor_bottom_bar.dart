@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/ui/edge_fade_mask.dart';
 import '../../../../core/ui/expressive_floating_toolbar.dart';
 
 class NoteEditorBottomBar extends StatelessWidget {
@@ -24,6 +25,7 @@ class NoteEditorBottomBar extends StatelessWidget {
   final VoidCallback onInsertTable;
   final VoidCallback onShowImageOptions;
   final VoidCallback onHideKeyboard;
+  final VoidCallback? onClearEmbedSelection;
 
   const NoteEditorBottomBar({
     super.key,
@@ -46,11 +48,42 @@ class NoteEditorBottomBar extends StatelessWidget {
     required this.onInsertTable,
     required this.onShowImageOptions,
     required this.onHideKeyboard,
+    this.onClearEmbedSelection,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final formattingBarBg = isSystemDefault
+        ? theme.colorScheme.surfaceContainerHigh
+        : AppTheme.cachedSeedScheme(color, theme.brightness).surfaceContainerHigh;
+
+    if (isImageSelected) {
+      return SafeArea(
+        top: false,
+        child: ExpressiveFloatingToolbar(
+          backgroundColor: formattingBarBg,
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          children: [
+            Icon(Icons.image_outlined, size: 18, color: noteScheme.primary),
+            const SizedBox(width: AppLayout.spaceS),
+            Text(
+              'Image selected',
+              style: theme.textTheme.labelLarge?.copyWith(color: textColor),
+            ),
+            if (onClearEmbedSelection != null) ...[
+              const SizedBox(width: AppLayout.spaceM),
+              TextButton.icon(
+                onPressed: onClearEmbedSelection,
+                icon: const Icon(Icons.edit_note_rounded, size: 18),
+                label: const Text('Continue Typing'),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -72,7 +105,7 @@ class NoteEditorBottomBar extends StatelessWidget {
               ),
             );
           },
-          child: (showFormattingBar && !isImageSelected)
+          child: showFormattingBar
               ? SafeArea(
                   key: const ValueKey('floating_formatting_bar'),
                   top: false,
@@ -80,11 +113,7 @@ class NoteEditorBottomBar extends StatelessWidget {
                   child: ExpressiveFloatingToolbar(
                     margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                    backgroundColor: (isSystemDefault
-                            ? theme.colorScheme.surfaceContainerHigh
-                            : AppTheme.cachedSeedScheme(color, theme.brightness)
-                                .surfaceContainerHigh)
-                        .withValues(alpha: 0.95),
+                    backgroundColor: formattingBarBg,
                     children: [
                       // ── FIXED LEFT: Horizontal Stepper [ ‹ ] [ › ] ──
                       Semantics(
@@ -135,11 +164,14 @@ class NoteEditorBottomBar extends StatelessWidget {
 
                       // ── SCROLLABLE CENTER: Formatting Tools ──
                       Expanded(
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                          child: Row(
-                            children: [
+                        child: EdgeFadeMask(
+                          axis: EdgeFadeAxis.horizontalRight,
+                          fadeColor: formattingBarBg,
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                            child: Row(
+                              children: [
                               // Cluster 1: Header Hierarchy Switcher
                               ListenableBuilder(
                                 listenable: quillController,
@@ -541,6 +573,7 @@ class NoteEditorBottomBar extends StatelessWidget {
                               ),
                             ],
                           ),
+                          ),
                         ),
                       ),
 
@@ -593,11 +626,9 @@ class NoteEditorBottomBar extends StatelessWidget {
         ),
 
         // ── Main Bottom Toolbar (Pill) ──
-        Visibility(
-          visible: !isImageSelected,
-          child: SafeArea(
-            top: false,
-            child: ExpressiveFloatingToolbar(
+        SafeArea(
+          top: false,
+          child: ExpressiveFloatingToolbar(
               backgroundColor: isSystemDefault
                   ? theme.colorScheme.surfaceContainerHighest
                   : AppTheme.cachedSeedScheme(color, theme.brightness)
@@ -674,7 +705,6 @@ class NoteEditorBottomBar extends StatelessWidget {
               ],
             ),
           ),
-        ),
       ],
     );
   }

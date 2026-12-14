@@ -9,6 +9,7 @@ import '../../../../core/theme/app_layout.dart';
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/services/ocr_service.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
+import '../../../../core/ui/app_snack_bar.dart';
 import '../../../../utils/rich_text_utils.dart';
 import '../../../../core/routes/app_router.dart';
 
@@ -32,6 +33,7 @@ class RoundedImageEmbedBuilder extends EmbedBuilder {
     Widget imageWidget = isUrl
         ? Image.network(
             imageUrl,
+            semanticLabel: 'Attached note image',
             cacheWidth: 1080,
             fit: BoxFit.contain,
             errorBuilder: (context, error, stackTrace) => Container(
@@ -44,6 +46,7 @@ class RoundedImageEmbedBuilder extends EmbedBuilder {
           )
         : Image.file(
             file!,
+            semanticLabel: 'Attached note image',
             cacheWidth: 1080,
             fit: BoxFit.contain,
             errorBuilder: (context, error, stackTrace) => Container(
@@ -121,16 +124,18 @@ class RoundedImageEmbedBuilder extends EmbedBuilder {
               ),
               onTap: () async {
                 final messenger = ScaffoldMessenger.of(context);
+                final emptySnack = AppSnackBar.build(
+                  context,
+                  message: 'No readable text found in image',
+                  type: SnackBarType.warning,
+                );
                 final offset = node.documentOffset + 1;
                 Navigator.pop(context);
                 final extracted = await OcrService.extractTextFromImage(file.path);
                 if (extracted == null || extracted.isEmpty) {
-                  messenger.showSnackBar(
-                    const SnackBar(
-                      content: Text('No readable text found in image'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
+                  messenger
+                    ..clearSnackBars()
+                    ..showSnackBar(emptySnack);
                   return;
                 }
                 final insertPos = offset.clamp(0, controller.document.length);
@@ -468,8 +473,8 @@ class _TableWidgetState extends State<TableWidget> {
       clipBehavior: Clip.none,
       children: [
         Icon(structureIcon, size: 20),
-        Positioned(
-          right: -5,
+        PositionedDirectional(
+          end: -5,
           bottom: -5,
           child: Icon(actionIcon, size: 12),
         ),

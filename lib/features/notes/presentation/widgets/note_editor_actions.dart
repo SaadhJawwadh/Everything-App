@@ -11,6 +11,7 @@ import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_dialog.dart';
+import '../../../../core/ui/app_snack_bar.dart';
 import '../../../../data/note_model.dart';
 import '../../../../screens/app_lock_screen.dart';
 import '../../../../services/notification_service.dart';
@@ -29,7 +30,6 @@ import 'note_color_picker_sheet.dart';
 import 'note_folder_dialog.dart';
 import 'note_share_export_sheet.dart';
 import 'note_version_history_sheet.dart';
-import 'story_card_creator_sheet.dart';
 
 class NoteEditorActions {
   NoteEditorActions._();
@@ -135,8 +135,9 @@ class NoteEditorActions {
     final picked =
         DateTime(date.year, date.month, date.day, time.hour, time.minute);
     if (!picked.isAfter(DateTime.now())) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Reminder time must be in the future')),
+      AppSnackBar.showWarning(
+        context,
+        message: 'Reminder time must be in the future',
       );
       return null;
     }
@@ -233,11 +234,9 @@ class NoteEditorActions {
             MaterialPageRoute(builder: (_) => NoteEditorScreen(note: resolved)),
           );
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('No active note titled "$title"'),
-              behavior: SnackBarBehavior.floating,
-            ),
+          AppSnackBar.showInfo(
+            context,
+            message: 'No active note titled "$title"',
           );
         }
       },
@@ -365,11 +364,9 @@ class NoteEditorActions {
     );
     AppHaptics.mediumImpact();
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Saved template "$name"'),
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppSnackBar.showSuccess(
+        context,
+        message: 'Saved template "$name"',
       );
     }
   }
@@ -384,7 +381,7 @@ class NoteEditorActions {
   }) {
     final colorScheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 12, 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 12, 6),
       child: Row(
         children: [
           Icon(Icons.find_replace_rounded, size: 18, color: colorScheme.onSurfaceVariant),
@@ -397,7 +394,7 @@ class NoteEditorActions {
                 isDense: true,
                 filled: true,
                 fillColor: colorScheme.surfaceContainerLow,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppLayout.radiusM),
                   borderSide: BorderSide.none,
@@ -409,7 +406,7 @@ class NoteEditorActions {
           TextButton(
             onPressed: hasMatches ? onReplaceOne : null,
             style: TextButton.styleFrom(
-              minimumSize: const Size(48, 40),
+              minimumSize: const Size(48, 48),
               tapTargetSize: MaterialTapTargetSize.padded,
             ),
             child: const Text('Replace'),
@@ -417,7 +414,7 @@ class NoteEditorActions {
           TextButton(
             onPressed: hasMatches ? onReplaceAll : null,
             style: TextButton.styleFrom(
-              minimumSize: const Size(48, 40),
+              minimumSize: const Size(48, 48),
               tapTargetSize: MaterialTapTargetSize.padded,
             ),
             child: const Text('All'),
@@ -530,13 +527,11 @@ class NoteEditorActions {
     if (chosen == null || chosen == currentFolder || !context.mounted) {
       return null;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
+    AppSnackBar.showInfo(
+      context,
+      icon: Icons.folder_outlined,
+      message:
           chosen == 'All Notes' ? 'Removed from folder' : 'Moved to "$chosen"',
-        ),
-        behavior: SnackBarBehavior.floating,
-      ),
     );
     return chosen;
   }
@@ -560,25 +555,19 @@ class NoteEditorActions {
       await AppLockScreen.resetNativeLockFlag();
       if (!context.mounted) return null;
       final nextLocked = !isCurrentlyLocked;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            nextLocked
-                ? 'Note locked — it will require authentication to open'
-                : 'Note unlocked',
-          ),
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppSnackBar.showInfo(
+        context,
+        icon: nextLocked ? Icons.lock_outline_rounded : Icons.lock_open_rounded,
+        message: nextLocked
+            ? 'Note locked — it will require authentication to open'
+            : 'Note unlocked',
       );
       return nextLocked;
     } catch (e) {
       if (!context.mounted) return null;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content:
-              Text('Set up a device screen lock or biometrics to lock notes'),
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppSnackBar.showWarning(
+        context,
+        message: 'Set up a device screen lock or biometrics to lock notes',
       );
       return null;
     }
@@ -1112,14 +1101,16 @@ class NoteEditorActions {
     String summary,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final snack = AppSnackBar.build(
+      context,
+      message: 'Summary copied to clipboard',
+      type: SnackBarType.success,
+    );
     AppHaptics.selectionClick();
     await Clipboard.setData(ClipboardData(text: summary));
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Summary copied to clipboard'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(snack);
   }
 
   /// Appends the AI summary to the end of `quillController`.

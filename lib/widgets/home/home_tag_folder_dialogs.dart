@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_layout.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_bottom_sheet.dart';
+import '../../core/ui/app_color_palette_grid.dart';
 import '../../core/ui/app_dialog.dart';
+import '../../core/ui/app_snack_bar.dart';
 import '../../data/note_templates.dart';
 import '../../features/notes/data/note_repository.dart';
 import '../../features/notes/presentation/screens/note_editor_screen.dart';
@@ -79,20 +81,8 @@ class HomeTagFolderDialogs {
                 decoration: InputDecoration(
                   hintText: 'New folder name',
                   prefixIcon: const Icon(Icons.create_new_folder_outlined),
-                  filled: false,
-                  fillColor: Colors.transparent,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppLayout.radiusM),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppLayout.radiusM),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppLayout.radiusM),
-                    borderSide: BorderSide(
-                      color: Theme.of(ctx).colorScheme.primary,
-                      width: 2,
-                    ),
                   ),
                 ),
                 onSubmitted: (v) {
@@ -111,12 +101,12 @@ class HomeTagFolderDialogs {
     noteProvider.clearSelection();
     await onRefreshNotes();
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(chosen == 'All Notes'
+      AppSnackBar.showSuccess(
+        context,
+        message: chosen == 'All Notes'
             ? '${ids.length} note${ids.length == 1 ? '' : 's'} removed from folder'
-            : '${ids.length} note${ids.length == 1 ? '' : 's'} moved to "$chosen"'),
-        behavior: SnackBarBehavior.floating,
-      ));
+            : '${ids.length} note${ids.length == 1 ? '' : 's'} moved to "$chosen"',
+      );
     }
   }
 
@@ -126,8 +116,9 @@ class HomeTagFolderDialogs {
         .where((t) => t != 'All' && t != 'Archived' && t != 'Trash')
         .toList();
     if (availableTags.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No tags available. Create a tag first.')),
+      AppSnackBar.showInfo(
+        context,
+        message: 'No tags available. Create a tag first.',
       );
       return;
     }
@@ -192,63 +183,17 @@ class HomeTagFolderDialogs {
               const SizedBox(height: 16),
               const Text('Tag Color'),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                alignment: WrapAlignment.center,
-                children: AppTheme.noteColors.map((c) {
-                  final bool isSystem = c.toARGB32() == 0;
-                  final bool isSelected = !isSystem && selectedColor == c.toARGB32();
-                  return Semantics(
-                    button: true,
-                    label: isSystem ? 'Random color' : 'Color swatch',
-                    selected: isSelected,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
-                      onTap: () {
-                        if (isSystem) {
-                          final nonZeroColors = AppTheme.noteColors
-                              .where((color) => color.toARGB32() != 0)
-                              .toList();
-                          final randomColor = (nonZeroColors..shuffle()).first;
-                          setDialogState(() => selectedColor = randomColor.toARGB32());
-                        } else {
-                          setDialogState(() => selectedColor = c.toARGB32());
-                        }
-                      },
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                        child: Center(
-                          child: Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              color: isSystem ? Theme.of(context).colorScheme.surface : c,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: isSelected
-                                    ? Theme.of(context).colorScheme.primary
-                                    : Theme.of(context).colorScheme.outlineVariant,
-                                width: isSelected ? 3 : 1,
-                              ),
-                            ),
-                            child: isSystem
-                                ? const Icon(Icons.shuffle, size: 16)
-                                : (isSelected
-                                    ? Icon(
-                                        Icons.check,
-                                        size: 16,
-                                        color: c.computeLuminance() > 0.5
-                                            ? Colors.black
-                                            : Colors.white,
-                                      )
-                                    : null),
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
+              AppColorPaletteGrid(
+                selectedColor: selectedColor,
+                onColorSelected: (val) =>
+                    setDialogState(() => selectedColor = val),
+                onShuffle: () {
+                  final nonZeroColors = AppTheme.noteColors
+                      .where((color) => color.toARGB32() != 0)
+                      .toList();
+                  final randomColor = (nonZeroColors..shuffle()).first;
+                  setDialogState(() => selectedColor = randomColor.toARGB32());
+                },
               ),
             ],
           ),

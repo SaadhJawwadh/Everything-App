@@ -1053,4 +1053,257 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pinWidgetUnsupported =>
       'Launcher pinning not supported. Add from your home screen widget menu.';
+
+  @override
+  String get loading => 'Loading';
+
+  @override
+  String deleteItemWithLabel(String label) {
+    return 'Delete $label';
+  }
+
+  @override
+  String get moreOptions => 'More options';
+
+  @override
+  String get showAll => 'Show all';
+
+  @override
+  String get setLimit => 'Set limit';
+
+  @override
+  String get clearFilter => 'Clear filter';
+
+  @override
+  String get deleteForever => 'Delete Forever';
+
+  @override
+  String get deleteForeverConfirm =>
+      'Delete this transaction permanently? It will be removed from backups and SMS auto-import will ignore it.';
+
+  @override
+  String get permanentDeleteWarning => 'Permanently remove item';
+
+  @override
+  String get restoreItem => 'Restore item';
+
+  @override
+  String get financesTools => 'Finances Tools';
+
+  @override
+  String get healthTools => 'Health Tools';
+
+  @override
+  String get notesTools => 'Notes Tools';
+
+  @override
+  String get spotlightSearchHint =>
+      'Search notes, finances, health, settings or type /...';
+
+  @override
+  String get commandPaletteTitle => 'Spotlight Command';
+
+  @override
+  String get wellnessNavLabel => 'Wellness';
+
+  @override
+  String get emptyFolderTitle => 'No notes in this folder';
+
+  @override
+  String get emptyTagTitle => 'No notes with this tag';
+
+  @override
+  String get archiveAction => 'Archive';
+
+  @override
+  String get trashAction => 'Trash';
+
+  @override
+  String get safeZones => 'Safe Zones';
+
+  @override
+  String get wordLimit => 'Word Limit';
+
+  @override
+  String get tableAddRow => 'Add Row';
+
+  @override
+  String get tableAddCol => 'Add Column';
+
+  @override
+  String get deleteTableConfirm => 'Delete this table from your note?';
+
+  @override
+  String editedAgo(String time) {
+    return 'Edited $time';
+  }
+
+  @override
+  String wordsCount(int count) {
+    return '$count words';
+  }
+
+  @override
+  String get todayLabel => 'Today';
+
+  @override
+  String get yesterdayLabel => 'Yesterday';
+
+  @override
+  String get dailyBalanceLabel => 'Daily';
+
+  @override
+  String get savingsBalanceLabel => 'Savings';
+
+  @override
+  String get splitAllSettled => 'All settled up';
+
+  @override
+  String get noMatchingFriends => 'No friends match this filter';
+
+  @override
+  String get showAllFriends => 'Show All';
+
+  @override
+  String get allocatedLabel => 'Allocated';
+
+  @override
+  String get remainingLabel => 'left';
+
+  @override
+  String get overAllocatedLabel => 'over';
+
+  @override
+  String get otpBypass => 'OTP bypass';
+
+  @override
+  String get includeDeletedSms => 'Include transactions you previously deleted';
+
+  @override
+  String get wellnessOverview => 'Wellness Overview';
+
+  @override
+  String get dailySummaryReady => 'Daily summary ready';
+
+  @override
+  String get tapToViewDetails => 'Tap to view details';
+
+  @override
+  String get showFullDetails => 'Show Full Details';
+
+  @override
+  String get addWellnessEntry => 'Add Wellness Entry';
+
+  @override
+  String get wellnessGuide => 'Wellness Guide';
+
+  @override
+  String get reminderSettings => 'Reminder Settings';
+
+  @override
+  String get checkInLabel => 'Check-in';
+
+  @override
+  String get energyDrained => 'Drained';
+
+  @override
+  String get energyLow => 'Low';
+
+  @override
+  String get energyBalanced => 'Balanced';
+
+  @override
+  String get energyGood => 'Good';
+
+  @override
+  String get energyVibrant => 'Vibrant';
+
+  @override
+  String get localDailyAlertDelivery => 'Local daily alert delivery';
+
+  @override
+  String cyclesLoggedProgress(int logged, int total) {
+    return '$logged of $total cycles logged — add 2 cycle start dates to unlock regularity stats';
+  }
+
+  @override
+  String get onboardingWelcomeHeadline =>
+      'Your private workspace, always offline.';
+
+  @override
+  String get onboardingSetupFresh => 'Start Fresh';
+
+  @override
+  String get onboardingSetupPair => 'Pair Existing Device';
+
+  @override
+  String get onboardingSetupMigrate => 'Import Notes';
+
+  @override
+  String get onboardingPersonalizeTitle => 'Personalize Your Look';
+
+  @override
+  String get onboardingModulesTitle => 'Modular Powerups';
+
+  @override
+  String get onboardingReadyTitle => 'Ready to Explore!';
+
+  @override
+  String get onboardingGetStarted => 'Get Started';
+
+  @override
+  String get onboardingConfigureP2p => 'Configure P2P Sync →';
+
+  @override
+  String get onboardingAiSectionTitle => 'On-Device AI Assistant';
+
+  @override
+  String get onboardingLivePreviewTitle => 'Live Workspace Preview';
+
+  @override
+  String get onboardingTrustOffline => 'Zero Cloud';
+
+  @override
+  String get onboardingTrustEncrypted => 'SQLCipher';
+
+  @override
+  String get onboardingTrustP2p => 'Local P2P';
+
+  @override
+  String get searchSettingsHint => 'Search settings, modules, or tools...';
+
+  @override
+  String get liveWorkspacePreview => 'Live Workspace Preview';
+
+  @override
+  String get p2pSyncTitle => 'Bi-Directional Device Sync';
+
+  @override
+  String get p2pBiDirectional => 'Bi-Directional Sync';
+
+  @override
+  String get p2pShowQr => 'Show QR';
+
+  @override
+  String get p2pScanQr => 'Scan QR';
+
+  @override
+  String get p2pEnterManually => 'Enter Manually';
+
+  @override
+  String get p2pUpToDate => 'Up to date (0 changes)';
+
+  @override
+  String get p2pWifiOfflineHint =>
+      'Connect both devices to the same Wi-Fi network to display your local address.';
+
+  @override
+  String get p2pCopyCode => 'Copy Code';
+
+  @override
+  String get p2pShareUrl => 'Share URL';
+
+  @override
+  String get autoBackupDeleteConfirm =>
+      'Delete this encrypted auto-backup file permanently?';
 }

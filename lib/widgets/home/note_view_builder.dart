@@ -11,6 +11,7 @@ import 'package:note_taking_app/features/notes/presentation/screens/note_editor_
 import '../../screens/home_screen.dart'; // For NoteCard for now, maybe move it too
 import '../../features/notes/data/note_repository.dart';
 import '../../core/theme/app_layout.dart';
+import '../../core/ui/app_snack_bar.dart';
 import '../../l10n/app_localizations.dart';
 import '../skeleton_card.dart';
 import '../../core/routes/app_router.dart';
@@ -33,18 +34,33 @@ class NoteViewBuilder extends StatelessWidget {
     final noteViewMode = context.select<SettingsProvider, NoteViewMode>((s) => s.noteViewMode);
 
     if (noteProvider.isLoading) {
-      // Skeleton cards instead of a bare spinner — mirrors the grid the
+      // Skeleton cards instead of a bare spinner — mirrors the grid/list the
       // content will land in.
+      if (noteViewMode == NoteViewMode.list) {
+        return SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, AppLayout.spaceXL),
+          sliver: SliverList.builder(
+            itemCount: 6,
+            itemBuilder: (context, index) => const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: SkeletonCard.noteList(),
+            ),
+          ),
+        );
+      }
       final skeletonColumns =
           (MediaQuery.sizeOf(context).width / 220).floor().clamp(2, 4);
       const skeletonHeights = [150.0, 190.0, 120.0, 170.0, 140.0, 200.0];
-      return SliverMasonryGrid.count(
-        crossAxisCount: skeletonColumns,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childCount: skeletonHeights.length,
-        itemBuilder: (context, index) =>
-            SkeletonCard(height: skeletonHeights[index]),
+      return SliverPadding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, AppLayout.spaceXL),
+        sliver: SliverMasonryGrid.count(
+          crossAxisCount: skeletonColumns,
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          childCount: skeletonHeights.length,
+          itemBuilder: (context, index) =>
+              SkeletonCard.noteGrid(height: skeletonHeights[index]),
+        ),
       );
     }
 
@@ -76,7 +92,7 @@ class NoteViewBuilder extends StatelessWidget {
           label: Text(l10n?.all ?? 'Show All Notes'),
         );
       } else if (selectedTags.isNotEmpty) {
-        emptyTitle = 'No tagged notes';
+        emptyTitle = l10n?.emptyTagTitle ?? 'No notes with this tag';
         emptySubtitle = 'No notes tagged with ${selectedTags.join(", ")}';
         actionButton = OutlinedButton.icon(
           onPressed: () => noteProvider.setTag('All'),
@@ -84,7 +100,7 @@ class NoteViewBuilder extends StatelessWidget {
           label: Text(l10n?.clear ?? 'Clear Tag Filter'),
         );
       } else if (selectedFolder != null && selectedFolder != 'All Notes' && selectedFolder != 'Notes') {
-        emptyTitle = 'Folder is empty';
+        emptyTitle = l10n?.emptyFolderTitle ?? 'No notes in this folder';
         emptySubtitle = 'No notes in folder "$selectedFolder" yet';
         actionButton = FilledButton.icon(
           onPressed: () {
@@ -154,7 +170,12 @@ class NoteViewBuilder extends StatelessWidget {
     }
 
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, AppLayout.fabBottomPadding),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        10,
+        16,
+        AppLayout.bottomScrollClearance(context),
+      ),
       sliver: _buildSliverLayout(context, noteViewMode, noteProvider),
     );
   }
@@ -202,7 +223,7 @@ class NoteViewBuilder extends StatelessWidget {
         Object.hashAll(notes.map((n) => n.id)),
       );
       // Track note IDs already committed to a rendered layout so appending paginated notes
-      // or reordering preserves SliverMasonryGrid's layoutOrderKey without re-fading existing cards.
+      // or reordering preserves SliverMasonryGrid's key without re-fading existing cards.
       final bucket = PageStorage.maybeOf(context);
       const settledKey = ValueKey<String>('note_grid_settled_ids');
       const prevOrderKey = ValueKey<String>('note_grid_prev_order_key');
@@ -259,6 +280,7 @@ class NoteViewBuilder extends StatelessWidget {
 
   Widget _buildDismissibleNoteCard(BuildContext context, Note note, Future<void> Function({bool scrollOnModified}) refresh, NoteProvider noteProvider) {
     final colorScheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
     return Dismissible(
       key: ValueKey(note.id),
       direction: DismissDirection.horizontal,
@@ -267,65 +289,97 @@ class NoteViewBuilder extends StatelessWidget {
           color: colorScheme.primaryContainer,
           borderRadius: BorderRadius.circular(AppLayout.radiusL),
         ),
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Icon(Icons.archive, color: colorScheme.onPrimaryContainer),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.archive_outlined, color: colorScheme.onPrimaryContainer),
+            const SizedBox(width: 8),
+            Text(
+              l10n?.archiveAction ?? 'Archive',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: colorScheme.onPrimaryContainer,
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+          ],
+        ),
       ),
       secondaryBackground: Container(
         decoration: BoxDecoration(
           color: colorScheme.errorContainer,
           borderRadius: BorderRadius.circular(AppLayout.radiusL),
         ),
-        alignment: Alignment.centerRight,
+        alignment: AlignmentDirectional.centerEnd,
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Icon(Icons.delete, color: colorScheme.onErrorContainer),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              l10n?.trashAction ?? 'Trash',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: colorScheme.onErrorContainer,
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+            const SizedBox(width: 8),
+            Icon(Icons.delete_outline_rounded, color: colorScheme.onErrorContainer),
+          ],
+        ),
       ),
       onDismissed: (direction) async {
         // Optimistically remove from the list in 0ms so Dismissible never stays
         // in the widget tree while SQLite writes execute.
+        final messenger = ScaffoldMessenger.of(context);
+        final trashBar = AppSnackBar.build(
+          context,
+          message: 'Note moved to trash',
+          type: SnackBarType.info,
+          icon: Icons.delete_outline_rounded,
+          duration: const Duration(seconds: 3),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () async {
+              await NoteRepository.instance.restoreNote(note.id);
+              await refresh(scrollOnModified: true);
+            },
+          ),
+        );
+        final archiveBar = AppSnackBar.build(
+          context,
+          message: 'Note archived',
+          type: SnackBarType.info,
+          icon: Icons.archive_outlined,
+          duration: const Duration(seconds: 3),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () async {
+              final reverted = note.copyWith(
+                isArchived: false,
+                dateModified: DateTime.now(),
+              );
+              await NoteRepository.instance.updateNote(reverted);
+              await refresh(scrollOnModified: true);
+            },
+          ),
+        );
+
         noteProvider.removeNoteOptimistically(note.id);
         if (direction == DismissDirection.endToStart) {
           await NoteRepository.instance.softDeleteNote(note.id);
-          if (!context.mounted) return;
-          ScaffoldMessenger.of(context).clearSnackBars();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              duration: const Duration(seconds: 3),
-              content: const Text('Note moved to trash'),
-              action: SnackBarAction(
-                label: 'Undo',
-                onPressed: () async {
-                  await NoteRepository.instance.restoreNote(note.id);
-                  await refresh(scrollOnModified: true);
-                },
-              ),
-            ),
-          );
+          messenger
+            ..clearSnackBars()
+            ..showSnackBar(trashBar);
         } else {
           final updated = note.copyWith(
             isArchived: true,
             dateModified: DateTime.now(),
           );
           await NoteRepository.instance.updateNote(updated);
-          if (!context.mounted) return;
-          ScaffoldMessenger.of(context).clearSnackBars();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              duration: const Duration(seconds: 3),
-              content: const Text('Note archived'),
-              action: SnackBarAction(
-                label: 'Undo',
-                onPressed: () async {
-                  final reverted = note.copyWith(
-                    isArchived: false,
-                    dateModified: DateTime.now(),
-                  );
-                  await NoteRepository.instance.updateNote(reverted);
-                  await refresh(scrollOnModified: true);
-                },
-              ),
-            ),
-          );
+          messenger
+            ..clearSnackBars()
+            ..showSnackBar(archiveBar);
         }
         await refresh(scrollOnModified: true);
       },
@@ -341,6 +395,7 @@ class NoteViewBuilder extends StatelessWidget {
 
     return OpenContainer<bool>(
       key: ValueKey('open_${note.id}'),
+      tappable: false,
       transitionType: ContainerTransitionType.fadeThrough,
       transitionDuration: AppLayout.shouldReduceMotion(context) ? Duration.zero : AppLayout.animModal,
       openBuilder: (context, _) => NoteEditorScreen(

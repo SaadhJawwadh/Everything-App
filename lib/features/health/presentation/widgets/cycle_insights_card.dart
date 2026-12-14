@@ -1,7 +1,9 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/app_card.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../services/period_prediction_service.dart';
 
 /// Standardized Material 3 Card presenting cycle statistical insights,
@@ -9,11 +11,13 @@ import '../../../../services/period_prediction_service.dart';
 class CycleInsightsCard extends StatelessWidget {
   final CycleStats stats;
   final bool isDiscreetMode;
+  final List<int>? recentCycleLengths;
 
   const CycleInsightsCard({
     super.key,
     required this.stats,
     this.isDiscreetMode = false,
+    this.recentCycleLengths,
   });
 
   Color _getRegularityColor(ThemeData theme) {
@@ -144,12 +148,96 @@ class CycleInsightsCard extends StatelessWidget {
 
           if (!isDiscreetMode && stats.cycleCount > 0) ...[
             const SizedBox(height: 12),
-            Text(
-              'Calculated across ${stats.cycleCount} recorded cycle${stats.cycleCount > 1 ? "s" : ""}.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-                fontStyle: FontStyle.italic,
-                fontFeatures: const [FontFeature.tabularFigures()],
+            if (recentCycleLengths != null && recentCycleLengths!.length >= 2) ...[
+              SizedBox(
+                height: 68,
+                child: Semantics(
+                  label: 'Cycle length rhythm across ${recentCycleLengths!.length} cycles',
+                  child: RepaintBoundary(
+                    child: LineChart(
+                      LineChartData(
+                        gridData: const FlGridData(show: false),
+                        titlesData: const FlTitlesData(show: false),
+                        borderData: FlBorderData(show: false),
+                        lineTouchData: LineTouchData(
+                          touchTooltipData: LineTouchTooltipData(
+                            getTooltipColor: (_) => colorScheme.surfaceContainerHighest,
+                            tooltipRoundedRadius: AppLayout.radiusM,
+                            tooltipBorder: BorderSide(
+                              color: colorScheme.primary.withValues(alpha: 0.35),
+                              width: 1.0,
+                            ),
+                            getTooltipItems: (spots) => spots
+                                .map(
+                                  (s) => LineTooltipItem(
+                                    '${s.y.toInt()}d',
+                                    theme.textTheme.labelSmall!.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: colorScheme.onSurface,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ),
+                        minY: (recentCycleLengths!.reduce((a, b) => a < b ? a : b) - 2).toDouble(),
+                        maxY: (recentCycleLengths!.reduce((a, b) => a > b ? a : b) + 2).toDouble(),
+                        lineBarsData: [
+                          LineChartBarData(
+                            spots: List.generate(
+                              recentCycleLengths!.length,
+                              (i) => FlSpot(i.toDouble(), recentCycleLengths![i].toDouble()),
+                            ),
+                            isCurved: true,
+                            curveSmoothness: 0.35,
+                            color: colorScheme.primary,
+                            barWidth: 2.5,
+                            dotData: FlDotData(
+                              show: true,
+                              getDotPainter: (spot, p, bar, idx) => FlDotCirclePainter(
+                                radius: 3.0,
+                                color: colorScheme.primary,
+                                strokeWidth: 1.5,
+                                strokeColor: colorScheme.surface,
+                              ),
+                            ),
+                            belowBarData: BarAreaData(
+                              show: true,
+                              color: colorScheme.primary.withValues(alpha: 0.12),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+            Text.rich(
+              TextSpan(
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+                children: [
+                  TextSpan(
+                    text: stats.cycleCount < 2
+                        ? (AppLocalizations.of(context)?.cyclesLoggedProgress(stats.cycleCount, 2) ??
+                            'Calculated across ${stats.cycleCount} recorded cycle.')
+                        : 'Calculated across ',
+                  ),
+                  if (stats.cycleCount >= 2) ...[
+                    TextSpan(
+                      text: '${stats.cycleCount}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                    const TextSpan(text: ' recorded cycles.'),
+                  ],
+                ],
               ),
             ),
           ],

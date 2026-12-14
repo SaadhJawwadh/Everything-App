@@ -40,8 +40,12 @@ class NoteCard extends StatelessWidget {
   /// Resolves the exact card background color so [OpenContainer.closedColor]
   /// matches [NoteCard] without surface flashes during expansion.
   static Color resolveCardBackground(Note note, ThemeData theme) {
-    if (note.color == 0) return theme.colorScheme.surface;
-    return AppTheme.cachedSeedScheme(note.color, theme.brightness).surfaceContainerLow;
+    if (note.color == 0) {
+      return theme.colorScheme.surface == Colors.black
+          ? theme.colorScheme.surfaceContainerLow
+          : theme.colorScheme.surface;
+    }
+    return AppTheme.cachedSeedScheme(note.color, theme.brightness).surfaceContainer;
   }
 
   static ({List<ChecklistItemData> items, int checked, int unchecked}) _getCachedChecklist(Note note) {
@@ -78,17 +82,30 @@ class NoteCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isSystemDefault = note.color == 0;
     final theme = Theme.of(context);
-    Color backgroundColor;
-    Color borderColor;
+    final ColorScheme cardScheme;
+    final Color backgroundColor;
+    final Color borderColor;
 
     if (isSystemDefault) {
-      backgroundColor = theme.colorScheme.surface;
-      borderColor = theme.colorScheme.outlineVariant.withValues(alpha: 0.3);
+      cardScheme = theme.colorScheme;
+      final isOled = cardScheme.surface == Colors.black;
+      backgroundColor =
+          isOled ? cardScheme.surfaceContainerLow : cardScheme.surface;
+      borderColor = cardScheme.outlineVariant.withValues(
+        alpha: isOled ? 0.45 : 0.30,
+      );
     } else {
-      final scheme = AppTheme.cachedSeedScheme(note.color, theme.brightness);
-      backgroundColor = scheme.surfaceContainerLow;
-      borderColor = scheme.outline.withValues(alpha: 0.2);
+      cardScheme = AppTheme.cachedSeedScheme(note.color, theme.brightness);
+      backgroundColor = cardScheme.surfaceContainer;
+      borderColor = cardScheme.outlineVariant.withValues(alpha: 0.45);
     }
+    final activeAccentColor =
+        isSelected ? theme.colorScheme.primary : cardScheme.primary;
+    final cardOnSurface =
+        isSelected ? theme.colorScheme.onPrimaryContainer : cardScheme.onSurface;
+    final cardOnSurfaceVariant = isSelected
+        ? theme.colorScheme.onPrimaryContainer.withValues(alpha: 0.85)
+        : cardScheme.onSurfaceVariant;
 
     final searchQuery = context.select<NoteProvider, String>((p) => p.searchQuery);
 
@@ -146,22 +163,30 @@ class NoteCard extends StatelessWidget {
                         child: HighlightedText(
                           text: note.title,
                           query: searchQuery,
-                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold) ?? const TextStyle(),
-                          highlightStyle: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: theme.colorScheme.primary) ?? const TextStyle(),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: cardOnSurface,
+                              ) ??
+                              TextStyle(color: cardOnSurface),
+                          highlightStyle: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: activeAccentColor,
+                              ) ??
+                              TextStyle(color: activeAccentColor),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       if (note.isPinned)
                         Padding(
-                          padding: EdgeInsets.only(
-                            left: AppLayout.spaceS,
-                            right: isSelected ? 22.0 : 0.0,
+                          padding: EdgeInsetsDirectional.only(
+                            start: AppLayout.spaceS,
+                            end: isSelected ? 22.0 : 0.0,
                           ),
                           child: Icon(
                             Icons.push_pin,
                             size: AppLayout.iconS,
-                            color: theme.colorScheme.primary,
+                            color: activeAccentColor,
                           ),
                         )
                       else if (isSelected)
@@ -176,7 +201,7 @@ class NoteCard extends StatelessWidget {
                       Icon(
                         Icons.lock_outline,
                         size: 16,
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: cardOnSurfaceVariant,
                       ),
                       const SizedBox(width: AppLayout.spaceXS),
                       Flexible(
@@ -187,7 +212,7 @@ class NoteCard extends StatelessWidget {
                             fontFamilyFallback: AppTheme.fontFallbacks,
                             fontSize: 13.0,
                             fontWeight: FontWeight.w500,
-                            color: theme.colorScheme.onSurfaceVariant,
+                            color: cardOnSurfaceVariant,
                             fontVariations: AppTheme.buildFontVariations(
                               size: 13.0,
                               brightness: theme.brightness,
@@ -201,7 +226,7 @@ class NoteCard extends StatelessWidget {
                 ],
                 if (!note.isLocked && note.imagePath != null) ...[
                   const SizedBox(height: AppLayout.spaceM),
-                  ClipRRect(borderRadius: BorderRadius.circular(AppLayout.radiusL), child: Image.file(File(note.imagePath!), cacheWidth: 400, height: 120, width: double.infinity, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (c, e, s) => const SizedBox.shrink())),
+                  ClipRRect(borderRadius: BorderRadius.circular(AppLayout.radiusL), child: Image.file(File(note.imagePath!), semanticLabel: 'Note attachment preview', cacheWidth: 400, height: 120, width: double.infinity, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (c, e, s) => const SizedBox.shrink())),
                 ],
                 if (!note.isLocked && totalChecklistItems > 0) ...[
                   const SizedBox(height: AppLayout.spaceS),
@@ -212,7 +237,7 @@ class NoteCard extends StatelessWidget {
                         Icon(
                           Icons.checklist_rounded,
                           size: 16,
-                          color: theme.colorScheme.onSurfaceVariant,
+                          color: cardOnSurfaceVariant,
                         ),
                         const SizedBox(width: AppLayout.spaceXS),
                         Flexible(
@@ -223,7 +248,7 @@ class NoteCard extends StatelessWidget {
                               fontFamilyFallback: AppTheme.fontFallbacks,
                               fontSize: 13.0,
                               fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.onSurfaceVariant,
+                              color: cardOnSurfaceVariant,
                               fontFeatures: const [FontFeature.tabularFigures()],
                               fontVariations: AppTheme.buildFontVariations(
                                 size: 13.0,
@@ -237,14 +262,27 @@ class NoteCard extends StatelessWidget {
                     ),
                     const SizedBox(height: AppLayout.spaceS),
                   ],
-                  ..._buildChecklistPreview(context, theme, searchQuery, checklistItems),
+                  ..._buildChecklistPreview(
+                    context,
+                    theme,
+                    searchQuery,
+                    checklistItems,
+                    cardOnSurface: cardOnSurface,
+                    cardOnSurfaceVariant: cardOnSurfaceVariant,
+                    activeAccentColor: activeAccentColor,
+                  ),
                 ] else if (!note.isLocked && ((note.previewText?.isNotEmpty ?? false) || note.content.isNotEmpty))
                   Flexible(
                     child: HighlightedText(
                       text: note.previewText ?? '...',
                       query: searchQuery,
-                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant) ?? const TextStyle(),
-                      highlightStyle: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold, color: theme.colorScheme.primary) ?? const TextStyle(),
+                      style: theme.textTheme.bodyMedium?.copyWith(color: cardOnSurfaceVariant) ??
+                          TextStyle(color: cardOnSurfaceVariant),
+                      highlightStyle: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: activeAccentColor,
+                          ) ??
+                          TextStyle(color: activeAccentColor),
                       maxLines: 6,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -313,9 +351,9 @@ class NoteCard extends StatelessWidget {
               ],
             ),
             if (isSelected)
-              Positioned(
+              PositionedDirectional(
                 top: 0,
-                right: 0,
+                end: 0,
                 child: Container(
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surface,
@@ -336,7 +374,15 @@ class NoteCard extends StatelessWidget {
   );
 }
 
-  List<Widget> _buildChecklistPreview(BuildContext context, ThemeData theme, String searchQuery, List<ChecklistItemData> items) {
+  List<Widget> _buildChecklistPreview(
+    BuildContext context,
+    ThemeData theme,
+    String searchQuery,
+    List<ChecklistItemData> items, {
+    required Color cardOnSurface,
+    required Color cardOnSurfaceVariant,
+    required Color activeAccentColor,
+  }) {
     try {
       if (items.isEmpty) {
         if ((note.previewText?.isNotEmpty ?? false) || note.content.isNotEmpty) {
@@ -345,8 +391,13 @@ class NoteCard extends StatelessWidget {
               child: HighlightedText(
                 text: note.previewText ?? '...',
                 query: searchQuery,
-                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant) ?? const TextStyle(),
-                highlightStyle: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold, color: theme.colorScheme.primary) ?? const TextStyle(),
+                style: theme.textTheme.bodyMedium?.copyWith(color: cardOnSurfaceVariant) ??
+                    TextStyle(color: cardOnSurfaceVariant),
+                highlightStyle: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: activeAccentColor,
+                    ) ??
+                    TextStyle(color: activeAccentColor),
                 maxLines: 4,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -418,6 +469,7 @@ class NoteCard extends StatelessWidget {
             label: 'Toggle checklist item: ${item.text}',
             child: InkWell(
               onTap: () {
+                AppHaptics.selectionClick();
                 if (onChecklistTap != null) {
                   onChecklistTap!(item.lineIndex, item.text);
                 } else {
@@ -435,7 +487,7 @@ class NoteCard extends StatelessWidget {
                       Icon(
                         item.isDone ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
                         size: 20,
-                        color: item.isDone ? theme.colorScheme.primary : theme.colorScheme.outline,
+                        color: item.isDone ? activeAccentColor : cardOnSurfaceVariant,
                       ),
                       const SizedBox(width: AppLayout.spaceS),
                       Expanded(
@@ -445,10 +497,10 @@ class NoteCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: item.isDone
-                                ? theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6)
-                                : theme.colorScheme.onSurface,
+                                ? cardOnSurfaceVariant.withValues(alpha: 0.6)
+                                : cardOnSurface,
                             decoration: item.isDone ? TextDecoration.lineThrough : null,
-                            decorationColor: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                            decorationColor: cardOnSurfaceVariant.withValues(alpha: 0.6),
                           ),
                         ),
                       ),
@@ -461,7 +513,7 @@ class NoteCard extends StatelessWidget {
         }),
         if (remainingCount > 0)
           Padding(
-            padding: const EdgeInsets.only(top: 4.0, left: 28.0),
+            padding: const EdgeInsetsDirectional.only(top: 4.0, start: 28.0),
             child: Text(
               AppLocalizations.of(context)?.moreItems(remainingCount) ??
                   '+$remainingCount more items',
@@ -469,7 +521,7 @@ class NoteCard extends StatelessWidget {
                 fontFamily: AppTheme.fontGoogleSansFlex,
                 fontFamilyFallback: AppTheme.fontFallbacks,
                 fontSize: 13.0,
-                color: theme.colorScheme.onSurfaceVariant,
+                color: cardOnSurfaceVariant,
                 fontWeight: FontWeight.w500,
                 fontFeatures: const [FontFeature.tabularFigures()],
                 fontVariations: AppTheme.buildFontVariations(
@@ -488,8 +540,13 @@ class NoteCard extends StatelessWidget {
             child: HighlightedText(
               text: note.previewText ?? '...',
               query: searchQuery,
-              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant) ?? const TextStyle(),
-              highlightStyle: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold, color: theme.colorScheme.primary) ?? const TextStyle(),
+              style: theme.textTheme.bodyMedium?.copyWith(color: cardOnSurfaceVariant) ??
+                  TextStyle(color: cardOnSurfaceVariant),
+              highlightStyle: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: activeAccentColor,
+                  ) ??
+                  TextStyle(color: activeAccentColor),
               maxLines: 4,
               overflow: TextOverflow.ellipsis,
             ),

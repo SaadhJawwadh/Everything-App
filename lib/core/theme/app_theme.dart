@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:animations/animations.dart';
 import 'app_layout.dart';
+import 'variable_font_text_style.dart';
 
 /// Semantic color roles not covered by [ColorScheme] (success/income,
 /// cycle phases; destructive already maps to [ColorScheme.error]).
@@ -23,10 +24,10 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   });
 
   static const light = AppSemanticColors(
-    success: Color(0xFF1B873F),
+    success: Color(0xFF146C32),
     phaseMenstrual: Color(0xFFD32F2F),
     phaseFollicular: Color(0xFF1976D2),
-    phaseOvulatory: Color(0xFFF57C00),
+    phaseOvulatory: Color(0xFFC65100),
     phaseLuteal: Color(0xFF7B1FA2),
   );
   static const dark = AppSemanticColors(
@@ -68,15 +69,6 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
 }
 
 class AppTheme {
-  // Single Source of Truth Brand & Theme Colors
-  static const Color darkBackground = Color(0xFF000000); // True Black
-  static const Color darkSurface = Color(0xFF1E1E1E); // Distinct surface color
-  static const Color primaryPurple = Color(0xFF6B4EFF); // Modern Purple
-  static const Color accentPink = Color(0xFFFF85C2); // Soft accent
-  static const Color textPrimary = Color(0xFFF2F2F7);
-  static const Color textSecondary = Color(0xFF8E8E93);
-  static const Color errorRed = Color(0xFFFF453A);
-
   // Font Family Single Source of Truth Constants
   static const String fontGoogleSansFlex = 'Google Sans Flex';
   static const String fontInter = 'Inter';
@@ -93,21 +85,32 @@ class AppTheme {
   static List<FontVariation> buildFontVariations({
     required double size,
     required Brightness brightness,
-    double weight = 400.0,
+    double? weight,
     double? grade,
+    double? round,
   }) {
     return [
-      FontVariation('wght', weight),
+      if (weight != null) FontVariation('wght', weight),
       FontVariation('opsz', size.clamp(8.0, 144.0)),
       FontVariation('GRAD', grade ?? (brightness == Brightness.dark ? 15.0 : 0.0)),
+      if (round != null) FontVariation('ROND', round),
     ];
   }
 
   static List<FontVariation> _buildFontVariations({
     required double size,
     required Brightness brightness,
-    double weight = 400.0,
-  }) => buildFontVariations(size: size, brightness: brightness, weight: weight);
+    double? weight,
+    double? grade,
+    double? round,
+  }) =>
+      buildFontVariations(
+        size: size,
+        brightness: brightness,
+        weight: weight,
+        grade: grade,
+        round: round,
+      );
 
   // Note Color Seeds (Material 3 Expressive Curated Palette)
   static const List<Color> noteColors = [
@@ -187,10 +190,11 @@ class AppTheme {
       scheme = scheme.copyWith(
         surface: Colors.black,
         surfaceContainerLowest: Colors.black,
-        surfaceContainerLow: const Color(0xFF0A0A0D),
-        surfaceContainer: const Color(0xFF101014),
-        surfaceContainerHigh: const Color(0xFF17171D),
-        surfaceContainerHighest: const Color(0xFF202028),
+        surfaceContainerLow: const Color(0xFF0E0E13),
+        surfaceContainer: const Color(0xFF121218),
+        surfaceContainerHigh: const Color(0xFF191920),
+        surfaceContainerHighest: const Color(0xFF22222B),
+        outlineVariant: const Color(0xFF3A3944),
       );
     }
 
@@ -211,73 +215,105 @@ class AppTheme {
       return (style?.fontSize ?? fallbackSize) * -0.02;
     }
 
+    TextStyle variableRole(
+      TextStyle? base, {
+      required double size,
+      required FontWeight weight,
+      double? letterSpacing,
+      double? round,
+    }) {
+      return VariableFontTextStyle(
+        color: base?.color ?? scheme.onSurface,
+        fontSize: base?.fontSize ?? size,
+        fontWeight: weight,
+        fontStyle: base?.fontStyle,
+        letterSpacing: letterSpacing ?? base?.letterSpacing,
+        wordSpacing: base?.wordSpacing,
+        textBaseline: base?.textBaseline,
+        height: base?.height,
+        leadingDistribution: base?.leadingDistribution,
+        fontFamily: fontGoogleSansFlex,
+        fontFamilyFallback: fontFallbacks,
+        fontVariations: _buildFontVariations(
+          size: size,
+          brightness: brightness,
+          weight: weight.value.toDouble(),
+          round: round,
+        ),
+      );
+    }
+
     // UI chrome & display/headings standardize onto the full variable Google Sans Flex font.
     final textTheme = baseTextTheme.copyWith(
-      displayLarge: baseTextTheme.displayLarge?.copyWith(
-        fontFamily: fontGoogleSansFlex,
-        fontFamilyFallback: fontFallbacks,
+      displayLarge: variableRole(
+        baseTextTheme.displayLarge,
+        size: 57.0,
+        weight: FontWeight.w400,
         letterSpacing: displayTracking(baseTextTheme.displayLarge, 57.0),
-        fontVariations: _buildFontVariations(size: 57.0, brightness: brightness, weight: 400),
       ),
-      displayMedium: baseTextTheme.displayMedium?.copyWith(
-        fontFamily: fontGoogleSansFlex,
-        fontFamilyFallback: fontFallbacks,
+      displayMedium: variableRole(
+        baseTextTheme.displayMedium,
+        size: 45.0,
+        weight: FontWeight.w400,
         letterSpacing: displayTracking(baseTextTheme.displayMedium, 45.0),
-        fontVariations: _buildFontVariations(size: 45.0, brightness: brightness, weight: 400),
       ),
-      displaySmall: baseTextTheme.displaySmall?.copyWith(
-        fontFamily: fontGoogleSansFlex,
-        fontFamilyFallback: fontFallbacks,
+      displaySmall: variableRole(
+        baseTextTheme.displaySmall,
+        size: 36.0,
+        weight: FontWeight.w400,
         letterSpacing: displayTracking(baseTextTheme.displaySmall, 36.0),
-        fontVariations: _buildFontVariations(size: 36.0, brightness: brightness, weight: 400),
       ),
-      headlineLarge: baseTextTheme.headlineLarge?.copyWith(
-        fontFamily: fontGoogleSansFlex,
-        fontFamilyFallback: fontFallbacks,
+      headlineLarge: variableRole(
+        baseTextTheme.headlineLarge,
+        size: 32.0,
+        weight: FontWeight.w600,
         letterSpacing: displayTracking(baseTextTheme.headlineLarge, 32.0),
-        fontVariations: _buildFontVariations(size: 32.0, brightness: brightness, weight: 600),
       ),
-      headlineMedium: baseTextTheme.headlineMedium?.copyWith(
-        fontFamily: fontGoogleSansFlex,
-        fontFamilyFallback: fontFallbacks,
+      headlineMedium: variableRole(
+        baseTextTheme.headlineMedium,
+        size: 28.0,
+        weight: FontWeight.w600,
         letterSpacing: displayTracking(baseTextTheme.headlineMedium, 28.0),
-        fontVariations: _buildFontVariations(size: 28.0, brightness: brightness, weight: 600),
       ),
-      headlineSmall: baseTextTheme.headlineSmall?.copyWith(
-        fontFamily: fontGoogleSansFlex,
-        fontFamilyFallback: fontFallbacks,
+      headlineSmall: variableRole(
+        baseTextTheme.headlineSmall,
+        size: 24.0,
+        weight: FontWeight.w600,
         letterSpacing: displayTracking(baseTextTheme.headlineSmall, 24.0),
-        fontVariations: _buildFontVariations(size: 24.0, brightness: brightness, weight: 600),
       ),
-      titleLarge: baseTextTheme.titleLarge?.copyWith(
-        fontFamily: fontGoogleSansFlex,
-        fontFamilyFallback: fontFallbacks,
-        fontVariations: _buildFontVariations(size: 22.0, brightness: brightness, weight: 600),
+      titleLarge: variableRole(
+        baseTextTheme.titleLarge,
+        size: 22.0,
+        weight: FontWeight.w600,
       ),
-      titleMedium: baseTextTheme.titleMedium?.copyWith(
-        fontFamily: fontGoogleSansFlex,
-        fontFamilyFallback: fontFallbacks,
-        fontVariations: _buildFontVariations(size: 16.0, brightness: brightness, weight: 500),
+      titleMedium: variableRole(
+        baseTextTheme.titleMedium,
+        size: 16.0,
+        weight: FontWeight.w500,
       ),
-      titleSmall: baseTextTheme.titleSmall?.copyWith(
-        fontFamily: fontGoogleSansFlex,
-        fontFamilyFallback: fontFallbacks,
-        fontVariations: _buildFontVariations(size: 14.0, brightness: brightness, weight: 500),
+      titleSmall: variableRole(
+        baseTextTheme.titleSmall,
+        size: 14.0,
+        weight: FontWeight.w500,
+        round: 50.0,
       ),
-      labelLarge: baseTextTheme.labelLarge?.copyWith(
-        fontFamily: fontGoogleSansFlex,
-        fontFamilyFallback: fontFallbacks,
-        fontVariations: _buildFontVariations(size: 14.0, brightness: brightness, weight: 500),
+      labelLarge: variableRole(
+        baseTextTheme.labelLarge,
+        size: 14.0,
+        weight: FontWeight.w500,
+        round: 50.0,
       ),
-      labelMedium: baseTextTheme.labelMedium?.copyWith(
-        fontFamily: fontGoogleSansFlex,
-        fontFamilyFallback: fontFallbacks,
-        fontVariations: _buildFontVariations(size: 12.0, brightness: brightness, weight: 500),
+      labelMedium: variableRole(
+        baseTextTheme.labelMedium,
+        size: 12.0,
+        weight: FontWeight.w500,
+        round: 50.0,
       ),
-      labelSmall: baseTextTheme.labelSmall?.copyWith(
-        fontFamily: fontGoogleSansFlex,
-        fontFamilyFallback: fontFallbacks,
-        fontVariations: _buildFontVariations(size: 11.0, brightness: brightness, weight: 500),
+      labelSmall: variableRole(
+        baseTextTheme.labelSmall,
+        size: 11.0,
+        weight: FontWeight.w500,
+        round: 50.0,
       ),
     );
 
@@ -440,13 +476,37 @@ class AppTheme {
           borderRadius: BorderRadius.circular(AppLayout.radiusMAX),
           borderSide: BorderSide.none,
         ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppLayout.radiusMAX),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppLayout.radiusMAX),
+          borderSide: BorderSide(color: scheme.primary, width: 2.0),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppLayout.radiusMAX),
+          borderSide: BorderSide(color: scheme.error, width: 1.5),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppLayout.radiusMAX),
+          borderSide: BorderSide(color: scheme.error, width: 2.0),
+        ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         hintStyle:
             textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
       ),
+      switchTheme: SwitchThemeData(
+        thumbIcon: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const Icon(Icons.check_rounded);
+          }
+          return const Icon(Icons.close_rounded);
+        }),
+      ),
       navigationBarTheme: NavigationBarThemeData(
         height: 80,
-        backgroundColor: scheme.surface,
+        backgroundColor: scheme.surfaceContainerLow,
         indicatorColor: scheme.secondaryContainer,
         indicatorShape: const StadiumBorder(),
         iconTheme: WidgetStateProperty.resolveWith((states) {
@@ -465,6 +525,7 @@ class AppTheme {
               FontVariation('wght', isSelected ? 700.0 : 500.0),
               const FontVariation('opsz', 12.0),
               FontVariation('GRAD', isSelected ? 40.0 : (brightness == Brightness.dark ? 15.0 : 0.0)),
+              const FontVariation('ROND', 50.0),
             ],
             color: isSelected ? scheme.onSurface : scheme.onSurfaceVariant,
           );
@@ -480,6 +541,12 @@ class AppTheme {
           fontFamily: fontGoogleSansFlex,
           fontFamilyFallback: fontFallbacks,
           fontWeight: FontWeight.bold,
+          fontVariations: [
+            const FontVariation('wght', 700.0),
+            const FontVariation('opsz', 12.0),
+            const FontVariation('GRAD', 40.0),
+            const FontVariation('ROND', 50.0),
+          ],
           color: scheme.onSurface,
         ),
         unselectedLabelTextStyle: (textTheme.labelMedium ?? const TextStyle()).copyWith(
@@ -515,6 +582,10 @@ class AppTheme {
         backgroundColor: scheme.surfaceContainerHigh,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppLayout.radiusXXL),
+          side: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.35),
+            width: 1.0,
+          ),
         ),
       ),
       dividerTheme: DividerThemeData(
@@ -531,7 +602,7 @@ class AppTheme {
         behavior: SnackBarBehavior.floating,
         elevation: 4,
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        contentTextStyle: textTheme.bodyMedium?.copyWith(
+        contentTextStyle: (textTheme.bodyMedium ?? const TextStyle()).copyWith(
           fontFamily: fontGoogleSansFlex,
           fontFamilyFallback: fontFallbacks,
           color: scheme.onInverseSurface,

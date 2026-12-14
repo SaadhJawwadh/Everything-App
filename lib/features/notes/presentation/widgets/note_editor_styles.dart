@@ -17,47 +17,65 @@ class NoteEditorStyles {
         ),
       ),
       h1: DefaultTextBlockStyle(
-        theme.textTheme.displaySmall!.copyWith(
+        theme.textTheme.headlineMedium!.copyWith(
           color: noteScheme.onSurface,
+          fontSize: 26,
+          height: 1.24,
           fontWeight: FontWeight.bold,
         ),
         const HorizontalSpacing(0, 0),
-        const VerticalSpacing(16, 0),
+        const VerticalSpacing(16, 4),
         const VerticalSpacing(0, 0),
         null,
       ),
       h2: DefaultTextBlockStyle(
-        theme.textTheme.headlineMedium!.copyWith(
+        theme.textTheme.headlineSmall!.copyWith(
           color: noteScheme.onSurface,
-          fontWeight: FontWeight.bold,
+          fontSize: 22,
+          height: 1.28,
+          fontWeight: FontWeight.w700,
         ),
         const HorizontalSpacing(0, 0),
-        const VerticalSpacing(14, 0),
+        const VerticalSpacing(14, 2),
         const VerticalSpacing(0, 0),
         null,
       ),
       h3: DefaultTextBlockStyle(
-        theme.textTheme.headlineSmall!.copyWith(
+        theme.textTheme.titleLarge!.copyWith(
           color: noteScheme.onSurface,
-          fontWeight: FontWeight.bold,
+          fontSize: 19,
+          height: 1.32,
+          fontWeight: FontWeight.w600,
         ),
         const HorizontalSpacing(0, 0),
-        const VerticalSpacing(12, 0),
+        const VerticalSpacing(12, 2),
+        const VerticalSpacing(0, 0),
+        null,
+      ),
+      paragraph: DefaultTextBlockStyle(
+        theme.textTheme.bodyLarge!.copyWith(
+          color: noteScheme.onSurface,
+          fontSize: 16,
+          height: 1.55,
+        ),
+        const HorizontalSpacing(0, 0),
+        const VerticalSpacing(4, 4),
         const VerticalSpacing(0, 0),
         null,
       ),
       quote: DefaultTextBlockStyle(
-        TextStyle(
-          color: noteScheme.onSurface.withValues(alpha: 0.7),
+        theme.textTheme.bodyLarge!.copyWith(
+          color: noteScheme.onSurfaceVariant,
           fontStyle: FontStyle.italic,
           fontSize: 16,
+          height: 1.5,
         ),
         const HorizontalSpacing(16, 0),
         const VerticalSpacing(8, 8),
         const VerticalSpacing(0, 0),
         BoxDecoration(
-          border: Border(
-            left: BorderSide(
+          border: BorderDirectional(
+            start: BorderSide(
               width: 4,
               color: noteScheme.primary,
             ),

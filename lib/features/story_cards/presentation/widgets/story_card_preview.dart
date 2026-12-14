@@ -356,7 +356,7 @@ class StoryCardPreview extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 4.5),
           child: Text(
             trimmed,
-            textAlign: TextAlign.left,
+            textAlign: TextAlign.start,
             style: TextStyle(
               fontSize: bodyFontSize,
               height: bodyLineHeight,
@@ -421,6 +421,7 @@ class StoryCardPreview extends StatelessWidget {
                   borderRadius: BorderRadius.circular(3),
                   child: Image.asset(
                     'assets/app_icon_monochrome.png',
+                    excludeFromSemantics: true,
                     width: 14,
                     height: 14,
                     cacheWidth: 42,

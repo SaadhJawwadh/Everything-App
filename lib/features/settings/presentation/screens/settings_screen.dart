@@ -93,10 +93,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ? _buildSearchResults(context, settings)
               : <Widget>[];
 
-          return SafeArea(
-            bottom: false,
-            child: AnimationLimiter(
-              child: CustomScrollView(
+          return AnimationLimiter(
+            child: CustomScrollView(
               physics: const BouncingScrollPhysics(),
               slivers: [
                 ExpressiveSliverAppBar(
@@ -113,7 +111,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppLayout.spaceL,
-                      vertical: AppLayout.spaceS,
+                      vertical: 2.0,
                     ),
                     decoration: BoxDecoration(
                       color: colorScheme.surfaceContainerHigh,
@@ -143,7 +141,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               fontWeight: FontWeight.w600,
                             ),
                             decoration: InputDecoration(
-                              hintText: '${l10n?.settingsTitle ?? 'Settings'} / ${l10n?.search ?? 'Search'}...',
+                              hintText: l10n?.searchSettingsHint ?? '${l10n?.settingsTitle ?? 'Settings'} / ${l10n?.search ?? 'Search'}...',
                               hintStyle: theme.textTheme.bodyMedium?.copyWith(
                                 color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                               ),
@@ -152,8 +150,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,
-                              isDense: true,
-                              contentPadding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(minHeight: 48),
+                              contentPadding: const EdgeInsets.symmetric(vertical: 12),
                             ),
                           ),
                         ),
@@ -177,7 +175,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   minHeight: 48,
                                 ),
                                 child: const Align(
-                                  alignment: Alignment.centerRight,
+                                  alignment: AlignmentDirectional.centerEnd,
                                   child: Icon(Icons.close_rounded, size: 18),
                                 ),
                               ),
@@ -217,9 +215,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
 
                 SliverPadding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppLayout.spaceXL,
-                    vertical: AppLayout.spaceM,
+                  padding: EdgeInsets.fromLTRB(
+                    AppLayout.spaceXL,
+                    AppLayout.spaceM,
+                    AppLayout.spaceXL,
+                    AppLayout.bottomScrollClearance(context),
                   ),
                   sliver: SliverList(
                     delegate: SliverChildListDelegate(
@@ -321,8 +321,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                                 // Section Header Label
                                 Padding(
-                                  padding: const EdgeInsets.only(
-                                    left: AppLayout.spaceS,
+                                  padding: const EdgeInsetsDirectional.only(
+                                    start: AppLayout.spaceS,
                                     bottom: AppLayout.spaceM,
                                   ),
                                   child: Text(
@@ -411,14 +411,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   onTap: () => AppRouter.push(context, const AboutSettingsScreen()),
                                 ),
 
-                                const SizedBox(height: AppLayout.fabBottomPadding),
+                                SizedBox(height: AppLayout.bottomScrollClearance(context)),
                               ],
                             ),
                     ),
                   ),
                 ),
               ],
-            ),
             ),
           );
         },

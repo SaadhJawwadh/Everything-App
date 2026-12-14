@@ -705,6 +705,7 @@ class _SplitBillEditorScreenState extends State<SplitBillEditorScreen> {
                                 borderRadius: BorderRadius.circular(AppLayout.radiusS),
                                 child: Image.file(
                                   File(_receiptImagePath!),
+                                  semanticLabel: 'Attached receipt thumbnail',
                                   width: 48,
                                   height: 48,
                                   cacheWidth: 300,

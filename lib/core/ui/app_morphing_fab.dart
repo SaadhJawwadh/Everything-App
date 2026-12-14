@@ -33,30 +33,32 @@ class AppMorphingFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final bg = backgroundColor ?? colorScheme.primaryContainer;
     final fg = foregroundColor ?? colorScheme.onPrimaryContainer;
     final reduceMotion = AppLayout.shouldReduceMotion(context);
+    final isOled = colorScheme.surface == Colors.black;
 
     final fabSurface = Material(
-      elevation: AppLayout.floatingElevation,
+      elevation: isOled ? 0 : AppLayout.floatingElevation,
       borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
       color: bg,
       shadowColor: colorScheme.shadow.withValues(alpha: 0.2),
       clipBehavior: Clip.antiAlias,
       child: Container(
-        height: 56,
+        constraints: const BoxConstraints(minHeight: 56),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
           border: Border.all(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+            color: colorScheme.outlineVariant.withValues(alpha: isOled ? 0.45 : 0.30),
             width: 1,
           ),
         ),
         child: AnimatedSize(
           duration: reduceMotion ? Duration.zero : AppLayout.animFast,
           curve: AppLayout.curveEmphasizedDecelerate,
-          alignment: Alignment.centerRight,
+          alignment: AlignmentDirectional.centerEnd,
           clipBehavior: Clip.hardEdge,
           child: AnimatedSwitcher(
             duration: reduceMotion ? Duration.zero : AppLayout.animFast,
@@ -64,7 +66,7 @@ class AppMorphingFab extends StatelessWidget {
             switchOutCurve: AppLayout.curveEmphasizedAccelerate,
             layoutBuilder: (currentChild, previousChildren) {
               return Stack(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 children: <Widget>[
                   ...previousChildren,
                   if (currentChild != null) currentChild,
@@ -105,7 +107,7 @@ class AppMorphingFab extends StatelessWidget {
                         icon: Icon(icon, color: fg),
                         label: Text(
                           label,
-                          style: TextStyle(
+                          style: theme.textTheme.labelLarge?.copyWith(
                             color: fg,
                             fontWeight: FontWeight.bold,
                           ),
@@ -126,6 +128,10 @@ class AppMorphingFab extends StatelessWidget {
         ),
       ),
     );
-    return reduceMotion ? fabSurface : BouncingWidget(scaleFactor: 0.96, child: fabSurface);
+    return BouncingWidget(
+      passive: true,
+      scaleFactor: 0.97,
+      child: fabSurface,
+    );
   }
 }

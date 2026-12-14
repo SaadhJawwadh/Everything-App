@@ -288,16 +288,14 @@ class NoteProvider extends ChangeNotifier {
     if (idx != -1) {
       if (_sortMode == 'modified') {
         _notes.removeAt(idx);
+        int insertIdx;
         if (updatedNote.isPinned) {
-          _notes.insert(0, updatedNote);
+          insertIdx = 0;
         } else {
           final firstUnpinnedIdx = _notes.indexWhere((n) => !n.isPinned);
-          if (firstUnpinnedIdx == -1) {
-            _notes.add(updatedNote);
-          } else {
-            _notes.insert(firstUnpinnedIdx, updatedNote);
-          }
+          insertIdx = firstUnpinnedIdx == -1 ? _notes.length : firstUnpinnedIdx;
         }
+        _notes.insert(insertIdx, updatedNote);
       } else {
         _notes[idx] = updatedNote;
       }

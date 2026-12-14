@@ -6,6 +6,7 @@ import '../../../../core/theme/app_layout.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_card.dart';
+import '../../../../core/ui/app_snack_bar.dart';
 import '../../../../core/ui/app_chip.dart';
 import '../../../../core/ui/expressive_split_button.dart';
 import '../../../../data/note_model.dart';
@@ -52,12 +53,7 @@ class _NoteMigrationSheetState extends State<NoteMigrationSheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error parsing notes: $e'),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
+      AppSnackBar.showError(context, message: 'Error parsing notes: $e');
     }
   }
 
@@ -68,20 +64,16 @@ class _NoteMigrationSheetState extends State<NoteMigrationSheet> {
         () => launchUrl(uri, mode: LaunchMode.externalApplication),
       );
       if (!launched && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not open browser. Please visit takeout.google.com manually.'),
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppSnackBar.showWarning(
+          context,
+          message: 'Could not open browser. Please visit takeout.google.com manually.',
         );
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not open browser. Please visit takeout.google.com manually.'),
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppSnackBar.showWarning(
+          context,
+          message: 'Could not open browser. Please visit takeout.google.com manually.',
         );
       }
     }
@@ -100,47 +92,44 @@ class _NoteMigrationSheetState extends State<NoteMigrationSheet> {
       await noteProvider.refreshNotes();
 
       if (mounted) {
-        Navigator.of(context).pop();
         final messenger = ScaffoldMessenger.of(context);
-        final theme = Theme.of(context);
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              result.skippedCount > 0
-                  ? 'Imported ${result.totalImported} notes (${result.skippedCount} duplicates skipped).'
-                  : 'Successfully imported ${result.totalImported} notes${result.importedTags.isNotEmpty ? ' with ${result.importedTags.length} tags' : ''}.',
-            ),
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 8),
-            action: result.importedNoteIds.isNotEmpty
-                ? SnackBarAction(
-                    label: 'Undo',
-                    textColor: theme.colorScheme.inversePrimary,
-                    onPressed: () async {
-                      AppHaptics.mediumImpact();
-                      final count = await NoteMigrationService.undoImport(result.importedNoteIds);
-                      await noteProvider.refreshNotes();
-                      messenger.showSnackBar(
-                        SnackBar(
-                          content: Text('Reverted import ($count notes moved to trash).'),
-                          behavior: SnackBarBehavior.floating,
-                        ),
+        final importBar = AppSnackBar.build(
+          context,
+          message: result.skippedCount > 0
+              ? 'Imported ${result.totalImported} notes (${result.skippedCount} duplicates skipped).'
+              : 'Successfully imported ${result.totalImported} notes${result.importedTags.isNotEmpty ? ' with ${result.importedTags.length} tags' : ''}.',
+          type: SnackBarType.success,
+          duration: const Duration(seconds: 8),
+          action: result.importedNoteIds.isNotEmpty
+              ? SnackBarAction(
+                  label: 'Undo',
+                  textColor: Theme.of(context).colorScheme.inversePrimary,
+                  onPressed: () async {
+                    AppHaptics.mediumImpact();
+                    final count = await NoteMigrationService.undoImport(result.importedNoteIds);
+                    await noteProvider.refreshNotes();
+                    final undoCtx = messenger.context;
+                    if (undoCtx.mounted) {
+                      AppSnackBar.showWithMessenger(
+                        messenger,
+                        context: undoCtx,
+                        message: 'Reverted import ($count notes moved to trash).',
+                        type: SnackBarType.info,
                       );
-                    },
-                  )
-                : null,
-          ),
+                    }
+                  },
+                )
+              : null,
         );
+        Navigator.of(context).pop();
+        messenger
+          ..clearSnackBars()
+          ..showSnackBar(importBar);
       }
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to import notes: $e'),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
+      AppSnackBar.showError(context, message: 'Failed to import notes: $e');
     }
   }
 

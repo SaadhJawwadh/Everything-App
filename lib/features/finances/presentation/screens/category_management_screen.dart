@@ -277,7 +277,7 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
                                           child: Row(
                                             children: cat.keywords.map((kw) {
                                               return Padding(
-                                                padding: const EdgeInsets.only(right: 6),
+                                                padding: const EdgeInsetsDirectional.only(end: 6),
                                                 child: Container(
                                                   padding: const EdgeInsets.symmetric(
                                                       horizontal: 10, vertical: 4),

@@ -8,6 +8,7 @@ class ExpressiveWavyLinearProgress extends StatefulWidget {
   final Color? color;
   final Color? backgroundColor;
   final double height;
+  final String? semanticLabel;
 
   const ExpressiveWavyLinearProgress({
     super.key,
@@ -15,6 +16,7 @@ class ExpressiveWavyLinearProgress extends StatefulWidget {
     this.color,
     this.backgroundColor,
     this.height = 6.0,
+    this.semanticLabel,
   });
 
   @override
@@ -36,14 +38,36 @@ class _ExpressiveWavyLinearProgressState
     );
   }
 
+  void _syncTicker(BuildContext context) {
+    final reduceMotion = AppLayout.shouldReduceMotion(context);
+    final double? val = widget.value;
+    final bool shouldAnimate = !reduceMotion &&
+        (val == null || (val > 0.0 && val < 1.0));
+    if (shouldAnimate) {
+      if (!_controller.isAnimating) {
+        _controller.repeat();
+      }
+    } else {
+      if (_controller.isAnimating) {
+        _controller.stop();
+      }
+      if (reduceMotion) {
+        _controller.value = 0.0;
+      }
+    }
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppLayout.shouldReduceMotion(context)) {
-      _controller.stop();
-      _controller.value = 0.0;
-    } else if (!_controller.isAnimating) {
-      _controller.repeat();
+    _syncTicker(context);
+  }
+
+  @override
+  void didUpdateWidget(covariant ExpressiveWavyLinearProgress oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value) {
+      _syncTicker(context);
     }
   }
 
@@ -59,13 +83,15 @@ class _ExpressiveWavyLinearProgressState
     final colorScheme = theme.colorScheme;
     final primary = widget.color ?? colorScheme.primary;
     final bg = widget.backgroundColor ?? colorScheme.surfaceContainerHighest;
+    final reduceMotion = AppLayout.shouldReduceMotion(context);
+    final textDirection = Directionality.of(context);
 
     final int? percent = widget.value != null
         ? (widget.value!.clamp(0.0, 1.0) * 100).round()
         : null;
 
     return Semantics(
-      label: 'Progress indicator',
+      label: widget.semanticLabel ?? 'Progress indicator',
       value: percent != null ? '$percent%' : 'In progress',
       child: RepaintBoundary(
         child: CustomPaint(
@@ -76,6 +102,8 @@ class _ExpressiveWavyLinearProgressState
             color: primary,
             backgroundColor: bg,
             strokeWidth: widget.height,
+            textDirection: textDirection,
+            reduceMotion: reduceMotion,
           ),
         ),
       ),
@@ -89,6 +117,8 @@ class _WavyProgressPainter extends CustomPainter {
   final Color color;
   final Color backgroundColor;
   final double strokeWidth;
+  final TextDirection textDirection;
+  final bool reduceMotion;
 
   _WavyProgressPainter({
     required this.progress,
@@ -96,11 +126,18 @@ class _WavyProgressPainter extends CustomPainter {
     required this.color,
     required this.backgroundColor,
     required this.strokeWidth,
+    required this.textDirection,
+    required this.reduceMotion,
   }) : super(repaint: animation);
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.width <= strokeWidth) return;
     final double midY = size.height / 2;
+    final double minX = strokeWidth / 2;
+    final double maxX = size.width - strokeWidth / 2;
+    final double usableWidth = maxX - minX;
+    final bool isRtl = textDirection == TextDirection.rtl;
 
     // Background track
     final Paint bgPaint = Paint()
@@ -110,35 +147,81 @@ class _WavyProgressPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
 
     canvas.drawLine(
-      Offset(strokeWidth / 2, midY),
-      Offset(size.width - strokeWidth / 2, midY),
+      Offset(minX, midY),
+      Offset(maxX, midY),
       bgPaint,
     );
 
-    // Active Wavy track
     final Paint activePaint = Paint()
       ..color = color
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
 
-    final double activeWidth = progress != null
-        ? (size.width * progress!.clamp(0.0, 1.0))
-        : size.width;
+    double segStart;
+    double segEnd;
 
-    if (activeWidth <= strokeWidth) return;
+    if (progress != null) {
+      final double clamped = progress!.clamp(0.0, 1.0);
+      if (clamped <= 0.0) return;
+      final double span = usableWidth * clamped;
+      if (isRtl) {
+        segEnd = maxX;
+        segStart = (maxX - span).clamp(minX, maxX);
+      } else {
+        segStart = minX;
+        segEnd = (minX + span).clamp(minX, maxX);
+      }
+    } else if (reduceMotion) {
+      // Static calm centered indicator bar when OS reduce motion is active.
+      final double span = usableWidth * 0.38;
+      segStart = minX + (usableWidth - span) * 0.5;
+      segEnd = segStart + span;
+    } else {
+      // Traveling segment across the track for indeterminate progress.
+      final double t = animation.value;
+      final double head = (-0.35 + t * 1.35).clamp(0.0, 1.0);
+      final double tail = (head - 0.35).clamp(0.0, 1.0);
+      if (isRtl) {
+        segStart = maxX - usableWidth * head;
+        segEnd = maxX - usableWidth * tail;
+      } else {
+        segStart = minX + usableWidth * tail;
+        segEnd = minX + usableWidth * head;
+      }
+    }
 
-    final Path wavePath = Path();
-    wavePath.moveTo(strokeWidth / 2, midY);
+    if ((segEnd - segStart) < 1.0) {
+      canvas.drawCircle(
+        Offset(isRtl ? segEnd : segStart, midY),
+        strokeWidth / 2,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.fill,
+      );
+      return;
+    }
+
+    if (reduceMotion) {
+      canvas.drawLine(Offset(segStart, midY), Offset(segEnd, midY), activePaint);
+      return;
+    }
 
     const double wavelength = 20.0;
     const double amplitude = 3.0;
     final double phase = animation.value * 2 * math.pi;
 
-    for (double x = strokeWidth / 2; x <= activeWidth; x += 2.0) {
-      final double y = midY + amplitude * math.sin((x / wavelength) * 2 * math.pi - phase);
-      wavePath.lineTo(x, y);
+    double evalY(double x) {
+      final double relX = isRtl ? (maxX - x) : (x - minX);
+      return midY +
+          amplitude * math.sin((relX / wavelength) * 2 * math.pi - phase);
     }
+
+    final Path wavePath = Path()..moveTo(segStart, evalY(segStart));
+    for (double x = segStart + 2.0; x < segEnd; x += 2.0) {
+      wavePath.lineTo(x, evalY(x));
+    }
+    wavePath.lineTo(segEnd, evalY(segEnd));
 
     canvas.drawPath(wavePath, activePaint);
   }
@@ -149,6 +232,8 @@ class _WavyProgressPainter extends CustomPainter {
         oldDelegate.progress != progress ||
         oldDelegate.color != color ||
         oldDelegate.backgroundColor != backgroundColor ||
-        oldDelegate.strokeWidth != strokeWidth;
+        oldDelegate.strokeWidth != strokeWidth ||
+        oldDelegate.textDirection != textDirection ||
+        oldDelegate.reduceMotion != reduceMotion;
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_layout.dart';
+import '../theme/app_theme.dart';
 
 /// Semantic types for [AppSnackBar].
 enum SnackBarType {
@@ -26,8 +27,15 @@ class AppSnackBar {
     Duration duration = const Duration(seconds: 4),
     SnackBarType type = SnackBarType.info,
   }) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final snackTextStyle = theme.snackBarTheme.contentTextStyle ??
+        theme.textTheme.bodyMedium;
+
+    // SnackBar renders on inverseSurface (light surface in dark mode, dark surface in light mode).
+    final Color successColor = theme.brightness == Brightness.dark
+        ? AppSemanticColors.light.success
+        : AppSemanticColors.dark.success;
 
     IconData effectiveIcon;
     Color effectiveIconColor;
@@ -35,7 +43,7 @@ class AppSnackBar {
     switch (type) {
       case SnackBarType.success:
         effectiveIcon = icon ?? Icons.check_circle_rounded;
-        effectiveIconColor = iconColor ?? colorScheme.inversePrimary;
+        effectiveIconColor = iconColor ?? successColor;
         break;
       case SnackBarType.error:
         effectiveIcon = icon ?? Icons.error_outline_rounded;
@@ -65,9 +73,8 @@ class AppSnackBar {
           Expanded(
             child: Text(
               message,
-              style: textTheme.bodyMedium?.copyWith(
+              style: snackTextStyle?.copyWith(
                 color: colorScheme.onInverseSurface,
-                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -134,6 +141,24 @@ class AppSnackBar {
       context,
       message: message,
       type: SnackBarType.error,
+      action: action,
+      duration: duration,
+      clearPrevious: clearPrevious,
+    );
+  }
+
+  /// Displays a warning [AppSnackBar] with [Icons.warning_amber_rounded].
+  static void showWarning(
+    BuildContext context, {
+    required String message,
+    SnackBarAction? action,
+    Duration duration = const Duration(seconds: 4),
+    bool clearPrevious = true,
+  }) {
+    show(
+      context,
+      message: message,
+      type: SnackBarType.warning,
       action: action,
       duration: duration,
       clearPrevious: clearPrevious,

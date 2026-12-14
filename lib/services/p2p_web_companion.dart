@@ -600,9 +600,25 @@ class P2pWebCompanion {
       --accent: #6B4EFF;
       --accent-ink: #FFFFFF;
       --danger: #FF6B6B;
+      --success: #4CAF50;
       --text-heading: 1.375rem;
       --text-body: 1rem;
       --text-sm: 0.875rem;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #F6F5F9;
+        --bg-elevated: #FFFFFF;
+        --bg-subtle: #EDEBF5;
+        --border: rgba(20, 19, 24, 0.12);
+        --text: #1B1A22;
+        --text-muted: #5A576B;
+        --accent: #5538EE;
+        --accent-ink: #FFFFFF;
+        --danger: #C62828;
+        --success: #146C32;
+      }
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -816,6 +832,33 @@ class P2pWebCompanion {
       max-width: 65ch;
     }
 
+    .reader-body .chk {
+      padding: 4px 8px;
+      margin: 4px 0;
+      border-radius: 8px;
+      background-color: var(--bg-subtle);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: var(--text-sm);
+    }
+
+    .compose-form {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .compose-form.hidden { display: none; }
+
+    .status-toast {
+      margin: 0 0 12px;
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--success);
+    }
+
+    .status-toast.is-error { color: var(--danger); }
+
     .hidden { display: none; }
 
     @media (max-width: 760px) {
@@ -861,12 +904,13 @@ class P2pWebCompanion {
         <article class="reader-pane" id="reader-pane">
           <h2 class="reader-title" id="reader-title">Select a note</h2>
           <p class="reader-meta" id="reader-meta">Local Wi-Fi session. Locked notes remain hidden on device.</p>
+          <p class="status-toast hidden" id="companion-toast" role="status"></p>
           <div class="reader-body" id="reader-body"></div>
-          <form id="compose-form" class="hidden" style="margin-top:16px; display:none; gap:8px; flex-direction:column;">
+          <form id="compose-form" class="compose-form hidden">
             <input class="search-input" id="compose-title" type="text" placeholder="Note title" style="max-width:none;">
-            <textarea class="search-input" id="compose-body" rows="7" placeholder="Write note content..." style="max-width:none; font-family:inherit;"></textarea>
-            <div style="display:flex; gap:8px;">
-              <button class="primary-btn" type="submit" style="margin-top:0;">Save to Phone</button>
+            <textarea class="search-input" id="compose-body" rows="8" placeholder="Write note content..." style="max-width:none; font-family:inherit; resize:vertical;"></textarea>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="primary-btn" id="save-note-btn" type="submit" style="margin-top:0; width:auto; padding:0 24px;">Save to Phone</button>
               <button class="action-btn" id="cancel-compose-btn" type="button">Cancel</button>
             </div>
           </form>
@@ -898,8 +942,20 @@ class P2pWebCompanion {
       var composeForm = document.getElementById('compose-form');
       var composeTitle = document.getElementById('compose-title');
       var composeBody = document.getElementById('compose-body');
+      var saveNoteBtn = document.getElementById('save-note-btn');
       var cancelComposeBtn = document.getElementById('cancel-compose-btn');
+      var companionToast = document.getElementById('companion-toast');
       var editingNoteId = '';
+
+      function showToast(msg, isError) {
+        companionToast.textContent = msg;
+        companionToast.classList.toggle('is-error', Boolean(isError));
+        companionToast.classList.remove('hidden');
+      }
+
+      function hideToast() {
+        companionToast.classList.add('hidden');
+      }
 
       unlockForm.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -986,7 +1042,8 @@ class P2pWebCompanion {
         activeNoteId = id;
         var note = allNotes.find(function (n) { return n.id === id; });
         if (!note) return;
-        composeForm.style.display = 'none';
+        composeForm.classList.add('hidden');
+        readerBody.classList.remove('hidden');
         editNoteBtn.classList.remove('hidden');
         readerTitle.textContent = note.title || 'Untitled';
         var tagsText = (note.tags && note.tags.length) ? ' · Tags: ' + note.tags.join(', ') : '';
@@ -999,30 +1056,49 @@ class P2pWebCompanion {
       }
 
       newNoteBtn.addEventListener('click', function () {
+        hideToast();
         editingNoteId = '';
         composeTitle.value = '';
         composeBody.value = '';
-        composeForm.style.display = 'flex';
+        readerTitle.textContent = 'New Note';
+        readerMeta.textContent = 'Creating a new note on device';
+        readerBody.classList.add('hidden');
+        composeForm.classList.remove('hidden');
         editNoteBtn.classList.add('hidden');
+        composeTitle.focus();
       });
 
       editNoteBtn.addEventListener('click', function () {
         var note = allNotes.find(function (n) { return n.id === activeNoteId; });
         if (!note) return;
+        hideToast();
         editingNoteId = note.id;
         composeTitle.value = note.title || '';
         composeBody.value = note.plainText || '';
-        composeForm.style.display = 'flex';
+        readerBody.classList.add('hidden');
+        editNoteBtn.classList.add('hidden');
+        composeForm.classList.remove('hidden');
+        composeBody.focus();
       });
 
       cancelComposeBtn.addEventListener('click', function () {
-        composeForm.style.display = 'none';
-        if (activeNoteId) editNoteBtn.classList.remove('hidden');
+        hideToast();
+        composeForm.classList.add('hidden');
+        readerBody.classList.remove('hidden');
+        if (activeNoteId) {
+          selectNote(activeNoteId);
+        } else {
+          readerTitle.textContent = 'Select a note';
+          readerMeta.textContent = 'Local Wi-Fi session. Locked notes remain hidden on device.';
+        }
       });
 
       composeForm.addEventListener('submit', function (e) {
         e.preventDefault();
         if (!sessionToken) return;
+        hideToast();
+        saveNoteBtn.disabled = true;
+        saveNoteBtn.textContent = 'Saving...';
         fetch('/api/companion/note', {
           method: 'POST',
           headers: {
@@ -1036,17 +1112,23 @@ class P2pWebCompanion {
           })
         })
           .then(function (res) {
-            if (!res.ok) throw new Error('Save failed');
+            if (!res.ok) throw new Error('Save failed (' + res.status + ')');
             return res.json();
           })
           .then(function (data) {
-            composeForm.style.display = 'none';
+            composeForm.classList.add('hidden');
+            readerBody.classList.remove('hidden');
+            showToast('Saved to phone successfully.', false);
             return loadNotes().then(function () {
               if (data.note && data.note.id) selectNote(data.note.id);
             });
           })
           .catch(function (err) {
-            readerMeta.textContent = err.message || 'Unable to save note.';
+            showToast(err.message || 'Unable to save note.', true);
+          })
+          .finally(function () {
+            saveNoteBtn.disabled = false;
+            saveNoteBtn.textContent = 'Save to Phone';
           });
       });
 
@@ -1072,7 +1154,7 @@ class P2pWebCompanion {
             setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
           })
           .catch(function (err) {
-            readerMeta.textContent = err.message || 'Download failed.';
+            showToast(err.message || 'Download failed.', true);
           });
       });
     })();

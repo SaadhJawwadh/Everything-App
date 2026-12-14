@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_dialog.dart';
+import '../../../../core/ui/app_snack_bar.dart';
 import '../../../../utils/quill_checklist_helper.dart';
 import '../../../settings/providers/settings_provider.dart';
 import '../../../../services/local_ai_service.dart';
@@ -34,27 +36,12 @@ class NoteAiOptionsSheet {
     bool isLoading = false;
     String? statusText;
 
-    final reduceMotion = AppLayout.shouldReduceMotion(context);
-    await showModalBottomSheet(
+    await AppBottomSheet.show<void>(
       context: context,
-      showDragHandle: true,
       isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-      sheetAnimationStyle: reduceMotion
-          ? AnimationStyle.noAnimation
-          : const AnimationStyle(
-              duration: AppLayout.animModal,
-              reverseDuration: AppLayout.animFast,
-              curve: AppLayout.curveSheet,
-              reverseCurve: AppLayout.curveEmphasizedAccelerate,
-            ),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppLayout.radiusXXL)),
-      ),
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (sheetContext, setModalState) {
+      padding: EdgeInsets.zero,
+      child: StatefulBuilder(
+        builder: (sheetContext, setModalState) {
             final theme = Theme.of(sheetContext);
             final colorScheme = theme.colorScheme;
 
@@ -93,15 +80,11 @@ class NoteAiOptionsSheet {
                 ? 'Selected text (${targetText.length} chars)'
                 : 'Entire note (${targetText.length} chars)';
 
-            return SafeArea(
+            return SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
               child: Padding(
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
-                ),
-                child: SingleChildScrollView(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    child: Column(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -570,11 +553,9 @@ class NoteAiOptionsSheet {
                                 onContentModified();
                                 nav.pop();
                                 if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text('Added ${extracted.length} checklist task${extracted.length == 1 ? '' : 's'}'),
-                                      behavior: SnackBarBehavior.floating,
-                                    ),
+                                  AppSnackBar.showSuccess(
+                                    context,
+                                    message: 'Added ${extracted.length} checklist task${extracted.length == 1 ? '' : 's'}',
                                   );
                                 }
                               },
@@ -584,12 +565,9 @@ class NoteAiOptionsSheet {
                       ],
                     ),
                   ),
-                ),
-              ),
-            );
+                );
           },
-        );
-      },
+        ),
     );
   }
 
@@ -605,33 +583,15 @@ class NoteAiOptionsSheet {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    final reduceMotion = AppLayout.shouldReduceMotion(context);
-    await showModalBottomSheet(
+    await AppBottomSheet.show<void>(
       context: context,
       isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: colorScheme.surfaceContainerHigh,
-      sheetAnimationStyle: reduceMotion
-          ? AnimationStyle.noAnimation
-          : const AnimationStyle(
-              duration: AppLayout.animModal,
-              reverseDuration: AppLayout.animFast,
-              curve: AppLayout.curveSheet,
-              reverseCurve: AppLayout.curveEmphasizedAccelerate,
-            ),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppLayout.radiusXXL)),
-      ),
-      builder: (ctx) {
-        return SafeArea(
-          child: SingleChildScrollView(
+      padding: EdgeInsets.zero,
+      child: Builder(
+        builder: (ctx) {
+          return SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.only(
-              left: 20,
-              right: 20,
-              top: 16,
-              bottom: MediaQuery.viewInsetsOf(ctx).bottom + 20,
-            ),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -640,14 +600,16 @@ class NoteAiOptionsSheet {
                   children: [
                     Icon(Icons.auto_awesome, color: colorScheme.primary, size: 22),
                     const SizedBox(width: 8),
-                    Text(
-                      title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                    const Spacer(),
                     IconButton(
+                      tooltip: 'Close',
                       icon: const Icon(Icons.close),
                       onPressed: () => Navigator.of(ctx).pop(),
                     ),
@@ -672,8 +634,10 @@ class NoteAiOptionsSheet {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.end,
                   children: [
                     OutlinedButton.icon(
                       icon: const Icon(Icons.post_add_outlined, size: 18),
@@ -694,8 +658,7 @@ class NoteAiOptionsSheet {
                         Navigator.of(ctx).pop();
                       },
                     ),
-                    const SizedBox(width: 10),
-                      FilledButton.icon(
+                    FilledButton.icon(
                       icon: const Icon(Icons.check, size: 18),
                       label: Text(isSelection ? 'Replace Selection' : 'Replace All'),
                       onPressed: () async {
@@ -743,9 +706,9 @@ class NoteAiOptionsSheet {
                 ),
               ],
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 

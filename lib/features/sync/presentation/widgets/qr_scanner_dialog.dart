@@ -123,16 +123,13 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
               ],
             ),
           ),
-          Center(
-            child: Container(
-              width: 250,
-              height: 250,
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: Theme.of(context).colorScheme.primary,
-                  width: 3,
+          // Viewfinder cutout scrim + precision corner reticles (keeps single Positioned in Stack)
+          IgnorePointer(
+            child: SizedBox.expand(
+              child: CustomPaint(
+                painter: _ScannerReticlePainter(
+                  accentColor: Theme.of(context).colorScheme.primary,
                 ),
-                borderRadius: BorderRadius.circular(AppLayout.radiusL),
               ),
             ),
           ),
@@ -140,4 +137,78 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
       ),
     );
   }
+}
+
+class _ScannerReticlePainter extends CustomPainter {
+  final Color accentColor;
+
+  _ScannerReticlePainter({required this.accentColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final frameRect = Rect.fromCenter(
+      center: Offset(size.width / 2, size.height / 2),
+      width: 240,
+      height: 240,
+    );
+    final frameRRect = RRect.fromRectAndRadius(frameRect, const Radius.circular(20));
+    final cutoutPath = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addRRect(frameRRect);
+
+    canvas.drawPath(
+      cutoutPath,
+      Paint()..color = Colors.black.withValues(alpha: 0.42),
+    );
+
+    final borderPaint = Paint()
+      ..color = accentColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0
+      ..strokeCap = StrokeCap.round;
+
+    const corner = 28.0;
+    const r = 18.0;
+    // Top-left bracket
+    canvas.drawPath(
+      Path()
+        ..moveTo(frameRect.left, frameRect.top + corner)
+        ..lineTo(frameRect.left, frameRect.top + r)
+        ..quadraticBezierTo(frameRect.left, frameRect.top, frameRect.left + r, frameRect.top)
+        ..lineTo(frameRect.left + corner, frameRect.top),
+      borderPaint,
+    );
+    // Top-right bracket
+    canvas.drawPath(
+      Path()
+        ..moveTo(frameRect.right - corner, frameRect.top)
+        ..lineTo(frameRect.right - r, frameRect.top)
+        ..quadraticBezierTo(frameRect.right, frameRect.top, frameRect.right, frameRect.top + r)
+        ..lineTo(frameRect.right, frameRect.top + corner),
+      borderPaint,
+    );
+    // Bottom-left bracket
+    canvas.drawPath(
+      Path()
+        ..moveTo(frameRect.left, frameRect.bottom - corner)
+        ..lineTo(frameRect.left, frameRect.bottom - r)
+        ..quadraticBezierTo(frameRect.left, frameRect.bottom, frameRect.left + r, frameRect.bottom)
+        ..lineTo(frameRect.left + corner, frameRect.bottom),
+      borderPaint,
+    );
+    // Bottom-right bracket
+    canvas.drawPath(
+      Path()
+        ..moveTo(frameRect.right - corner, frameRect.bottom)
+        ..lineTo(frameRect.right - r, frameRect.bottom)
+        ..quadraticBezierTo(frameRect.right, frameRect.bottom, frameRect.right, frameRect.bottom - r)
+        ..lineTo(frameRect.right, frameRect.bottom - corner),
+      borderPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScannerReticlePainter oldDelegate) =>
+      oldDelegate.accentColor != accentColor;
 }

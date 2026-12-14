@@ -11,6 +11,8 @@ import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_snack_bar.dart';
+import '../../../../core/ui/edge_fade_mask.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../services/hybrid_local_ai_service.dart';
 import '../../../../services/local_ai_service.dart';
 import '../../models/story_card_aspect_ratio.dart';
@@ -88,6 +90,7 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
   bool _isExporting = false;
   bool _isEditingText = false;
   bool _isSummarizing = false;
+  bool _showSafeZones = false;
   String? _preAiHighlightText;
   PageController? _carouselController;
   String? _feedbackMessage;
@@ -510,6 +513,7 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
     final textTheme = theme.textTheme;
 
     final mediaQuery = MediaQuery.of(context);
+    final l10n = AppLocalizations.of(context);
     final availableHeight = mediaQuery.size.height;
     final maxHeight = availableHeight * 0.88;
 
@@ -685,49 +689,63 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
               child: SizedBox(
                 width: previewWidth,
                 height: previewHeight,
-                child: _config.slides.length <= 1
-                    ? FittedBox(
-                        fit: BoxFit.contain,
-                        child: SizedBox(
-                          width: _config.aspectRatio.baseLogicalWidth,
-                          height: _config.aspectRatio.baseLogicalHeight,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(AppLayout.radiusM),
-                            child: RepaintBoundary(
-                              key: _repaintKey,
-                              child: StoryCardPreview(config: _config),
-                            ),
-                          ),
-                        ),
-                      )
-                    : PageView.builder(
-                        controller: _carouselController,
-                        physics: const BouncingScrollPhysics(),
-                        itemCount: _config.slides.length,
-                        onPageChanged: (pageIdx) {
-                          AppHaptics.selectionClick();
-                          setState(() {
-                            _config = _config.copyWith(currentSlideIndex: pageIdx);
-                          });
-                        },
-                        itemBuilder: (context, idx) {
-                          final slideConfig = _config.copyWith(currentSlideIndex: idx);
-                          final cardWidget = StoryCardPreview(config: slideConfig);
-                          return FittedBox(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _config.slides.length <= 1
+                        ? FittedBox(
                             fit: BoxFit.contain,
                             child: SizedBox(
                               width: _config.aspectRatio.baseLogicalWidth,
                               height: _config.aspectRatio.baseLogicalHeight,
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(AppLayout.radiusM),
-                                child: idx == _config.currentSlideIndex
-                                    ? RepaintBoundary(key: _repaintKey, child: cardWidget)
-                                    : cardWidget,
+                                child: RepaintBoundary(
+                                  key: _repaintKey,
+                                  child: StoryCardPreview(config: _config),
+                                ),
                               ),
                             ),
-                          );
-                        },
+                          )
+                        : PageView.builder(
+                            controller: _carouselController,
+                            physics: const BouncingScrollPhysics(),
+                            itemCount: _config.slides.length,
+                            onPageChanged: (pageIdx) {
+                              AppHaptics.selectionClick();
+                              setState(() {
+                                _config = _config.copyWith(currentSlideIndex: pageIdx);
+                              });
+                            },
+                            itemBuilder: (context, idx) {
+                              final slideConfig = _config.copyWith(currentSlideIndex: idx);
+                              final cardWidget = StoryCardPreview(config: slideConfig);
+                              return FittedBox(
+                                fit: BoxFit.contain,
+                                child: SizedBox(
+                                  width: _config.aspectRatio.baseLogicalWidth,
+                                  height: _config.aspectRatio.baseLogicalHeight,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                                    child: idx == _config.currentSlideIndex
+                                        ? RepaintBoundary(key: _repaintKey, child: cardWidget)
+                                        : cardWidget,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                    if (_showSafeZones)
+                      IgnorePointer(
+                        child: CustomPaint(
+                          painter: _StorySafeZonePainter(
+                            color: colorScheme.primary,
+                            isStory: _config.aspectRatio == StoryCardAspectRatio.story,
+                          ),
+                        ),
                       ),
+                  ],
+                ),
               ),
             ),
             if (_config.slides.length > 1) ...[
@@ -849,33 +867,82 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
               ),
             ),
             const SizedBox(height: 4),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              child: Row(
-                children: StoryCardFontStyle.values.map((style) {
-                  final isSelected = _config.fontStyle == style;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 6.0),
-                    child: FilterChip(
-                      showCheckmark: false,
-                      label: Text(
-                        style.label,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            EdgeFadeMask(
+              axis: EdgeFadeAxis.horizontalRight,
+              fadeColor: colorScheme.surfaceContainerHigh,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  children: StoryCardFontStyle.values.map((style) {
+                    final isSelected = _config.fontStyle == style;
+                    return Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 6.0),
+                      child: FilterChip(
+                        showCheckmark: false,
+                        label: Text(
+                          style.label,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                          ),
                         ),
+                        selected: isSelected,
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
+                        onSelected: (_) {
+                          AppHaptics.selectionClick();
+                          setState(() => _config = _config.copyWith(fontStyle: style));
+                          _savePreference(fontStyle: style);
+                        },
                       ),
-                      selected: isSelected,
-                      materialTapTargetSize: MaterialTapTargetSize.padded,
-                      onSelected: (_) {
-                        AppHaptics.selectionClick();
-                        setState(() => _config = _config.copyWith(fontStyle: style));
-                        _savePreference(fontStyle: style);
-                      },
-                    ),
-                  );
-                }).toList(),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppLayout.spaceM),
+
+            // Controls 3: Word Limit Selector
+            Text(
+              l10n?.wordLimit ?? 'Word Limit',
+              style: textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 4),
+            EdgeFadeMask(
+              axis: EdgeFadeAxis.horizontalRight,
+              fadeColor: colorScheme.surfaceContainerHigh,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  children: StoryCardWordLimit.values.map((limit) {
+                    final isSelected = _config.wordLimit == limit;
+                    return Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 6.0),
+                      child: ChoiceChip(
+                        showCheckmark: false,
+                        label: Text(
+                          limit.label,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                          ),
+                        ),
+                        selected: isSelected,
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
+                        onSelected: (_) {
+                          AppHaptics.selectionClick();
+                          setState(() {
+                            _updateConfig(_config.copyWith(wordLimit: limit, currentSlideIndex: 0));
+                          });
+                        },
+                      ),
+                    );
+                  }).toList(),
+                ),
               ),
             ),
             const SizedBox(height: AppLayout.spaceM),
@@ -889,55 +956,59 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
               ),
             ),
             const SizedBox(height: 4),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              child: Row(
-                children: StoryCardThemePreset.values.map((preset) {
-                  final isSelected = _config.themePreset == preset;
-                  final swatchStyle = StoryCardThemeStyle.resolve(
-                    preset: preset,
-                    appTheme: theme,
-                    noteColorValue: _config.noteColorValue,
-                  );
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 6.0),
-                    child: ChoiceChip(
-                      showCheckmark: false,
-                      avatar: Container(
-                        width: 16,
-                        height: 16,
-                        decoration: BoxDecoration(
-                          color: swatchStyle.background,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: swatchStyle.accent,
-                            width: 2.0,
+            EdgeFadeMask(
+              axis: EdgeFadeAxis.horizontalRight,
+              fadeColor: colorScheme.surfaceContainerHigh,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  children: StoryCardThemePreset.values.map((preset) {
+                    final isSelected = _config.themePreset == preset;
+                    final swatchStyle = StoryCardThemeStyle.resolve(
+                      preset: preset,
+                      appTheme: theme,
+                      noteColorValue: _config.noteColorValue,
+                    );
+                    return Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 6.0),
+                      child: ChoiceChip(
+                        showCheckmark: false,
+                        avatar: Container(
+                          width: 16,
+                          height: 16,
+                          decoration: BoxDecoration(
+                            color: swatchStyle.background,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: swatchStyle.accent,
+                              width: 2.0,
+                            ),
                           ),
                         ),
-                      ),
-                      label: Text(
-                        preset.label,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                        label: Text(
+                          preset.label,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                          ),
                         ),
+                        selected: isSelected,
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
+                        onSelected: (_) {
+                          AppHaptics.selectionClick();
+                          setState(() => _config = _config.copyWith(themePreset: preset));
+                          _savePreference(themePreset: preset);
+                        },
                       ),
-                      selected: isSelected,
-                      materialTapTargetSize: MaterialTapTargetSize.padded,
-                      onSelected: (_) {
-                        AppHaptics.selectionClick();
-                        setState(() => _config = _config.copyWith(themePreset: preset));
-                        _savePreference(themePreset: preset);
-                      },
-                    ),
-                  );
-                }).toList(),
+                    );
+                  }).toList(),
+                ),
               ),
             ),
             const SizedBox(height: AppLayout.spaceM),
 
-            // Controls 5: Elements & Toggles (Title, Date, Watermark)
+            // Controls 5: Elements & Toggles (Title, Date, Watermark, Safe Zones)
             Wrap(
               spacing: 6,
               runSpacing: 4,
@@ -1004,6 +1075,27 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
                     AppHaptics.selectionClick();
                     setState(() => _config = _config.copyWith(showWatermark: val));
                     _savePreference(showWatermark: val);
+                  },
+                ),
+                FilterChip(
+                  showCheckmark: false,
+                  label: Text(
+                    l10n?.safeZones ?? 'Safe Zones',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: _showSafeZones ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                  avatar: Icon(
+                    Icons.crop_free_rounded,
+                    size: 16,
+                    color: _showSafeZones ? colorScheme.primary : colorScheme.onSurfaceVariant,
+                  ),
+                  selected: _showSafeZones,
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  onSelected: (val) {
+                    AppHaptics.selectionClick();
+                    setState(() => _showSafeZones = val);
                   },
                 ),
               ],
@@ -1128,25 +1220,21 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
                         ),
                         if (isMultiSlide) ...[
                           const SizedBox(width: AppLayout.spaceS),
-                          Semantics(
-                            button: true,
-                            label: 'Share current slide only',
-                            child: SizedBox(
-                              width: 48,
-                              height: 48,
-                              child: IconButton.filledTonal(
-                                onPressed: _isExporting ? null : _shareCard,
-                                tooltip: 'Share current slide (${_config.currentSlideIndex + 1}/$slideCount)',
-                                icon: const Icon(Icons.share_rounded, size: 20),
-                                style: IconButton.styleFrom(
-                                  minimumSize: const Size(48, 48),
-                                  backgroundColor: colorScheme.surfaceContainerHighest,
-                                  foregroundColor: colorScheme.onSurface,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(AppLayout.radiusM),
-                                    side: BorderSide(
-                                      color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-                                    ),
+                          SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: IconButton.filledTonal(
+                              onPressed: _isExporting ? null : _shareCard,
+                              tooltip: 'Share current slide (${_config.currentSlideIndex + 1}/$slideCount)',
+                              icon: const Icon(Icons.share_rounded, size: 20),
+                              style: IconButton.styleFrom(
+                                minimumSize: const Size(48, 48),
+                                backgroundColor: colorScheme.surfaceContainerHighest,
+                                foregroundColor: colorScheme.onSurface,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                                  side: BorderSide(
+                                    color: colorScheme.outlineVariant.withValues(alpha: 0.7),
                                   ),
                                 ),
                               ),
@@ -1154,63 +1242,53 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
                           ),
                         ],
                         const SizedBox(width: AppLayout.spaceS),
-                        Semantics(
-                          button: true,
-                          label: isMultiSlide
-                              ? 'Save all slides to gallery'
-                              : 'Save image to gallery',
-                          child: SizedBox(
-                            width: 48,
-                            height: 48,
-                            child: IconButton.filledTonal(
-                              onPressed: _isExporting
-                                  ? null
-                                  : (isMultiSlide
-                                      ? _saveAllSlidesToGallery
-                                      : _saveCardToGallery),
-                              tooltip: isMultiSlide
-                                  ? 'Save all $slideCount slides to gallery'
-                                  : 'Save to Gallery (Pictures/EverythingApp)',
-                              icon: Icon(
-                                isMultiSlide
-                                    ? Icons.download_for_offline_outlined
-                                    : Icons.download_rounded,
-                                size: 22,
-                              ),
-                              style: IconButton.styleFrom(
-                                minimumSize: const Size(48, 48),
-                                backgroundColor: colorScheme.surfaceContainerHighest,
-                                foregroundColor: colorScheme.onSurface,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(AppLayout.radiusM),
-                                  side: BorderSide(
-                                    color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-                                  ),
+                        SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: IconButton.filledTonal(
+                            onPressed: _isExporting
+                                ? null
+                                : (isMultiSlide
+                                    ? _saveAllSlidesToGallery
+                                    : _saveCardToGallery),
+                            tooltip: isMultiSlide
+                                ? 'Save all $slideCount slides to gallery'
+                                : 'Save to Gallery (Pictures/EverythingApp)',
+                            icon: Icon(
+                              isMultiSlide
+                                  ? Icons.download_for_offline_outlined
+                                  : Icons.download_rounded,
+                              size: 22,
+                            ),
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                              backgroundColor: colorScheme.surfaceContainerHighest,
+                              foregroundColor: colorScheme.onSurface,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                                side: BorderSide(
+                                  color: colorScheme.outlineVariant.withValues(alpha: 0.7),
                                 ),
                               ),
                             ),
                           ),
                         ),
                         const SizedBox(width: AppLayout.spaceS),
-                        Semantics(
-                          button: true,
-                          label: 'Copy image to clipboard',
-                          child: SizedBox(
-                            width: 48,
-                            height: 48,
-                            child: IconButton.filledTonal(
-                              onPressed: _isExporting ? null : _copyImageToClipboard,
-                              tooltip: 'Copy Image to Clipboard',
-                              icon: const Icon(Icons.copy_rounded, size: 20),
-                              style: IconButton.styleFrom(
-                                minimumSize: const Size(48, 48),
-                                backgroundColor: colorScheme.surfaceContainerHighest,
-                                foregroundColor: colorScheme.onSurface,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(AppLayout.radiusM),
-                                  side: BorderSide(
-                                    color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-                                  ),
+                        SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: IconButton.filledTonal(
+                            onPressed: _isExporting ? null : _copyImageToClipboard,
+                            tooltip: 'Copy Image to Clipboard',
+                            icon: const Icon(Icons.copy_rounded, size: 20),
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                              backgroundColor: colorScheme.surfaceContainerHighest,
+                              foregroundColor: colorScheme.onSurface,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                                side: BorderSide(
+                                  color: colorScheme.outlineVariant.withValues(alpha: 0.7),
                                 ),
                               ),
                             ),
@@ -1227,4 +1305,48 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
       ),
     );
   }
+}
+
+class _StorySafeZonePainter extends CustomPainter {
+  final Color color;
+  final bool isStory;
+
+  const _StorySafeZonePainter({
+    required this.color,
+    required this.isStory,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final overlayPaint = Paint()
+      ..color = color.withValues(alpha: 0.14)
+      ..style = PaintingStyle.fill;
+    final guidePaint = Paint()
+      ..color = color.withValues(alpha: 0.75)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.25;
+
+    final topInset = size.height * (isStory ? 0.14 : 0.08);
+    final bottomInset = size.height * (isStory ? 0.18 : 0.08);
+    final sideInset = size.width * 0.08;
+
+    // Shade UI chrome zones at top and bottom (e.g., IG Story handle & reply bar).
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, topInset), overlayPaint);
+    canvas.drawRect(
+      Rect.fromLTWH(0, size.height - bottomInset, size.width, bottomInset),
+      overlayPaint,
+    );
+
+    final safeRect = Rect.fromLTRB(
+      sideInset,
+      topInset,
+      size.width - sideInset,
+      size.height - bottomInset,
+    );
+    canvas.drawRect(safeRect, guidePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _StorySafeZonePainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.isStory != isStory;
 }

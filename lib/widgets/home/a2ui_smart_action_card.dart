@@ -9,6 +9,7 @@ import '../../core/theme/app_layout.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_card.dart';
 import '../../core/ui/app_chip.dart';
+import '../../core/ui/app_snack_bar.dart';
 import '../../core/ui/module_lock_gate.dart';
 import '../../data/note_model.dart';
 import '../../data/transaction_category.dart';
@@ -133,6 +134,25 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
     });
   }
 
+  void _toggleContactHint(String contactName) {
+    if (_parsedAction == null) return;
+    AppHaptics.selectionClick();
+    final existing =
+        (_parsedAction!['contactHints'] as List?)?.map((e) => e.toString()).toList() ??
+            <String>[];
+    final lower = contactName.toLowerCase();
+    final hasContact = existing.any((c) => c.toLowerCase() == lower);
+    if (hasContact) {
+      existing.removeWhere((c) => c.toLowerCase() == lower);
+    } else {
+      existing.add(contactName);
+    }
+    setState(() {
+      _parsedAction = Map<String, dynamic>.from(_parsedAction!)
+        ..['contactHints'] = existing;
+    });
+  }
+
   Future<void> _executePrimaryAction(SettingsProvider settings) async {
     final action = _parsedAction;
     if (action == null || _isSaving) return;
@@ -184,14 +204,14 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
 
         final currencySymbol = AppConstants.getCurrencyInfo(settings.currency).symbol;
         final formattedAmt = '$currencySymbol ${NumberFormat('#,##0.##').format(amount)}';
-        messenger.clearSnackBars();
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              isExpense
-                  ? 'Logged expense: $description ($formattedAmt)'
-                  : 'Logged income: $description ($formattedAmt)',
-            ),
+        if (mounted) {
+          AppSnackBar.showWithMessenger(
+            messenger,
+            context: context,
+            message: isExpense
+                ? 'Logged expense: $description ($formattedAmt)'
+                : 'Logged income: $description ($formattedAmt)',
+            type: SnackBarType.success,
             action: created.id != null
                 ? SnackBarAction(
                     label: 'Undo',
@@ -202,72 +222,8 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
                     },
                   )
                 : null,
-          ),
-        );
-        widget.onActionExecuted?.call();
-      } else if (type == 'savings_goal') {
-        final amount = (action['amount'] as num?)?.toDouble() ?? 0.0;
-        final goalQuery = (action['goalQuery'] as String?) ?? '';
-        final goals = goalProvider?.activeGoals ?? goalProvider?.goals ?? const [];
-        final qLower = goalQuery.toLowerCase();
-        final matchedGoal = goals
-                .where((g) => g.title.toLowerCase().contains(qLower) || qLower.contains(g.title.toLowerCase()))
-                .firstOrNull ??
-            (goals.isNotEmpty ? goals.first : null);
-
-        if (matchedGoal == null || goalProvider == null) {
-          messenger.clearSnackBars();
-          messenger.showSnackBar(
-            const SnackBar(content: Text('No savings goal found. Create one in Finances first.')),
-          );
-          return;
-        }
-        await goalProvider.deposit(
-          goalId: matchedGoal.id,
-          amount: amount,
-          note: 'Quick command transfer',
-        );
-        await finProvider?.loadTransactions();
-        FinancialManagerScreen.refreshNotifier.value++;
-        final currencySymbol = AppConstants.getCurrencyInfo(settings.currency).symbol;
-        messenger.clearSnackBars();
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              'Transferred $currencySymbol ${NumberFormat('#,##0.##').format(amount)} to ${matchedGoal.title}',
-            ),
-          ),
-        );
-        widget.onActionExecuted?.call();
-      } else if (type == 'health_log') {
-        if (healthProvider == null) return;
-        final togglePeriod = action['togglePeriod'] == true;
-        if (togglePeriod) {
-          await healthProvider.togglePeriodStatus();
-        } else {
-          final todayKey = DailyHealthLog.formatDateKey(DateTime.now());
-          final existing = healthProvider.getDailyLogForDay(DateTime.now());
-          final symptom = action['symptom'] as String?;
-          final mood = action['mood'] as String?;
-          final updatedSymptoms = <String>{
-            ...?existing?.symptoms,
-            if (symptom != null && symptom.isNotEmpty) symptom,
-          }.toList();
-          await healthProvider.saveDailyHealthLog(
-            DailyHealthLog(
-              dateKey: todayKey,
-              flowIntensity: existing?.flowIntensity,
-              mood: mood ?? existing?.mood,
-              energyLevel: existing?.energyLevel,
-              symptoms: updatedSymptoms,
-              notes: existing?.notes ?? '',
-            ),
           );
         }
-        messenger.clearSnackBars();
-        messenger.showSnackBar(
-          SnackBar(content: Text((action['title'] as String?) ?? 'Health check-in saved')),
-        );
         widget.onActionExecuted?.call();
       } else if (type == 'todo') {
         final taskText = (action['taskText'] as String?) ?? '';
@@ -275,10 +231,12 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
         if (noteProvider != null) {
           unawaited(noteProvider.refreshNotes());
         }
-        messenger.clearSnackBars();
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text('Added to checklist: $taskText'),
+        if (mounted) {
+          AppSnackBar.showWithMessenger(
+            messenger,
+            context: context,
+            message: 'Added to checklist: $taskText',
+            type: SnackBarType.success,
             action: savedNote != null
                 ? SnackBarAction(
                     label: 'Open',
@@ -290,72 +248,8 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
                     },
                   )
                 : null,
-          ),
-        );
-        widget.onActionExecuted?.call();
-      } else if (type == 'savings_goal') {
-        final amount = (action['amount'] as num?)?.toDouble() ?? 0.0;
-        final goalQuery = (action['goalQuery'] as String?) ?? '';
-        final goals = goalProvider?.activeGoals ?? goalProvider?.goals ?? const [];
-        final qLower = goalQuery.toLowerCase();
-        final matchedGoal = goals
-                .where((g) => g.title.toLowerCase().contains(qLower) || qLower.contains(g.title.toLowerCase()))
-                .firstOrNull ??
-            (goals.isNotEmpty ? goals.first : null);
-
-        if (matchedGoal == null || goalProvider == null) {
-          messenger.clearSnackBars();
-          messenger.showSnackBar(
-            const SnackBar(content: Text('No savings goal found. Create one in Finances first.')),
-          );
-          return;
-        }
-        await goalProvider.deposit(
-          goalId: matchedGoal.id,
-          amount: amount,
-          note: 'Quick command transfer',
-        );
-        await finProvider?.loadTransactions();
-        FinancialManagerScreen.refreshNotifier.value++;
-        final currencySymbol = AppConstants.getCurrencyInfo(settings.currency).symbol;
-        messenger.clearSnackBars();
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              'Transferred $currencySymbol ${NumberFormat('#,##0.##').format(amount)} to ${matchedGoal.title}',
-            ),
-          ),
-        );
-        widget.onActionExecuted?.call();
-      } else if (type == 'health_log') {
-        if (healthProvider == null) return;
-        final togglePeriod = action['togglePeriod'] == true;
-        if (togglePeriod) {
-          await healthProvider.togglePeriodStatus();
-        } else {
-          final todayKey = DailyHealthLog.formatDateKey(DateTime.now());
-          final existing = healthProvider.getDailyLogForDay(DateTime.now());
-          final symptom = action['symptom'] as String?;
-          final mood = action['mood'] as String?;
-          final updatedSymptoms = <String>{
-            ...?existing?.symptoms,
-            if (symptom != null && symptom.isNotEmpty) symptom,
-          }.toList();
-          await healthProvider.saveDailyHealthLog(
-            DailyHealthLog(
-              dateKey: todayKey,
-              flowIntensity: existing?.flowIntensity,
-              mood: mood ?? existing?.mood,
-              energyLevel: existing?.energyLevel,
-              symptoms: updatedSymptoms,
-              notes: existing?.notes ?? '',
-            ),
           );
         }
-        messenger.clearSnackBars();
-        messenger.showSnackBar(
-          SnackBar(content: Text((action['title'] as String?) ?? 'Health check-in saved')),
-        );
         widget.onActionExecuted?.call();
       } else if (type == 'note') {
         final title = (action['title'] as String?) ?? 'Quick Note';
@@ -378,10 +272,12 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
         if (noteProvider != null) {
           unawaited(noteProvider.refreshNotes());
         }
-        messenger.clearSnackBars();
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text('Saved note: $title'),
+        if (mounted) {
+          AppSnackBar.showWithMessenger(
+            messenger,
+            context: context,
+            message: 'Saved note: $title',
+            type: SnackBarType.success,
             action: SnackBarAction(
               label: 'Undo',
               onPressed: () async {
@@ -389,72 +285,8 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
                 await noteProvider?.refreshNotes();
               },
             ),
-          ),
-        );
-        widget.onActionExecuted?.call();
-      } else if (type == 'savings_goal') {
-        final amount = (action['amount'] as num?)?.toDouble() ?? 0.0;
-        final goalQuery = (action['goalQuery'] as String?) ?? '';
-        final goals = goalProvider?.activeGoals ?? goalProvider?.goals ?? const [];
-        final qLower = goalQuery.toLowerCase();
-        final matchedGoal = goals
-                .where((g) => g.title.toLowerCase().contains(qLower) || qLower.contains(g.title.toLowerCase()))
-                .firstOrNull ??
-            (goals.isNotEmpty ? goals.first : null);
-
-        if (matchedGoal == null || goalProvider == null) {
-          messenger.clearSnackBars();
-          messenger.showSnackBar(
-            const SnackBar(content: Text('No savings goal found. Create one in Finances first.')),
-          );
-          return;
-        }
-        await goalProvider.deposit(
-          goalId: matchedGoal.id,
-          amount: amount,
-          note: 'Quick command transfer',
-        );
-        await finProvider?.loadTransactions();
-        FinancialManagerScreen.refreshNotifier.value++;
-        final currencySymbol = AppConstants.getCurrencyInfo(settings.currency).symbol;
-        messenger.clearSnackBars();
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              'Transferred $currencySymbol ${NumberFormat('#,##0.##').format(amount)} to ${matchedGoal.title}',
-            ),
-          ),
-        );
-        widget.onActionExecuted?.call();
-      } else if (type == 'health_log') {
-        if (healthProvider == null) return;
-        final togglePeriod = action['togglePeriod'] == true;
-        if (togglePeriod) {
-          await healthProvider.togglePeriodStatus();
-        } else {
-          final todayKey = DailyHealthLog.formatDateKey(DateTime.now());
-          final existing = healthProvider.getDailyLogForDay(DateTime.now());
-          final symptom = action['symptom'] as String?;
-          final mood = action['mood'] as String?;
-          final updatedSymptoms = <String>{
-            ...?existing?.symptoms,
-            if (symptom != null && symptom.isNotEmpty) symptom,
-          }.toList();
-          await healthProvider.saveDailyHealthLog(
-            DailyHealthLog(
-              dateKey: todayKey,
-              flowIntensity: existing?.flowIntensity,
-              mood: mood ?? existing?.mood,
-              energyLevel: existing?.energyLevel,
-              symptoms: updatedSymptoms,
-              notes: existing?.notes ?? '',
-            ),
           );
         }
-        messenger.clearSnackBars();
-        messenger.showSnackBar(
-          SnackBar(content: Text((action['title'] as String?) ?? 'Health check-in saved')),
-        );
         widget.onActionExecuted?.call();
       } else if (type == 'split_bill') {
         final amount = (action['amount'] as num?)?.toDouble() ?? 0.0;
@@ -540,10 +372,12 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
 
         final currencySymbol = AppConstants.getCurrencyInfo(settings.currency).symbol;
         final formattedShare = '$currencySymbol ${NumberFormat('#,##0.##').format(share)}';
-        messenger.clearSnackBars();
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text('Created split: $title ($formattedShare / person)'),
+        if (mounted) {
+          AppSnackBar.showWithMessenger(
+            messenger,
+            context: context,
+            message: 'Created split: $title ($formattedShare / person)',
+            type: SnackBarType.success,
             action: SnackBarAction(
               label: 'Undo',
               onPressed: () async {
@@ -557,8 +391,8 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
                 FinancialManagerScreen.refreshNotifier.value++;
               },
             ),
-          ),
-        );
+          );
+        }
         widget.onActionExecuted?.call();
       } else if (type == 'savings_goal') {
         final amount = (action['amount'] as num?)?.toDouble() ?? 0.0;
@@ -571,10 +405,14 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
             (goals.isNotEmpty ? goals.first : null);
 
         if (matchedGoal == null || goalProvider == null) {
-          messenger.clearSnackBars();
-          messenger.showSnackBar(
-            const SnackBar(content: Text('No savings goal found. Create one in Finances first.')),
-          );
+          if (mounted) {
+            AppSnackBar.showWithMessenger(
+              messenger,
+              context: context,
+              message: 'No savings goal found. Create one in Finances first.',
+              type: SnackBarType.warning,
+            );
+          }
           return;
         }
         await goalProvider.deposit(
@@ -585,14 +423,15 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
         await finProvider?.loadTransactions();
         FinancialManagerScreen.refreshNotifier.value++;
         final currencySymbol = AppConstants.getCurrencyInfo(settings.currency).symbol;
-        messenger.clearSnackBars();
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              'Transferred $currencySymbol ${NumberFormat('#,##0.##').format(amount)} to ${matchedGoal.title}',
-            ),
-          ),
-        );
+        if (mounted) {
+          AppSnackBar.showWithMessenger(
+            messenger,
+            context: context,
+            message:
+                'Transferred $currencySymbol ${NumberFormat('#,##0.##').format(amount)} to ${matchedGoal.title}',
+            type: SnackBarType.success,
+          );
+        }
         widget.onActionExecuted?.call();
       } else if (type == 'health_log') {
         if (healthProvider == null) return;
@@ -619,10 +458,14 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
             ),
           );
         }
-        messenger.clearSnackBars();
-        messenger.showSnackBar(
-          SnackBar(content: Text((action['title'] as String?) ?? 'Health check-in saved')),
-        );
+        if (mounted) {
+          AppSnackBar.showWithMessenger(
+            messenger,
+            context: context,
+            message: (action['title'] as String?) ?? 'Health check-in saved',
+            type: SnackBarType.success,
+          );
+        }
         widget.onActionExecuted?.call();
       }
     } finally {
@@ -897,17 +740,13 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
                   ),
                 ),
                 if (settings.isAiActive && !_isRefinedByAi)
-                  Semantics(
-                    button: true,
-                    label: 'AI Refine action details',
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: AppLayout.spaceXS),
-                      child: AppChip(
-                        label: _isRefiningWithAi ? 'Refining...' : 'AI Refine',
-                        icon: Icons.auto_awesome_rounded,
-                        isCompact: true,
-                        onTap: _isRefiningWithAi ? null : _refineWithAi,
-                      ),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: AppLayout.spaceXS),
+                    child: AppChip(
+                      label: _isRefiningWithAi ? 'Refining...' : 'AI Refine',
+                      icon: Icons.auto_awesome_rounded,
+                      isCompact: true,
+                      onTap: _isRefiningWithAi ? null : _refineWithAi,
                     ),
                   ),
               ],
@@ -918,62 +757,53 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
               runSpacing: AppLayout.spaceXS,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Semantics(
-                  button: true,
-                  label: primaryButtonLabel,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: FilledButton.icon(
-                      key: const ValueKey('a2ui_primary_action_button'),
-                      onPressed: _isSaving ? null : () => _executePrimaryAction(settings),
-                      icon: const Icon(Icons.add_task_rounded, size: 18),
-                      label: Text(primaryButtonLabel),
-                    ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: FilledButton.icon(
+                    key: const ValueKey('a2ui_primary_action_button'),
+                    onPressed: _isSaving ? null : () => _executePrimaryAction(settings),
+                    icon: const Icon(Icons.add_task_rounded, size: 18),
+                    label: Text(primaryButtonLabel),
                   ),
                 ),
-                Semantics(
-                  button: true,
-                  label: 'Edit before saving',
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: OutlinedButton.icon(
-                      key: const ValueKey('a2ui_edit_action_button'),
-                      onPressed: () => _openEditor(settings),
-                      icon: const Icon(Icons.tune_rounded, size: 17),
-                      label: const Text('Edit'),
-                    ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('a2ui_edit_action_button'),
+                    onPressed: () => _openEditor(settings),
+                    icon: const Icon(Icons.tune_rounded, size: 17),
+                    label: const Text('Edit'),
                   ),
                 ),
                 if (type == 'transaction')
-                  Semantics(
-                    button: true,
-                    label: 'Switch account type',
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      child: Center(
-                        widthFactor: 1.0,
-                        child: AppChip(
-                          key: const ValueKey('a2ui_account_toggle_chip'),
-                          label: (action['accountType'] == AccountType.savings)
-                              ? 'Savings Vault'
-                              : 'Daily Account',
-                          icon: (action['accountType'] == AccountType.savings)
-                              ? Icons.savings_outlined
-                              : Icons.account_balance_wallet_outlined,
-                          isSelected: action['accountType'] == AccountType.savings,
-                          onTap: _toggleAccountType,
-                        ),
-                      ),
-                    ),
+                  AppChip(
+                    key: const ValueKey('a2ui_account_toggle_chip'),
+                    label: (action['accountType'] == AccountType.savings)
+                        ? 'Savings Vault'
+                        : 'Daily Account',
+                    icon: (action['accountType'] == AccountType.savings)
+                        ? Icons.savings_outlined
+                        : Icons.account_balance_wallet_outlined,
+                    isSelected: action['accountType'] == AccountType.savings,
+                    onTap: _toggleAccountType,
                   ),
                 if (type == 'split_bill')
                   ...(Provider.of<SplitBillProvider?>(context)?.recentContacts ?? const [])
                       .take(2)
-                      .map((c) => AppChip(
-                            label: c.name,
-                            icon: Icons.person_outline_rounded,
-                            isCompact: true,
-                          )),
+                      .map((c) {
+                    final hints = (action['contactHints'] as List?)
+                            ?.map((e) => e.toString().toLowerCase())
+                            .toList() ??
+                        const <String>[];
+                    final isSelected = hints.contains(c.name.toLowerCase());
+                    return AppChip(
+                      label: c.name,
+                      icon: Icons.person_outline_rounded,
+                      isCompact: true,
+                      isSelected: isSelected,
+                      onTap: () => _toggleContactHint(c.name),
+                    );
+                  }),
                 if (type == 'health_log')
                   AppChip(
                     label: DateFormat.MMMd().format(DateTime.now()),

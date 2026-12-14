@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_localizations.dart';
 import '../theme/app_layout.dart';
 import '../theme/app_theme.dart';
 
@@ -26,18 +27,22 @@ class ExpressiveSliverAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusBarHeight = MediaQuery.paddingOf(context).top;
-    final totalHeight = statusBarHeight + height + 12.0;
+    final padding = MediaQuery.paddingOf(context);
+    final statusBarHeight = padding.top;
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.3);
+    final effectiveHeight = height * textScale;
+    final totalHeight = statusBarHeight + effectiveHeight + 12.0;
+
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     Widget? leadingWidget = leading;
     if (leadingWidget == null && showBackButton) {
       leadingWidget = IconButton(
-        icon: const Icon(Icons.arrow_back),
-        tooltip: 'Back',
-        onPressed: onBackPressed ??
-            () {
-              Navigator.pop(context);
-            },
+        icon: const Icon(Icons.arrow_back_rounded),
+        tooltip: l10n?.back ?? 'Back',
+        onPressed: onBackPressed ?? () => Navigator.pop(context),
       );
     }
 
@@ -45,20 +50,14 @@ class ExpressiveSliverAppBar extends StatelessWidget {
     if (title != null) {
       headerContent = title!;
     } else {
-      final theme = Theme.of(context);
       headerContent = Text(
         titleText ?? '',
         style: theme.textTheme.titleLarge?.copyWith(
-              fontFamily: AppTheme.fontGoogleSansFlex,
-              fontFamilyFallback: AppTheme.fontFallbacks,
-              fontWeight: FontWeight.bold,
-              fontSize: 18,
-              fontVariations: AppTheme.buildFontVariations(
-                size: 18.0,
-                brightness: theme.brightness,
-                weight: 700,
-              ),
-            ),
+          fontFamily: AppTheme.fontGoogleSansFlex,
+          fontFamilyFallback: AppTheme.fontFallbacks,
+          fontWeight: FontWeight.bold,
+          fontSize: 18,
+        ),
         overflow: TextOverflow.ellipsis,
       );
     }
@@ -73,30 +72,29 @@ class ExpressiveSliverAppBar extends StatelessWidget {
       toolbarHeight: totalHeight,
       titleSpacing: 0,
       automaticallyImplyLeading: false,
-      flexibleSpace: Container(
-        padding: EdgeInsets.only(
-          top: statusBarHeight + 6,
-          left: AppLayout.spaceL,
-          right: AppLayout.spaceL,
-          bottom: 6,
-        ),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerLow,
-          border: null,
-        ),
-        child: Align(
-          alignment: Alignment.center,
-          child: SizedBox(
-            height: height,
-            child: Row(
-              children: [
-                if (leadingWidget != null) ...[
-                  leadingWidget,
-                  const SizedBox(width: AppLayout.spaceXS),
+      flexibleSpace: Material(
+        color: colorScheme.surfaceContainerLow,
+        child: Padding(
+          padding: EdgeInsetsDirectional.only(
+            top: statusBarHeight + 6,
+            start: AppLayout.spaceL + padding.left,
+            end: AppLayout.spaceL + padding.right,
+            bottom: 6,
+          ),
+          child: Align(
+            alignment: Alignment.center,
+            child: SizedBox(
+              height: effectiveHeight,
+              child: Row(
+                children: [
+                  if (leadingWidget != null) ...[
+                    leadingWidget,
+                    const SizedBox(width: AppLayout.spaceXS),
+                  ],
+                  Expanded(child: headerContent),
+                  if (actions != null) ...actions!,
                 ],
-                Expanded(child: headerContent),
-                if (actions != null) ...actions!,
-              ],
+              ),
             ),
           ),
         ),

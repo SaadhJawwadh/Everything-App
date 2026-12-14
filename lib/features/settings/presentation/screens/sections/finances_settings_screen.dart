@@ -331,7 +331,7 @@ class FinancesSettingsScreen extends StatelessWidget {
                       ),
                     ],
 
-                    const SizedBox(height: AppLayout.fabBottomPadding),
+                    SizedBox(height: AppLayout.bottomScrollClearance(context)),
                   ]),
                 ),
               ),

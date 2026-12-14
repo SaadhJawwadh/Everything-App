@@ -4,12 +4,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_quill/quill_delta.dart';
 import 'package:flutter_quill_extensions/flutter_quill_extensions.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_dialog.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../settings/providers/settings_provider.dart';
 import '../../../../utils/quill_checklist_helper.dart';
 import 'note_completed_checklist_card.dart';
@@ -37,6 +39,8 @@ class NoteEditorCanvas extends StatelessWidget {
   final bool isEditingTableCell;
   final List<String> noteUrls;
   final bool isKeyboardOpen;
+  final int? wordCount;
+  final DateTime? lastEditedAt;
   final VoidCallback onPickReminder;
   final VoidCallback onClearReminder;
   final VoidCallback onPickFolder;
@@ -72,6 +76,8 @@ class NoteEditorCanvas extends StatelessWidget {
     required this.isEditingTableCell,
     required this.noteUrls,
     required this.isKeyboardOpen,
+    this.wordCount,
+    this.lastEditedAt,
     required this.onPickReminder,
     required this.onClearReminder,
     required this.onPickFolder,
@@ -129,6 +135,9 @@ class NoteEditorCanvas extends StatelessWidget {
                     readOnly: isNoteInTrash,
                     style: theme.textTheme.headlineMedium?.copyWith(
                       color: textColor,
+                      fontSize: 30,
+                      height: 1.2,
+                      letterSpacing: -0.5,
                       fontWeight: FontWeight.bold,
                     ),
                     decoration: InputDecoration(
@@ -139,6 +148,9 @@ class NoteEditorCanvas extends StatelessWidget {
                       contentPadding: EdgeInsets.zero,
                       hintStyle: theme.textTheme.headlineMedium?.copyWith(
                         color: hintColor,
+                        fontSize: 30,
+                        height: 1.2,
+                        letterSpacing: -0.5,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -147,6 +159,43 @@ class NoteEditorCanvas extends StatelessWidget {
                     autocorrect: true,
                     maxLines: null,
                   ),
+                  if (lastEditedAt != null || wordCount != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4, bottom: 8),
+                      child: Builder(
+                        builder: (context) {
+                          final l10n = AppLocalizations.of(context);
+                          final metaParts = <String>[];
+                          if (lastEditedAt != null) {
+                            final now = DateTime.now();
+                            final diff = now.difference(lastEditedAt!);
+                            final timeLabel = diff.inMinutes < 1
+                                ? 'just now'
+                                : (diff.inHours < 24 &&
+                                        lastEditedAt!.day == now.day &&
+                                        lastEditedAt!.month == now.month &&
+                                        lastEditedAt!.year == now.year
+                                    ? DateFormat.jm().format(lastEditedAt!)
+                                    : DateFormat.MMMd().format(lastEditedAt!));
+                            metaParts.add(
+                              l10n?.editedAgo(timeLabel) ?? 'Edited $timeLabel',
+                            );
+                          }
+                          if (wordCount != null) {
+                            metaParts.add(
+                              l10n?.wordsCount(wordCount!) ?? '$wordCount words',
+                            );
+                          }
+                          return Text(
+                            metaParts.join(' · '),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: noteScheme.onSurfaceVariant,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
                   NoteMetadataChipsBar(
                     reminderAt: reminderAt,
                     isNoteLocked: isNoteLocked,
@@ -270,9 +319,9 @@ class NoteEditorCanvas extends StatelessWidget {
                                       removeElevation: true,
                                       borderRadius: 12,
                                     ),
-                                    Positioned(
+                                    PositionedDirectional(
                                       top: 2,
-                                      right: 2,
+                                      end: 2,
                                       child: SizedBox(
                                         width: 48,
                                         height: 48,
@@ -342,7 +391,7 @@ class NoteEditorCanvas extends StatelessWidget {
                       },
                     ),
                   ),
-                  SizedBox(height: isKeyboardOpen ? 220 : 100),
+                  SizedBox(height: isKeyboardOpen ? 180 : 112),
                 ],
               ),
             ),

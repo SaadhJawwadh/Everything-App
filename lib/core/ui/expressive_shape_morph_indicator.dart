@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../l10n/app_localizations.dart';
 import '../theme/app_layout.dart';
 
 /// Material 3 Expressive Shape-Morphing Loading Indicator.
@@ -7,11 +8,13 @@ import '../theme/app_layout.dart';
 class ExpressiveShapeMorphIndicator extends StatefulWidget {
   final double size;
   final Color? color;
+  final String? semanticLabel;
 
   const ExpressiveShapeMorphIndicator({
     super.key,
     this.size = 40.0,
     this.color,
+    this.semanticLabel,
   });
 
   @override
@@ -53,16 +56,21 @@ class _ExpressiveShapeMorphIndicatorState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final indicatorColor = widget.color ?? theme.colorScheme.primary;
 
-    return RepaintBoundary(
-      child: SizedBox(
-        width: widget.size,
-        height: widget.size,
-        child: CustomPaint(
-          painter: _ShapeMorphPainter(
-            animation: _controller,
-            color: indicatorColor,
+    return Semantics(
+      label: widget.semanticLabel ?? l10n?.loading ?? 'Loading',
+      liveRegion: true,
+      child: RepaintBoundary(
+        child: SizedBox(
+          width: widget.size,
+          height: widget.size,
+          child: CustomPaint(
+            painter: _ShapeMorphPainter(
+              animation: _controller,
+              color: indicatorColor,
+            ),
           ),
         ),
       ),
@@ -89,7 +97,6 @@ class _ShapeMorphPainter extends CustomPainter {
     final Offset center = Offset(size.width / 2, size.height / 2);
     final double baseRadius = size.width / 2 * 0.85;
 
-    // Harmonic frequency morphing across stages (4-lobe clover -> squircle -> 8-point starburst -> smooth circle)
     final double stage = progress * 4.0;
     final int currentPhase = stage.floor() % 4;
     final double t = stage - stage.floor();
@@ -101,23 +108,22 @@ class _ShapeMorphPainter extends CustomPainter {
       final double theta = (i / numPoints) * 2 * math.pi;
       double r = baseRadius;
 
-      // Calculate radial harmonic modulation based on phase
       switch (currentPhase) {
-        case 0: // Circle to 4-corner squircle
+        case 0:
           final double harmonic = math.cos(4 * theta);
           r += (harmonic * (baseRadius * 0.22)) * t;
           break;
-        case 1: // Squircle to 8-point starburst
+        case 1:
           final double h1 = math.cos(4 * theta) * (baseRadius * 0.22);
           final double h2 = math.cos(8 * theta) * (baseRadius * 0.25);
           r += h1 * (1 - t) + h2 * t;
           break;
-        case 2: // Starburst to 3-petal clover
+        case 2:
           final double h2 = math.cos(8 * theta) * (baseRadius * 0.25);
           final double h3 = math.cos(3 * theta) * (baseRadius * 0.25);
           r += h2 * (1 - t) + h3 * t;
           break;
-        case 3: // Clover back to smooth circle
+        case 3:
           final double h3 = math.cos(3 * theta) * (baseRadius * 0.25);
           r += h3 * (1 - t);
           break;

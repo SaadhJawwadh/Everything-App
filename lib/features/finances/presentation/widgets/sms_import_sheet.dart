@@ -4,6 +4,8 @@ import 'package:note_taking_app/screens/app_lock_screen.dart';
 import 'package:note_taking_app/core/theme/app_layout.dart';
 import 'package:note_taking_app/core/ui/app_bottom_sheet.dart';
 import 'package:note_taking_app/core/ui/app_dialog.dart';
+import 'package:note_taking_app/core/ui/app_snack_bar.dart';
+import 'package:note_taking_app/l10n/app_localizations.dart';
 
 class SmsImportSheet extends StatefulWidget {
   const SmsImportSheet({super.key});
@@ -52,11 +54,9 @@ class _SmsImportSheetState extends State<SmsImportSheet> {
       );
       if (!mounted) return;
       if (!ok) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('SMS permission is required to import transactions.'),
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppSnackBar.showWarning(
+          context,
+          message: 'SMS permission is required to import transactions.',
         );
         return;
       }
@@ -68,15 +68,16 @@ class _SmsImportSheetState extends State<SmsImportSheet> {
         : DateTime(2000);
 
     // Non-blocking dispatch: dismiss modal sheet immediately so user can continue using the app
-    Navigator.pop(context);
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Started SMS import in background...'),
-        behavior: SnackBarBehavior.floating,
-        duration: Duration(seconds: 2),
-      ),
+    final messenger = ScaffoldMessenger.of(context);
+    final snackBar = AppSnackBar.build(
+      context,
+      message: 'Started SMS import in background...',
+      icon: Icons.sms_outlined,
+      duration: const Duration(seconds: 2),
     );
+    Navigator.pop(context);
+    messenger.clearSnackBars();
+    messenger.showSnackBar(snackBar);
 
     await SmsService.performSmsSync(
       trigger: SmsSyncTrigger.historicalSheet,
@@ -89,11 +90,12 @@ class _SmsImportSheetState extends State<SmsImportSheet> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + AppLayout.spaceS,
+        bottom: AppBottomSheet.keyboardInsetOf(context) + AppLayout.spaceS,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -127,7 +129,7 @@ class _SmsImportSheetState extends State<SmsImportSheet> {
           Material(
             color: Colors.transparent,
             child: CheckboxListTile(
-              title: const Text('Force Re-Scan Previously Deleted SMS'),
+              title: Text(l10n?.includeDeletedSms ?? 'Force Re-Scan Previously Deleted SMS'),
               subtitle: Text(
                 'Bypasses tombstone filters to re-import transactions you previously purged.',
                 style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),

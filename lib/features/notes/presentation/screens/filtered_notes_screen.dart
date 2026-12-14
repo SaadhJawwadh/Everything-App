@@ -16,6 +16,7 @@ import 'package:note_taking_app/core/ui/expressive_sliver_app_bar.dart';
 import 'package:note_taking_app/core/ui/expressive_floating_toolbar.dart';
 import 'package:note_taking_app/core/ui/app_card.dart';
 import 'package:note_taking_app/core/ui/app_dialog.dart';
+import 'package:note_taking_app/core/ui/app_snack_bar.dart';
 import 'package:note_taking_app/core/ui/expressive_shape_morph_indicator.dart';
 
 enum FilterType { archived, trash }
@@ -88,12 +89,9 @@ class _FilteredNotesScreenState extends State<FilteredNotesScreen> {
     await refreshNotes();
     if (mounted) {
       unawaited(context.read<NoteProvider>().refreshNotes());
-      ScaffoldMessenger.of(context).clearSnackBars();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Restored $count note${count == 1 ? "" : "s"}'),
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppSnackBar.showSuccess(
+        context,
+        message: 'Restored $count note${count == 1 ? "" : "s"}',
       );
     }
   }
@@ -120,12 +118,10 @@ class _FilteredNotesScreenState extends State<FilteredNotesScreen> {
       await refreshNotes();
       if (mounted) {
         unawaited(context.read<NoteProvider>().refreshNotes());
-        ScaffoldMessenger.of(context).clearSnackBars();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Permanently deleted $count note${count == 1 ? "" : "s"}'),
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppSnackBar.showInfo(
+          context,
+          icon: Icons.delete_forever_outlined,
+          message: 'Permanently deleted $count note${count == 1 ? "" : "s"}',
         );
       }
     }
@@ -142,12 +138,9 @@ class _FilteredNotesScreenState extends State<FilteredNotesScreen> {
     await refreshNotes();
     if (mounted) {
       unawaited(context.read<NoteProvider>().refreshNotes());
-      ScaffoldMessenger.of(context).clearSnackBars();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Unarchived $count note${count == 1 ? "" : "s"}'),
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppSnackBar.showSuccess(
+        context,
+        message: 'Unarchived $count note${count == 1 ? "" : "s"}',
       );
     }
   }
@@ -163,12 +156,10 @@ class _FilteredNotesScreenState extends State<FilteredNotesScreen> {
     await refreshNotes();
     if (mounted) {
       unawaited(context.read<NoteProvider>().refreshNotes());
-      ScaffoldMessenger.of(context).clearSnackBars();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Moved $count note${count == 1 ? "" : "s"} to Trash'),
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppSnackBar.showInfo(
+        context,
+        icon: Icons.delete_outline_rounded,
+        message: 'Moved $count note${count == 1 ? "" : "s"} to Trash',
       );
     }
   }
@@ -210,11 +201,9 @@ class _FilteredNotesScreenState extends State<FilteredNotesScreen> {
     await refreshNotes();
     if (mounted) {
       unawaited(context.read<NoteProvider>().refreshNotes());
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Trash emptied'),
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppSnackBar.showSuccess(
+        context,
+        message: 'Trash emptied',
       );
     }
   }
@@ -402,7 +391,12 @@ class _FilteredNotesScreenState extends State<FilteredNotesScreen> {
                     )
                   else
                     SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, AppLayout.fabBottomPadding),
+                      padding: EdgeInsets.fromLTRB(
+                        16.0,
+                        16.0,
+                        16.0,
+                        AppLayout.bottomScrollClearance(context, hasFab: false),
+                      ),
                       sliver: SliverList(
                         delegate: SliverChildBuilderDelegate(
                           (context, index) {
@@ -415,6 +409,7 @@ class _FilteredNotesScreenState extends State<FilteredNotesScreen> {
                               padding: const EdgeInsets.only(bottom: 12.0),
                               child: OpenContainer<bool>(
                                 key: ValueKey('filtered_open_${note.id}'),
+                                tappable: false,
                                 transitionType: ContainerTransitionType.fadeThrough,
                                 transitionDuration: reduceMotion ? Duration.zero : AppLayout.animModal,
                                 openElevation: 0,
@@ -503,10 +498,10 @@ class _FilteredNotesScreenState extends State<FilteredNotesScreen> {
                     ),
                 ],
               ),
-              Positioned(
-                bottom: MediaQuery.of(context).padding.bottom + 20,
-                left: 0,
-                right: 0,
+              PositionedDirectional(
+                bottom: MediaQuery.paddingOf(context).bottom + 20,
+                start: 0,
+                end: 0,
                 child: AnimatedSwitcher(
                   duration: AppLayout.shouldReduceMotion(context) ? Duration.zero : AppLayout.animFast,
                   switchInCurve: AppLayout.curveStrongEaseOut,

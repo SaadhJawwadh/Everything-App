@@ -26,7 +26,7 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
-  static const int _totalPages = 5;
+  static const int _totalPages = 4;
 
   @override
   void dispose() {
@@ -151,7 +151,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                         OnboardingPersonalizationSlide(theme: theme),
                         OnboardingModulesSlide(theme: theme),
-                        OnboardingAiSlide(theme: theme),
                         OnboardingTipsSlide(theme: theme),
                       ],
                     ),
@@ -189,7 +188,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           return AnimatedContainer(
                             duration: AppLayout.shouldReduceMotion(context) ? Duration.zero : AppLayout.animShort,
                             curve: AppLayout.curveStrongEaseInOut,
-                            margin: const EdgeInsets.only(right: AppLayout.spaceS),
+                            margin: const EdgeInsetsDirectional.only(end: AppLayout.spaceS),
                             width: isActive ? 28 : 8,
                             height: 8,
                             decoration: BoxDecoration(
@@ -205,7 +204,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       // Primary Action Button (Next / Get Started)
                       Semantics(
                         button: true,
-                        label: _currentPage == _totalPages - 1 ? 'Get Started' : 'Next',
+                        label: _currentPage == _totalPages - 1
+                            ? (l10n?.onboardingGetStarted ?? 'Get Started')
+                            : 'Next',
                         child: BouncingWidget(
                           onTap: _nextPage,
                           child: ConstrainedBox(
@@ -225,7 +226,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    _currentPage == _totalPages - 1 ? 'Get Started' : 'Next',
+                                    _currentPage == _totalPages - 1
+                                        ? (l10n?.onboardingGetStarted ?? 'Get Started')
+                                        : 'Next',
                                     style: TextStyle(
                                       color: theme.colorScheme.onPrimary,
                                       fontWeight: FontWeight.bold,

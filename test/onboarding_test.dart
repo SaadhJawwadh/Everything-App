@@ -97,25 +97,21 @@ void main() {
       await tester.tap(find.text('Next'), warnIfMissed: false);
       await tester.pumpAndSettle();
       expect(find.text('Modular Powerups'), findsOneWidget);
-
-      // Page 3 -> Page 4 (On-Device AI Assistant)
-      await tester.tap(find.text('Next'), warnIfMissed: false);
-      await tester.pumpAndSettle();
       expect(find.text('On-Device AI Assistant'), findsOneWidget);
 
-      // Page 4 -> Page 5 (Ready to Explore!)
+      // Page 3 -> Page 4 (Ready to Explore!)
       await tester.tap(find.text('Next'), warnIfMissed: false);
       await tester.pumpAndSettle();
       expect(find.text('Ready to Explore!'), findsOneWidget);
       expect(find.text('Get Started'), findsOneWidget);
       expect(find.text('Done'), findsOneWidget);
 
-      // Back navigation (Page 5 -> Page 4)
+      // Back navigation (Page 4 -> Page 3)
       final backFinder = find.byTooltip('Back');
       expect(backFinder, findsOneWidget);
       await tester.tap(backFinder, warnIfMissed: false);
       await tester.pumpAndSettle();
-      expect(find.text('On-Device AI Assistant'), findsOneWidget);
+      expect(find.text('Modular Powerups'), findsOneWidget);
     });
 
     testWidgets('Toggling theme mode inside onboarding updates settings', (WidgetTester tester) async {
@@ -257,9 +253,7 @@ void main() {
       await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
 
-      // Navigate to page 4 (_buildTipsSlide)
-      await tester.tap(find.text('Next'), warnIfMissed: false);
-      await tester.pumpAndSettle();
+      // Navigate to page 4 (Ready to Explore)
       await tester.tap(find.text('Next'), warnIfMissed: false);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Next'), warnIfMissed: false);

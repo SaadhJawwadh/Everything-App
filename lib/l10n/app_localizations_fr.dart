@@ -1059,4 +1059,258 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get pinWidgetUnsupported =>
       'Épinglage direct non pris en charge. Ajoutez-le depuis le menu des widgets.';
+
+  @override
+  String get loading => 'Chargement';
+
+  @override
+  String deleteItemWithLabel(String label) {
+    return 'Supprimer $label';
+  }
+
+  @override
+  String get moreOptions => 'Plus d’options';
+
+  @override
+  String get showAll => 'Tout afficher';
+
+  @override
+  String get setLimit => 'Définir limite';
+
+  @override
+  String get clearFilter => 'Effacer le filtre';
+
+  @override
+  String get deleteForever => 'Supprimer définitivement';
+
+  @override
+  String get deleteForeverConfirm =>
+      'Supprimer cette transaction définitivement ? Elle sera retirée des sauvegardes et ignorée par l’import SMS.';
+
+  @override
+  String get permanentDeleteWarning => 'Supprimer l’élément';
+
+  @override
+  String get restoreItem => 'Restaurer l’élément';
+
+  @override
+  String get financesTools => 'Outils Finances';
+
+  @override
+  String get healthTools => 'Outils Santé';
+
+  @override
+  String get notesTools => 'Outils Notes';
+
+  @override
+  String get spotlightSearchHint =>
+      'Rechercher notes, finances, santé, paramètres...';
+
+  @override
+  String get commandPaletteTitle => 'Commande Spotlight';
+
+  @override
+  String get wellnessNavLabel => 'Bien-être';
+
+  @override
+  String get emptyFolderTitle => 'Aucune note dans ce dossier';
+
+  @override
+  String get emptyTagTitle => 'Aucune note avec ce tag';
+
+  @override
+  String get archiveAction => 'Archiver';
+
+  @override
+  String get trashAction => 'Corbeille';
+
+  @override
+  String get safeZones => 'Zones sûres';
+
+  @override
+  String get wordLimit => 'Limite de mots';
+
+  @override
+  String get tableAddRow => 'Ajouter ligne';
+
+  @override
+  String get tableAddCol => 'Ajouter colonne';
+
+  @override
+  String get deleteTableConfirm => 'Supprimer ce tableau de votre note ?';
+
+  @override
+  String editedAgo(String time) {
+    return 'Modifié $time';
+  }
+
+  @override
+  String wordsCount(int count) {
+    return '$count mots';
+  }
+
+  @override
+  String get todayLabel => 'Aujourd’hui';
+
+  @override
+  String get yesterdayLabel => 'Hier';
+
+  @override
+  String get dailyBalanceLabel => 'Quotidien';
+
+  @override
+  String get savingsBalanceLabel => 'Épargne';
+
+  @override
+  String get splitAllSettled => 'Tout est réglé';
+
+  @override
+  String get noMatchingFriends => 'Aucun ami ne correspond à ce filtre';
+
+  @override
+  String get showAllFriends => 'Tout afficher';
+
+  @override
+  String get allocatedLabel => 'Alloué';
+
+  @override
+  String get remainingLabel => 'restant';
+
+  @override
+  String get overAllocatedLabel => 'en trop';
+
+  @override
+  String get otpBypass => 'Exemption OTP';
+
+  @override
+  String get includeDeletedSms => 'Inclure les transactions déjà supprimées';
+
+  @override
+  String get wellnessOverview => 'Aperçu bien-être';
+
+  @override
+  String get dailySummaryReady => 'Résumé du jour prêt';
+
+  @override
+  String get tapToViewDetails => 'Appuyez pour voir les détails';
+
+  @override
+  String get showFullDetails => 'Afficher tous les détails';
+
+  @override
+  String get addWellnessEntry => 'Ajouter une entrée';
+
+  @override
+  String get wellnessGuide => 'Guide bien-être';
+
+  @override
+  String get reminderSettings => 'Paramètres de rappel';
+
+  @override
+  String get checkInLabel => 'Bilan';
+
+  @override
+  String get energyDrained => 'Épuisé';
+
+  @override
+  String get energyLow => 'Faible';
+
+  @override
+  String get energyBalanced => 'Équilibré';
+
+  @override
+  String get energyGood => 'Bon';
+
+  @override
+  String get energyVibrant => 'Plein d’énergie';
+
+  @override
+  String get localDailyAlertDelivery => 'Envoi local quotidien';
+
+  @override
+  String cyclesLoggedProgress(int logged, int total) {
+    return '$logged sur $total cycles enregistrés — ajoutez 2 dates de début pour les statistiques';
+  }
+
+  @override
+  String get onboardingWelcomeHeadline =>
+      'Votre espace privé, toujours hors ligne.';
+
+  @override
+  String get onboardingSetupFresh => 'Nouvel espace';
+
+  @override
+  String get onboardingSetupPair => 'Associer un appareil';
+
+  @override
+  String get onboardingSetupMigrate => 'Importer des notes';
+
+  @override
+  String get onboardingPersonalizeTitle => 'Personnalisez votre style';
+
+  @override
+  String get onboardingModulesTitle => 'Modules optionnels';
+
+  @override
+  String get onboardingReadyTitle => 'Prêt à explorer !';
+
+  @override
+  String get onboardingGetStarted => 'Commencer';
+
+  @override
+  String get onboardingConfigureP2p => 'Configurer P2P Sync →';
+
+  @override
+  String get onboardingAiSectionTitle => 'Assistant IA local';
+
+  @override
+  String get onboardingLivePreviewTitle => 'Aperçu en direct';
+
+  @override
+  String get onboardingTrustOffline => 'Sans cloud';
+
+  @override
+  String get onboardingTrustEncrypted => 'SQLCipher';
+
+  @override
+  String get onboardingTrustP2p => 'P2P local';
+
+  @override
+  String get searchSettingsHint =>
+      'Rechercher paramètres, modules ou outils...';
+
+  @override
+  String get liveWorkspacePreview => 'Aperçu en direct';
+
+  @override
+  String get p2pSyncTitle => 'Synchronisation bidirectionnelle';
+
+  @override
+  String get p2pBiDirectional => 'Sync bidirectionnelle';
+
+  @override
+  String get p2pShowQr => 'Afficher QR';
+
+  @override
+  String get p2pScanQr => 'Scanner QR';
+
+  @override
+  String get p2pEnterManually => 'Saisie manuelle';
+
+  @override
+  String get p2pUpToDate => 'À jour (0 changement)';
+
+  @override
+  String get p2pWifiOfflineHint =>
+      'Connectez les deux appareils au même réseau Wi-Fi pour afficher votre adresse locale.';
+
+  @override
+  String get p2pCopyCode => 'Copier le code';
+
+  @override
+  String get p2pShareUrl => 'Partager l’URL';
+
+  @override
+  String get autoBackupDeleteConfirm =>
+      'Supprimer définitivement cette sauvegarde chiffrée automatique ?';
 }

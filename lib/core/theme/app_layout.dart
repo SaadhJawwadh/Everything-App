@@ -138,7 +138,14 @@ class AppLayout {
 
   /// Standard origin-safe scale + fade transition builder that never animates from scale(0).
   /// Starts at scale 0.92 with 0.0 opacity and settles at 1.0 using [curveStrongEaseOut].
-  static Widget scaleFadeTransitionBuilder(Widget child, Animation<double> animation) {
+  static Widget scaleFadeTransitionBuilder(
+    Widget child,
+    Animation<double> animation, {
+    bool reduceMotion = false,
+  }) {
+    if (reduceMotion) {
+      return reducedFadeTransitionBuilder(child, animation);
+    }
     final curved = CurvedAnimation(
       parent: animation,
       curve: curveStrongEaseOut,
@@ -150,6 +157,20 @@ class AppLayout {
         scale: Tween<double>(begin: 0.92, end: 1.0).animate(curved),
         child: child,
       ),
+    );
+  }
+
+  /// Gentle opacity-only transition for reduced-motion accessibility.
+  static Widget reducedFadeTransitionBuilder(
+    Widget child,
+    Animation<double> animation,
+  ) {
+    return FadeTransition(
+      opacity: CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOut,
+      ),
+      child: child,
     );
   }
 
@@ -177,11 +198,30 @@ class AppLayout {
   static const EdgeInsets paddingAllL = EdgeInsets.all(spaceL);
   static const EdgeInsets paddingHome = EdgeInsets.fromLTRB(spaceL, 0, spaceL, fabBottomPadding);
 
+  /// Computes exact scroll bottom clearance respecting both scaffold-injected
+  /// bottom bar / safe-area insets and optional FAB clearance.
+  static double bottomScrollClearance(BuildContext context, {bool hasFab = true}) {
+    return MediaQuery.paddingOf(context).bottom +
+        (hasFab ? fabBottomPadding : spaceL);
+  }
+
+  /// Sliver spacer enforcing [bottomScrollClearance] at the end of scroll feeds.
+  static Widget sliverBottomClearance(BuildContext context, {bool hasFab = true}) {
+    return SliverToBoxAdapter(
+      child: SizedBox(height: bottomScrollClearance(context, hasFab: hasFab)),
+    );
+  }
+
   /// Theme-driven soft shadow that adapts between light & dark themes.
+  /// Returns no shadow in OLED pitch-black mode, where 1px specular borders carry separation.
   static List<BoxShadow> softShadow(BuildContext context, {double blurRadius = 10, Offset offset = const Offset(0, 4)}) {
+    final scheme = Theme.of(context).colorScheme;
+    if (scheme.surface == Colors.black) {
+      return const [];
+    }
     return [
       BoxShadow(
-        color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.1),
+        color: scheme.shadow.withValues(alpha: 0.1),
         blurRadius: blurRadius,
         offset: offset,
       ),

@@ -1,18 +1,24 @@
 <en-US>
-🌟 What's New in 4.0.1
-• Daily Wellness Journal, Web Companion 2.0, OLED dark mode & Ctrl/Cmd+K palette.
+🌟 What's New in 4.2.0
+• Streamlined 4-step setup & cleaner Note Editor dock.
+• New Split Bills toolbar & upgraded OLED dark contrast.
 
-🚀 Improvements & Fixes
-• Cleaner Finances header, readable dual-account balances & aligned Running totals.
-• Streamlined Settings theme switcher & 1-tap Home widget pinning.
-• Fixed chart label clipping, transaction wraps, transfer cues, checklist plurals & Home widget refreshes.
+🚀 Improvements
+• Unified note card themes, larger touch targets, sharper text contrast & full RTL layout support.
+• Safer delete & backup confirmations with smoother sheets and animations.
+
+🐛 Fixes
+• Fixed Finance chart taps, Health pill alignment & calendar overlaps.
 </en-US>
 <ta-IN>
-🌟 4.0.1 புதிய அம்சங்கள்
-• தினசரி நலன் பதிவேடு, Web Companion 2.0, OLED கருப்பு தீம் & விரைவு கட்டளைகள்.
+🌟 4.2.0 புதிய அம்சங்கள்
+• எளிமையான 4-படி தொடக்க அமைப்பு & சுத்தமான குறிப்புத் திருத்தி.
+• புதிய பகிர்ந்த செலவு கருவிப்பட்டி & மேம்பட்ட OLED கருப்பு நிறம்.
 
-🚀 மேம்பாடுகள் & திருத்தங்கள்
-• சுத்தமான நிதி மேல் பட்டி, தெளிவான இரு கணக்கு இருப்புகள் & சீரான அமைப்புகள்.
-• 1-தட்டல் முகப்பு விட்ஜெட் இணைப்பு & விரைவான தரவு புதுப்பிப்பு.
-• வரைபட, பரிவர்த்தனை & சரிபார்ப்புப் பட்டியல் பிழை திருத்தங்கள்.
+🚀 மேம்பாடுகள்
+• சீரான குறிப்பு அட்டைகள், பெரிய தொடு பொத்தான்கள், தெளிவான எழுத்துகள் & முழு RTL ஆதரவு.
+• பாதுகாப்பான நீக்கல் & காப்பு உறுதிப்படுத்தல்கள்.
+
+🐛 திருத்தங்கள்
+• நிதி வரைபடத் தொடுதல், ஆரோக்கியக் குறிப்புகள் & நாட்காட்டி பிழைகள் சரி செய்யப்பட்டன.
 </ta-IN>

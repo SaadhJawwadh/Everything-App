@@ -352,7 +352,7 @@ void main() {
       );
 
       expect(find.text('Alex pays you'), findsOneWidget);
-      expect(find.text('Rs. 4500'), findsOneWidget);
+      expect(find.text('Rs. 4,500'), findsOneWidget);
       expect(find.text('Record as Income in Daily Operating Account'), findsOneWidget);
       expect(find.text('Confirm Settle Up'), findsOneWidget);
     });

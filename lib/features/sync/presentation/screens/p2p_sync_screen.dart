@@ -7,6 +7,7 @@ import 'package:note_taking_app/core/theme/app_layout.dart';
 import 'package:note_taking_app/core/ui/app_card.dart';
 import 'package:note_taking_app/core/ui/app_chip.dart';
 import 'package:note_taking_app/core/ui/app_dialog.dart';
+import 'package:note_taking_app/core/ui/app_snack_bar.dart';
 import 'package:note_taking_app/core/ui/expressive_sliver_app_bar.dart';
 import 'package:note_taking_app/core/ui/module_lock_gate.dart';
 import 'package:note_taking_app/features/settings/providers/settings_provider.dart';
@@ -282,6 +283,7 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                   child: SizedBox(
                                     height: 48,
                                     child: BouncingWidget(
+                                      passive: true,
                                       child: FilledButton.icon(
                                         onPressed: isSyncing
                                             ? null
@@ -321,6 +323,7 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                   child: SizedBox(
                                     height: 48,
                                     child: BouncingWidget(
+                                      passive: true,
                                       child: FilledButton.icon(
                                         onPressed: isSyncing
                                             ? null
@@ -340,34 +343,27 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                                   ),
                                                 );
                                                 if (context.mounted) {
-                                                  ScaffoldMessenger.of(context).clearSnackBars();
-                                                  ScaffoldMessenger.of(context).showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        result.success
-                                                            ? (l10n?.syncCompletedSuccess ?? 'Sync completed successfully')
-                                                            : (result.errorMessage ?? (l10n?.syncFailed ?? 'Sync failed')),
-                                                      ),
-                                                      backgroundColor: result.success
-                                                          ? colorScheme.primary
-                                                          : colorScheme.error,
-                                                      behavior: SnackBarBehavior.floating,
-                                                      action: result.success
-                                                          ? null
-                                                          : SnackBarAction(
-                                                              label: l10n?.retry ?? 'Retry',
-                                                              textColor: colorScheme.onError,
-                                                              onPressed: () => syncProvider.syncBiDirectional(
-                                                                onCompleted: () => _refreshAllDomainProviders(
-                                                                  noteProvider,
-                                                                  finProvider,
-                                                                  splitProvider,
-                                                                  savingsProvider,
-                                                                  healthProvider,
-                                                                ),
+                                                  AppSnackBar.show(
+                                                    context,
+                                                    message: result.success
+                                                        ? (l10n?.syncCompletedSuccess ?? 'Sync completed successfully')
+                                                        : (result.errorMessage ?? (l10n?.syncFailed ?? 'Sync failed')),
+                                                    type: result.success ? SnackBarType.success : SnackBarType.error,
+                                                    action: result.success
+                                                        ? null
+                                                        : SnackBarAction(
+                                                            label: l10n?.retry ?? 'Retry',
+                                                            textColor: colorScheme.onErrorContainer,
+                                                            onPressed: () => syncProvider.syncBiDirectional(
+                                                              onCompleted: () => _refreshAllDomainProviders(
+                                                                noteProvider,
+                                                                finProvider,
+                                                                splitProvider,
+                                                                savingsProvider,
+                                                                healthProvider,
                                                               ),
                                                             ),
-                                                    ),
+                                                          ),
                                                   );
                                                 }
                                               },
@@ -391,23 +387,18 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                       onPressed: () async {
                                         final success = await syncProvider.sendTestPing();
                                         if (context.mounted) {
-                                          ScaffoldMessenger.of(context).clearSnackBars();
-                                          ScaffoldMessenger.of(context).showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                syncProvider.lastMessage ??
-                                                    (success ? 'Test Ping Succeeded' : 'Test Ping Failed'),
-                                              ),
-                                              backgroundColor: success ? colorScheme.primary : colorScheme.error,
-                                              behavior: SnackBarBehavior.floating,
-                                              action: success
-                                                  ? null
-                                                  : SnackBarAction(
-                                                      label: l10n?.retry ?? 'Retry',
-                                                      textColor: colorScheme.onError,
-                                                      onPressed: () => syncProvider.sendTestPing(),
-                                                    ),
-                                            ),
+                                          AppSnackBar.show(
+                                            context,
+                                            message: syncProvider.lastMessage ??
+                                                (success ? 'Test Ping Succeeded' : 'Test Ping Failed'),
+                                            type: success ? SnackBarType.info : SnackBarType.error,
+                                            action: success
+                                                ? null
+                                                : SnackBarAction(
+                                                    label: l10n?.retry ?? 'Retry',
+                                                    textColor: colorScheme.onErrorContainer,
+                                                    onPressed: () => syncProvider.sendTestPing(),
+                                                  ),
                                           );
                                         }
                                       },
@@ -467,16 +458,11 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                    await syncProvider.refreshDiagnostics();
                                    if (context.mounted) {
                                      final ip = syncProvider.localIpAddress;
-                                     ScaffoldMessenger.of(context).clearSnackBars();
-                                     ScaffoldMessenger.of(context).showSnackBar(
-                                       SnackBar(
-                                         content: Text(
-                                           ip != null && ip.isNotEmpty
-                                               ? 'Wi-Fi Interface Refreshed: $ip'
-                                               : 'Wi-Fi Interface Refreshed (Offline / Hotspot)',
-                                         ),
-                                         behavior: SnackBarBehavior.floating,
-                                       ),
+                                     AppSnackBar.showInfo(
+                                       context,
+                                       message: ip != null && ip.isNotEmpty
+                                           ? 'Wi-Fi Interface Refreshed: $ip'
+                                           : 'Wi-Fi Interface Refreshed (Offline / Hotspot)',
                                      );
                                    }
                                  },
@@ -514,6 +500,7 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                                 style: theme.textTheme.titleMedium?.copyWith(
                                                   fontWeight: FontWeight.bold,
                                                   letterSpacing: 2.0,
+                                                  fontFeatures: const [FontFeature.tabularFigures()],
                                                   color: colorScheme.primary,
                                                 ),
                                               ),
@@ -525,15 +512,13 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                           padding: EdgeInsets.zero,
                                           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                                           visualDensity: VisualDensity.compact,
-                                          tooltip: 'Copy Pair Code',
+                                          tooltip: l10n?.p2pCopyCode ?? 'Copy Pair Code',
                                           onPressed: () {
                                             AppHaptics.selectionClick();
                                             Clipboard.setData(ClipboardData(text: syncProvider.currentPairCode));
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              const SnackBar(
-                                                content: Text('Pair code copied to clipboard'),
-                                                behavior: SnackBarBehavior.floating,
-                                              ),
+                                            AppSnackBar.showInfo(
+                                              context,
+                                              message: 'Pair code copied to clipboard',
                                             );
                                           },
                                         ),
@@ -578,11 +563,9 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                             onPressed: () {
                                               AppHaptics.selectionClick();
                                               Clipboard.setData(ClipboardData(text: syncProvider.localIpAddress!));
-                                              ScaffoldMessenger.of(context).showSnackBar(
-                                                const SnackBar(
-                                                  content: Text('IP address copied to clipboard'),
-                                                  behavior: SnackBarBehavior.floating,
-                                                ),
+                                              AppSnackBar.showInfo(
+                                                context,
+                                                message: 'IP address copied to clipboard',
                                               );
                                             },
                                           ),
@@ -600,7 +583,10 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                             child: FilledButton.tonalIcon(
                               onPressed: () => _showQrCodeModal(context, syncProvider),
                               icon: const Icon(Icons.qr_code_2_rounded),
-                              label: const Text('Show Host QR Code', style: TextStyle(fontWeight: FontWeight.bold)),
+                              label: Text(
+                                l10n?.p2pShowQr ?? 'Show Host QR Code',
+                                style: const TextStyle(fontWeight: FontWeight.bold),
+                              ),
                             ),
                           ),
                         ],
@@ -687,7 +673,7 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                         FilledButton.tonal(
                                           onPressed: () => _showPairDeviceDialog(context, syncProvider, initialPeer: peer),
                                           style: FilledButton.styleFrom(
-                                            visualDensity: VisualDensity.compact,
+                                            minimumSize: const Size(64, 48),
                                             padding: const EdgeInsets.symmetric(horizontal: 14),
                                           ),
                                           child: const Text('Pair'),
@@ -737,6 +723,7 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                 const SizedBox(height: 4),
                                 Text(
                                   'Tap "Pair Device" to scan QR code or enter IP address.',
+                                  textAlign: TextAlign.center,
                                   style: theme.textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
                                 ),
                               ],
@@ -838,13 +825,12 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                               ),
                                             );
                                             if (context.mounted) {
-                                              ScaffoldMessenger.of(context).showSnackBar(
-                                                SnackBar(
-                                                  content: Text(
-                                                    res.success ? 'Synced with ${device.deviceName}' : (res.errorMessage ?? 'Sync failed'),
-                                                  ),
-                                                  behavior: SnackBarBehavior.floating,
-                                                ),
+                                              AppSnackBar.show(
+                                                context,
+                                                message: res.success
+                                                    ? 'Synced with ${device.deviceName}'
+                                                    : (res.errorMessage ?? 'Sync failed'),
+                                                type: res.success ? SnackBarType.success : SnackBarType.error,
                                               );
                                             }
                                           },
@@ -871,15 +857,11 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                     } else if (value == 'prune') {
                                       final removed = await syncProvider.pruneStaleEndpoints(device.deviceId);
                                       if (context.mounted) {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              removed > 0
-                                                  ? 'Removed $removed stale endpoint${removed == 1 ? '' : 's'}'
-                                                  : 'No stale endpoints found',
-                                            ),
-                                            behavior: SnackBarBehavior.floating,
-                                          ),
+                                        AppSnackBar.showInfo(
+                                          context,
+                                          message: removed > 0
+                                              ? 'Removed $removed stale endpoint${removed == 1 ? '' : 's'}'
+                                              : 'No stale endpoints found',
                                         );
                                       }
                                     } else if (value == 'unpair') {
@@ -966,6 +948,7 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                         ),
                       ),
                     ),
+                    SizedBox(height: AppLayout.bottomScrollClearance(context)),
                   ]),
                 ),
               ),

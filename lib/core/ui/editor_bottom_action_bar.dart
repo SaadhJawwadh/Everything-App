@@ -31,34 +31,35 @@ class EditorBottomActionBar extends StatelessWidget {
       color: colorScheme.surfaceContainerLow,
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppLayout.spaceM,
-            AppLayout.spaceS + 4,
-            AppLayout.spaceM,
-            AppLayout.spaceS + 4,
-          ),
-          child: Row(
-            children: [
-              if (leadingAction != null) ...[
-                leadingAction!,
-                const SizedBox(width: AppLayout.spaceS),
-              ],
-              Expanded(
-                child: SizedBox(
-                  height: 48,
-                  child: FilledButton.icon(
-                    onPressed: onPressed,
-                    icon: Icon(icon),
-                    label: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+        child: Center(
+          heightFactor: 1.0,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppLayout.maxContentWidth),
+            child: Padding(
+              padding: const EdgeInsets.all(AppLayout.spaceM),
+              child: Row(
+                children: [
+                  if (leadingAction != null) ...[
+                    leadingAction!,
+                    const SizedBox(width: AppLayout.spaceS),
+                  ],
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: FilledButton.icon(
+                        onPressed: onPressed,
+                        icon: Icon(icon),
+                        label: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

@@ -168,15 +168,12 @@ class SavingsGoalsCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppLayout.spaceL),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            colorScheme.primaryContainer.withValues(alpha: isDark ? 0.30 : 0.28),
-            colorScheme.tertiaryContainer.withValues(alpha: isDark ? 0.22 : 0.18),
-          ],
-        ),
+        color: colorScheme.primaryContainer.withValues(alpha: isDark ? 0.24 : 0.45),
         borderRadius: BorderRadius.circular(AppLayout.radiusL),
+        border: Border.all(
+          color: colorScheme.primary.withValues(alpha: 0.22),
+          width: 1.0,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -386,7 +383,7 @@ class SavingsGoalsCard extends StatelessWidget {
                 children: [
                   if (isAchieved && showDelight)
                     Padding(
-                      padding: const EdgeInsets.only(right: 6),
+                      padding: const EdgeInsetsDirectional.only(end: 6),
                       child: Text(
                         'Fully funded ·',
                         style: theme.textTheme.labelMedium?.copyWith(
@@ -397,7 +394,7 @@ class SavingsGoalsCard extends StatelessWidget {
                     )
                   else if (isFinishLine)
                     Padding(
-                      padding: const EdgeInsets.only(right: 6),
+                      padding: const EdgeInsetsDirectional.only(end: 6),
                       child: Text(
                         '$currency ${goal.remainingAmount.toStringAsFixed(0)} left ·',
                         style: theme.textTheme.labelMedium?.copyWith(
@@ -409,7 +406,7 @@ class SavingsGoalsCard extends StatelessWidget {
                     )
                   else if (goal.milestoneLabel.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(right: 6),
+                      padding: const EdgeInsetsDirectional.only(end: 6),
                       child: Text(
                         '${goal.milestoneLabel} ·',
                         style: theme.textTheme.labelMedium?.copyWith(

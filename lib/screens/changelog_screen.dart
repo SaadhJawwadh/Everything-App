@@ -52,9 +52,11 @@ class _ChangelogScreenState extends State<ChangelogScreen> {
             showBackButton: true,
           ),
           SliverPadding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppLayout.spaceXL,
-              vertical: AppLayout.spaceL,
+            padding: EdgeInsets.fromLTRB(
+              AppLayout.spaceXL,
+              AppLayout.spaceL,
+              AppLayout.spaceXL,
+              AppLayout.bottomScrollClearance(context),
             ),
             sliver: SliverList(
               delegate: SliverChildBuilderDelegate(
@@ -91,41 +93,43 @@ class _ChangelogScreenState extends State<ChangelogScreen> {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppLayout.spaceXL),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Column(
-            children: [
-              Container(
-                width: 16,
-                height: 16,
-                decoration: BoxDecoration(
-                  color: isLatest ? theme.colorScheme.primary : theme.colorScheme.outlineVariant,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: theme.colorScheme.surface,
-                    width: 3,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Column(
+              children: [
+                Container(
+                  width: 16,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    color: isLatest ? theme.colorScheme.primary : theme.colorScheme.outlineVariant,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: theme.colorScheme.surface,
+                      width: 3,
+                    ),
+                    boxShadow: isLatest
+                        ? [
+                            BoxShadow(
+                              color: theme.colorScheme.primary.withValues(alpha: 0.4),
+                              blurRadius: 6,
+                              spreadRadius: 2,
+                            )
+                          ]
+                        : null,
                   ),
-                  boxShadow: isLatest
-                      ? [
-                          BoxShadow(
-                            color: theme.colorScheme.primary.withValues(alpha: 0.4),
-                            blurRadius: 6,
-                            spreadRadius: 2,
-                          )
-                        ]
-                      : null,
                 ),
-              ),
-              Container(
-                width: 2,
-                height: changes.fold<double>(0.0, (acc, item) => acc + (item.items.length * 28.0) + 70.0),
-                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-              ),
-            ],
-          ),
-          const SizedBox(width: AppLayout.spaceM),
-          Expanded(
+                Expanded(
+                  child: Container(
+                    width: 2,
+                    color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: AppLayout.spaceM),
+            Expanded(
             child: AppCard(
               backgroundColor: isLatest
                   ? theme.colorScheme.primaryContainer.withValues(alpha: 0.15)
@@ -190,8 +194,8 @@ class _ChangelogScreenState extends State<ChangelogScreen> {
                         ),
                         const SizedBox(height: AppLayout.spaceS),
                         ...group.items.map((item) => Padding(
-                              padding: const EdgeInsets.only(
-                                left: AppLayout.spaceS,
+                              padding: const EdgeInsetsDirectional.only(
+                                start: AppLayout.spaceS,
                                 bottom: AppLayout.spaceS,
                               ),
                               child: Row(
@@ -224,7 +228,8 @@ class _ChangelogScreenState extends State<ChangelogScreen> {
               ),
             ),
           ),
-        ],
+          ],
+        ),
       ),
     );
   }

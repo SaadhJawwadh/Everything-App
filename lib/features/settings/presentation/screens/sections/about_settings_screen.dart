@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../../../../core/services/app_haptics.dart';
 import '../../../../../core/theme/app_layout.dart';
 import '../../../../../core/ui/app_bottom_sheet.dart';
+import '../../../../../core/ui/app_snack_bar.dart';
 import '../../../../../core/ui/expressive_sliver_app_bar.dart';
 import '../../../../../screens/changelog_screen.dart';
 import '../../../../../services/notification_service.dart';
@@ -95,13 +96,10 @@ class AboutSettingsScreen extends StatelessWidget {
                         AppHaptics.selectionClick();
                         await NotificationService.showTestNotification();
                         if (context.mounted) {
-                          ScaffoldMessenger.of(context).clearSnackBars();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Test notification sent! Check your notification shade.'),
-                              behavior: SnackBarBehavior.floating,
-                              duration: Duration(seconds: 2),
-                            ),
+                          AppSnackBar.showInfo(
+                            context,
+                            message: 'Test notification sent! Check your notification shade.',
+                            duration: const Duration(seconds: 2),
                           );
                         }
                       },
@@ -150,7 +148,7 @@ class AboutSettingsScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: AppLayout.fabBottomPadding),
+                SizedBox(height: AppLayout.bottomScrollClearance(context)),
               ]),
             ),
           ),

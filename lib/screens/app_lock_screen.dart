@@ -734,13 +734,12 @@ class AppLockScreenState extends State<AppLockScreen>
     _wasObscuringChild = obscureChild;
 
     final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     Widget? overlay;
     if (isLocked) {
       overlay = Positioned.fill(
         child: Container(
-          color: (isDark ? Colors.black : scheme.surface),
+          color: scheme.surface,
           child: Scaffold(
             backgroundColor: Colors.transparent,
             body: SafeArea(
@@ -846,7 +845,7 @@ class AppLockScreenState extends State<AppLockScreen>
                             onPressed: _isAuthenticating
                                 ? null
                                 : () => _checkAuth(context, isManual: true),
-                            icon: const Icon(Icons.fingerprint),
+                            icon: const Icon(Icons.fingerprint_rounded),
                             label: Text(AppLocalizations.of(context)?.unlock ?? 'Unlock'),
                             style: FilledButton.styleFrom(
                               minimumSize: const Size(160, 48),
@@ -931,7 +930,7 @@ class AppLockScreenState extends State<AppLockScreen>
     } else if (isInitializing) {
       overlay = Positioned.fill(
         child: ColoredBox(
-          color: isDark ? Colors.black : scheme.surface,
+          color: scheme.surface,
         ),
       );
     } else if (showPrivacyCover) {
@@ -939,7 +938,19 @@ class AppLockScreenState extends State<AppLockScreen>
         child: ColoredBox(
           color: scheme.surface,
           child: Center(
-            child: Icon(Icons.lock_outline, size: 56, color: scheme.onSurfaceVariant),
+            child: Container(
+              width: 84,
+              height: 84,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: scheme.surfaceContainerHigh,
+              ),
+              child: Icon(
+                Icons.lock_outline_rounded,
+                size: 38,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
           ),
         ),
       );

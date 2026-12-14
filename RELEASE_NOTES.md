@@ -1,10 +1,12 @@
 
+### 🌟 What's New
+- **Streamlined 4-Step Setup & Split Bills Toolbar**: Get started faster with a cleaner 4-step welcome experience, and manage group expenses effortlessly using the new Split Bills floating toolbar.
+- **Redesigned Note Editor Dock & OLED Contrast**: Enjoy a compact formatting toolbar that never overlaps your writing, paired with deeper, easier-to-read OLED pitch-black cards and surfaces.
+
 ### 🚀 Improvements
-- **Cleaner Finances & Settings**: Removed redundant top-bar lock buttons, differentiated the SMS sync icon, streamlined App Theme Mode into a single 1-tap control, and enabled direct 1-tap Home screen widget pinning.
-- **Readable Balances & Consistent Headers**: Stacked dual-account pills so large balances never truncate, matched Running Balance totals with all-time income and expenses, aligned header heights across all tabs, and smoothed the morphing action button.
-- **Clearer Transfers & Checklists**: Added directional arrows and labels for account transfers, refined grouped transaction cards, and hid bulk completed-task actions until expanded.
+- **Unified Card Themes, Contrast & Tabular Numbers**: Refined note card palettes, hero summaries, and calculator controls for crisp readability across Light, Dark, and OLED modes, with aligned tabular numbers throughout Finances and Sync.
+- **Larger Touch Targets, RTL & Safer Prompts**: Expanded buttons, pickers, and calendar headers to comfortable 48dp tap sizes, added full right-to-left layout and keyboard focus order support, and added clear confirmation prompts before permanent deletions or backup restores.
 
 ### 🐛 Fixes
-- **Charts, Ledger & Grammar**: Stopped spending chart forecast labels from bleeding across slides, shortened budget pacing labels to prevent truncation, fixed transaction subtitle wraps, and fixed singular completed-task grammar in notes and widgets.
-- **Home Screen Widgets & Deep Links**: Improved Finance widget column spacing and rounding, refreshed widgets immediately when leaving the app or quick-adding an expense, and fixed a screen flash when opening tasks from the Home widget.
+- **Sheets, Charts, Calendar & Web Companion**: Eliminated double drag handles on bottom sheets, restored crisp tap ripples and haptics, fixed Finance chart selection drops, resolved Health symptom pill stacking and calendar state collisions, and improved desktop Web Companion stability.
 

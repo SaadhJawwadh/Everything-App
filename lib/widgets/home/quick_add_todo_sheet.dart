@@ -157,7 +157,7 @@ class _QuickAddTodoSheetState extends State<QuickAddTodoSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final canSubmit = _hasText && !_isSubmitting;
 
     return SingleChildScrollView(
@@ -170,7 +170,7 @@ class _QuickAddTodoSheetState extends State<QuickAddTodoSheet> {
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
@@ -253,22 +253,39 @@ class _QuickAddTodoSheetState extends State<QuickAddTodoSheet> {
             ),
           ],
           const SizedBox(height: AppLayout.spaceM),
-          Row(
+          Wrap(
+            spacing: AppLayout.spaceS,
+            runSpacing: AppLayout.spaceS,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              TextButton(
-                onPressed: canSubmit ? () => _submit(keepOpen: true) : null,
-                child: const Text('+ Add another'),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: TextButton(
+                  onPressed: canSubmit ? () => _submit(keepOpen: true) : null,
+                  child: const Text('+ Add another'),
+                ),
               ),
-              const Spacer(),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Cancel'),
-              ),
-              const SizedBox(width: AppLayout.spaceS),
-              FilledButton.icon(
-                onPressed: canSubmit ? () => _submit() : null,
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Add Task'),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Cancel'),
+                    ),
+                  ),
+                  const SizedBox(width: AppLayout.spaceS),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: FilledButton.icon(
+                      onPressed: canSubmit ? () => _submit() : null,
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Add Task'),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

@@ -136,7 +136,7 @@ class NotesSettingsScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppLayout.fabBottomPadding),
+                    SizedBox(height: AppLayout.bottomScrollClearance(context)),
                   ]),
                 ),
               ),

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/services/app_haptics.dart';
@@ -10,9 +8,11 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_dialog.dart';
+import '../../../../core/ui/app_snack_bar.dart';
 import '../../../../core/ui/edge_fade_mask.dart';
 import '../../../../core/ui/expressive_shape_morph_indicator.dart';
-import '../../../../core/ui/expressive_floating_toolbar.dart';
+import '../../../../core/utils/app_formatters.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../data/database_helper.dart';
 import '../../../../data/database_constants.dart';
 import '../../../../data/transaction_model.dart';
@@ -37,21 +37,6 @@ class SplitBillsTab extends StatefulWidget {
 }
 
 class _SplitBillsTabState extends State<SplitBillsTab> {
-  final Set<String> _selectedBillIds = {};
-
-  bool get _isSelectionMode => _selectedBillIds.isNotEmpty;
-
-  void _toggleSelection(String id) {
-    AppHaptics.selectionClick();
-    setState(() {
-      if (_selectedBillIds.contains(id)) {
-        _selectedBillIds.remove(id);
-      } else {
-        _selectedBillIds.add(id);
-      }
-    });
-  }
-
   Future<int?> _unsettleParticipant(
     BuildContext context,
     SplitBillProvider splitProvider,
@@ -130,7 +115,7 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                         leading: const Icon(Icons.swap_horiz_rounded),
                         title: Text('${t.from} → ${t.to}'),
                         trailing: Text(
-                          '$currency ${t.amount.toStringAsFixed(2).replaceAll('.00', '')}',
+                          AppFormatters.formatSmartAmount(context, t.amount, currency: currency),
                           style: textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.bold,
                             fontFeatures: const [FontFeature.tabularFigures()],
@@ -201,83 +186,19 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
     }
 
     if (!context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await Provider.of<FinancialManagerProvider>(context, listen: false).loadTransactions();
-    } catch (_) {}
-    if (!context.mounted) return;
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text('Settlement undone. Bills with $contactName are reopened.'),
-        behavior: SnackBarBehavior.floating,
-      ),
+    AppSnackBar.showInfo(
+      context,
+      message: 'Settlement undone. Bills with $contactName are reopened.',
     );
-  }
-
-  void _clearSelection() {
-    AppHaptics.selectionClick();
-    setState(() {
-      _selectedBillIds.clear();
-    });
-  }
-
-  Future<void> _bulkDeleteBills(SplitBillProvider splitProvider) async {
-    final count = _selectedBillIds.length;
-    final confirmed = await AppDialog.showConfirm(
-      context: context,
-      title: 'Delete $count Split Bill${count == 1 ? "" : "s"}?',
-      message: 'Are you sure you want to delete the selected split bills?',
-      confirmLabel: 'Delete',
-      isDestructive: true,
-    );
-    if (confirmed == true) {
-      final idsToDelete = List<String>.from(_selectedBillIds);
-      for (final id in idsToDelete) {
-        await splitProvider.deleteBill(id);
-      }
-      setState(() => _selectedBillIds.clear());
-      if (mounted) {
-        ScaffoldMessenger.of(context).clearSnackBars();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Deleted $count split bill${count == 1 ? "" : "s"}'),
-            behavior: SnackBarBehavior.floating,
-            action: SnackBarAction(
-              label: 'UNDO',
-              onPressed: () async {
-                for (final id in idsToDelete) {
-                  await splitProvider.restoreBill(id);
-                }
-              },
-            ),
-          ),
-        );
-      }
-    }
-  }
-
-  Future<void> _bulkShareReminders(SplitBillProvider splitProvider) async {
-    final settings = Provider.of<SettingsProvider>(context, listen: false);
-    final currency = settings.currencySymbol;
-    final selectedBills = splitProvider.bills.where((b) => _selectedBillIds.contains(b.id)).toList();
-    if (selectedBills.isEmpty) return;
-    for (final bill in selectedBills) {
-      if (!bill.isFullySettled && mounted) {
-        await SplitShareService.shareToWhatsAppOrSystem(
-          bill,
-          defaultPaymentInfo: settings.defaultPaymentInfo,
-          currencySymbol: currency,
-        );
-      }
-    }
-    setState(() => _selectedBillIds.clear());
   }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<SplitBillProvider>(context, listen: false).loadSplitBills(showLoading: true);
+      if (mounted) {
+        Provider.of<SplitBillProvider>(context, listen: false).loadSplitBills(showLoading: true);
+      }
     });
   }
 
@@ -298,165 +219,97 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
           b.participants.any((p) => p.contactName.toLowerCase().contains(q));
     }).toList();
 
-    return PopScope(
-      canPop: !_isSelectionMode,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        _clearSelection();
-      },
-      child: Stack(
-        children: [
-          RefreshIndicator(
-            onRefresh: () => splitProvider.loadSplitBills(showLoading: false),
-            child: AnimationLimiter(
-              child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                scrollCacheExtent: const ScrollCacheExtent.pixels(600.0),
-                slivers: [
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(AppLayout.spaceM, AppLayout.spaceS, AppLayout.spaceM, 0),
-                    sliver: SliverToBoxAdapter(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // 1. Dynamic Split Summary Hero Card
-                          _buildHeroSummaryCard(context, splitProvider, isDark, currency),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(AppLayout.spaceM, AppLayout.spaceS, AppLayout.spaceM, 0),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // 1. Dynamic Split Summary Hero Card
+                _buildHeroSummaryCard(context, splitProvider, isDark, currency),
 
-                          const SizedBox(height: AppLayout.spaceM),
+                const SizedBox(height: AppLayout.spaceM),
 
-                          // 2. View Mode Selector (People vs Bills)
-                          Center(
-                            child: SegmentedButton<int>(
-                              showSelectedIcon: false,
-                              segments: [
-                                ButtonSegment<int>(
-                                  value: 0,
-                                  label: Text(
-                                    'People (${splitProvider.contactBalances.length})',
-                                    style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
-                                  ),
-                                  icon: const Icon(Icons.people_alt_outlined, size: 18),
-                                ),
-                                ButtonSegment<int>(
-                                  value: 1,
-                                  label: Text(
-                                    'Bills (${splitProvider.bills.length})',
-                                    style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
-                                  ),
-                                  icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                                ),
-                              ],
-                              selected: {splitProvider.activeViewMode},
-                              onSelectionChanged: (set) {
-                                if (_isSelectionMode) _clearSelection();
-                                splitProvider.setViewMode(set.first);
-                              },
-                              style: SegmentedButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                                selectedBackgroundColor: colorScheme.secondaryContainer,
-                                selectedForegroundColor: colorScheme.onSecondaryContainer,
-                                backgroundColor: colorScheme.surfaceContainerLow,
-                              ),
-                            ),
-                          ),
-
-                          const SizedBox(height: AppLayout.spaceM),
-
-                          // 3. Filter Chips Bar
-                          _buildFilterBar(context, splitProvider),
-
-                          if (splitProvider.activeGroupTag != null &&
-                              splitProvider.activeGroupTag!.trim().isNotEmpty) ...[
-                            const SizedBox(height: AppLayout.spaceS),
-                            _buildSimplifyGroupDebtsCard(
-                              context,
-                              splitProvider.activeGroupTag!,
-                              splitProvider.bills
-                                  .where((b) => b.deletedAt == null && b.groupTag == splitProvider.activeGroupTag)
-                                  .toList(),
-                              currency,
-                            ),
-                          ],
-
-                          const SizedBox(height: AppLayout.spaceS),
-                        ],
+                // 2. View Mode Selector (People vs Bills)
+                Center(
+                  child: SegmentedButton<int>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment<int>(
+                        value: 0,
+                        label: Text(
+                          'People (${splitProvider.contactBalances.length})',
+                          style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+                        ),
+                        icon: const Icon(Icons.people_alt_outlined, size: 18),
                       ),
+                      ButtonSegment<int>(
+                        value: 1,
+                        label: Text(
+                          'Bills (${splitProvider.bills.length})',
+                          style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+                        ),
+                        icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                      ),
+                    ],
+                    selected: {splitProvider.activeViewMode},
+                    onSelectionChanged: (set) {
+                      if (splitProvider.isSelectionMode) splitProvider.clearSelection();
+                      splitProvider.setViewMode(set.first);
+                    },
+                    style: SegmentedButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.padded,
+                      minimumSize: const Size(0, 48),
+                      selectedBackgroundColor: colorScheme.secondaryContainer,
+                      selectedForegroundColor: colorScheme.onSecondaryContainer,
+                      backgroundColor: colorScheme.surfaceContainerLow,
                     ),
                   ),
+                ),
 
-                  // 4. Content Section (People View vs Bills View)
-                  if (splitProvider.isLoading && splitProvider.bills.isEmpty)
-                    const SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 40),
-                        child: Center(child: ExpressiveShapeMorphIndicator(size: 42)),
-                      ),
-                    )
-                  else if (splitProvider.activeViewMode == 0)
-                    _buildPeopleSliver(context, splitProvider)
-                  else
-                    _buildBillsSliver(context, bills, splitProvider),
+                const SizedBox(height: AppLayout.spaceM),
 
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: AppLayout.fabBottomPadding + 96),
+                // 3. Filter Chips Bar
+                _buildFilterBar(context, splitProvider),
+
+                if (splitProvider.activeGroupTag != null &&
+                    splitProvider.activeGroupTag!.trim().isNotEmpty) ...[
+                  const SizedBox(height: AppLayout.spaceS),
+                  _buildSimplifyGroupDebtsCard(
+                    context,
+                    splitProvider.activeGroupTag!,
+                    splitProvider.bills
+                        .where((b) => b.deletedAt == null && b.groupTag == splitProvider.activeGroupTag)
+                        .toList(),
+                    currency,
                   ),
                 ],
-              ),
+
+                const SizedBox(height: AppLayout.spaceS),
+              ],
             ),
           ),
-          Positioned(
-            bottom: AppLayout.spaceM,
-            left: 0,
-            right: 0,
-            child: AnimatedSwitcher(
-              duration: AppLayout.shouldReduceMotion(context) ? Duration.zero : AppLayout.animFast,
-              switchInCurve: AppLayout.curveStrongEaseOut,
-              switchOutCurve: AppLayout.curveEmphasizedAccelerate,
-              transitionBuilder: (child, animation) {
-                if (AppLayout.shouldReduceMotion(context)) {
-                  return FadeTransition(opacity: animation, child: child);
-                }
-                return SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0.0, 1.0),
-                    end: Offset.zero,
-                  ).animate(animation),
-                  child: child,
-                );
-              },
-              child: _isSelectionMode
-                  ? SafeArea(
-                      key: const ValueKey('split_bills_selection_toolbar'),
-                      top: false,
-                      child: Center(
-                        child: ExpressiveFloatingToolbar(
-                          isVibrant: true,
-                          mainAxisSize: MainAxisSize.min,
-                          margin: EdgeInsets.zero,
-                          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
-                          children: [
-                            ExpressiveFloatingToolbar.labeledActionButton(
-                              icon: Icons.share_rounded,
-                              label: 'Remind',
-                              color: colorScheme.primary,
-                              onPressed: () => _bulkShareReminders(splitProvider),
-                            ),
-                            ExpressiveFloatingToolbar.spacer(),
-                            ExpressiveFloatingToolbar.labeledActionButton(
-                              icon: Icons.delete_outline_rounded,
-                              label: 'Delete',
-                              color: colorScheme.error,
-                              onPressed: () => _bulkDeleteBills(splitProvider),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  : const SizedBox.shrink(),
+        ),
+
+        // 4. Content Section (People View vs Bills View)
+        if (splitProvider.isLoading && splitProvider.bills.isEmpty)
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: Center(child: ExpressiveShapeMorphIndicator(size: 42)),
             ),
-          ),
-        ],
-      ),
+          )
+        else if (splitProvider.activeViewMode == 0)
+          _buildPeopleSliver(context, splitProvider)
+        else
+          _buildBillsSliver(context, bills, splitProvider),
+
+        SliverToBoxAdapter(
+          child: SizedBox(height: AppLayout.bottomScrollClearance(context)),
+        ),
+      ],
     );
   }
 
@@ -510,11 +363,11 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
               Flexible(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
+                  alignment: AlignmentDirectional.centerEnd,
                   child: Text(
                     net >= 0
-                        ? '+$currency ${net.toStringAsFixed(2).replaceAll('.00', '')} net owed'
-                        : '-$currency ${net.abs().toStringAsFixed(2).replaceAll('.00', '')} net you owe',
+                        ? '+${AppFormatters.formatSmartAmount(context, net, currency: currency)} net owed'
+                        : '${AppFormatters.formatSmartAmount(context, net, currency: currency)} net you owe',
                     style: theme.textTheme.labelMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: net >= 0 ? successColor : debtColor,
@@ -561,7 +414,7 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            '$currency ${owedToUser.toStringAsFixed(2).replaceAll('.00', '')}',
+                            AppFormatters.formatSmartAmount(context, owedToUser, currency: currency),
                             style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: successColor,
@@ -608,7 +461,7 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            '$currency ${userOwes.toStringAsFixed(2).replaceAll('.00', '')}',
+                            AppFormatters.formatSmartAmount(context, userOwes, currency: currency),
                             style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: debtColor,
@@ -643,7 +496,7 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
       fadeColor: Theme.of(context).colorScheme.surface,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.only(right: AppLayout.spaceM),
+        padding: const EdgeInsetsDirectional.only(end: AppLayout.spaceM),
         child: Row(
         children: [
           ...filters.map((f) {
@@ -653,7 +506,7 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
             final isSelected = splitProvider.activeFilter == id && splitProvider.activeGroupTag == null;
 
             return Padding(
-              padding: const EdgeInsets.only(right: AppLayout.spaceS),
+              padding: const EdgeInsetsDirectional.only(end: AppLayout.spaceS),
               child: FilterChip(
                 showCheckmark: false,
                 avatar: icon != null ? Icon(icon, size: 16) : null,
@@ -670,7 +523,7 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
           ...splitProvider.availableGroupTags.map((tag) {
             final isSelected = splitProvider.activeGroupTag == tag;
             return Padding(
-              padding: const EdgeInsets.only(right: AppLayout.spaceS),
+              padding: const EdgeInsetsDirectional.only(end: AppLayout.spaceS),
               child: FilterChip(
                 showCheckmark: false,
                 label: Text('# $tag'),
@@ -768,25 +621,54 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
       return true;
     }).toList();
 
-    if (personNames.isEmpty && searchQuery.isNotEmpty) {
+    if (personNames.isEmpty) {
+      final l10n = AppLocalizations.of(context);
+      final isFilteredByUnsettled = searchQuery.isEmpty &&
+          (splitProvider.activeFilter == 'unsettled' ||
+              splitProvider.activeFilter == 'i_am_owed' ||
+              splitProvider.activeFilter == 'i_owe');
       return SliverToBoxAdapter(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40),
+          padding: const EdgeInsets.symmetric(vertical: 40, horizontal: AppLayout.spaceM),
           child: Center(
             child: Column(
               children: [
-                Icon(Icons.person_search_rounded, size: 48, color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5)),
+                Icon(
+                  searchQuery.isNotEmpty
+                      ? Icons.person_search_rounded
+                      : (isFilteredByUnsettled ? Icons.check_circle_outline_rounded : Icons.people_outline_rounded),
+                  size: 48,
+                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+                ),
                 const SizedBox(height: AppLayout.spaceM),
                 Text(
-                  'No friends match "$searchQuery"',
+                  searchQuery.isNotEmpty
+                      ? 'No friends match "$searchQuery"'
+                      : (isFilteredByUnsettled
+                          ? (l10n?.splitAllSettled ?? 'All friends are settled up')
+                          : (l10n?.noMatchingFriends ?? 'No matching friends')),
                   style: theme.textTheme.titleMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                  textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppLayout.spaceXS),
                 Text(
-                  'Try searching with a different name or clear the search filter.',
+                  searchQuery.isNotEmpty
+                      ? 'Try searching with a different name or clear the search filter.'
+                      : 'Switch filters to view settled balances and shared history.',
                   style: theme.textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
                   textAlign: TextAlign.center,
                 ),
+                if (searchQuery.isEmpty) ...[
+                  const SizedBox(height: AppLayout.spaceM),
+                  TextButton(
+                    onPressed: () {
+                      AppHaptics.selectionClick();
+                      splitProvider.setFilter('all');
+                      splitProvider.setGroupTag(null);
+                    },
+                    child: Text(l10n?.showAllFriends ?? 'Show All Friends'),
+                  ),
+                ],
               ],
             ),
           ),
@@ -889,8 +771,8 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                             isSettled
                                 ? '$currency 0'
                                 : (isOwed
-                                    ? '+$currency ${netBalance.toStringAsFixed(2).replaceAll('.00', '')}'
-                                    : '-$currency ${netBalance.abs().toStringAsFixed(2).replaceAll('.00', '')}'),
+                                    ? '+${AppFormatters.formatSmartAmount(context, netBalance, currency: currency)}'
+                                    : AppFormatters.formatSmartAmount(context, netBalance, currency: currency)),
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: isOwed ? successColor : (owes ? debtColor : colorScheme.onSurfaceVariant),
@@ -1026,7 +908,7 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
           final totalExpected = bill.totalOthersShare;
           final progress = totalExpected > 0 ? (totalReceived / totalExpected).clamp(0.0, 1.0) : 1.0;
 
-          final isSelected = _selectedBillIds.contains(bill.id);
+          final isSelected = splitProvider.selectedBillIds.contains(bill.id);
 
           return AnimationConfiguration.staggeredList(
             key: ValueKey('split_bill_${bill.id}'),
@@ -1039,15 +921,16 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                 curve: AppLayout.curveStrongEaseOut,
                 child: InkWell(
                   onTap: () {
-                    if (_isSelectionMode) {
-                      _toggleSelection(bill.id);
+                    if (splitProvider.isSelectionMode) {
+                      AppHaptics.selectionClick();
+                      splitProvider.toggleSelection(bill.id);
                     } else {
                       AppRouter.push(context, SplitBillEditorScreen(existingBill: bill));
                     }
                   },
                   onLongPress: () {
                     AppHaptics.mediumImpact();
-                    _toggleSelection(bill.id);
+                    splitProvider.toggleSelection(bill.id);
                   },
                   borderRadius: BorderRadius.circular(AppLayout.radiusM),
                   child: AppCard(
@@ -1092,7 +975,7 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                                         Text(
                                           '#${bill.groupTag!}',
                                           style: theme.textTheme.labelMedium?.copyWith(
-                                            color: TransactionCategory.colorFor(bill.groupTag!),
+                                            color: TransactionCategory.adaptiveColor(context, bill.groupTag!),
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
@@ -1101,7 +984,7 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${DateFormat('MMM d, yyyy').format(bill.date)} • Paid by ${bill.payerName}',
+                                    '${AppFormatters.formatDate(context, bill.date)} • Paid by ${bill.payerName}',
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: colorScheme.onSurfaceVariant,
                                       fontFeatures: const [FontFeature.tabularFigures()],
@@ -1115,7 +998,7 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
                                 Text(
-                                  '$currency ${bill.totalAmount.toStringAsFixed(2).replaceAll('.00', '')}',
+                                  AppFormatters.formatSmartAmount(context, bill.totalAmount, currency: currency),
                                   style: theme.textTheme.titleMedium?.copyWith(
                                     fontWeight: FontWeight.bold,
                                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -1131,7 +1014,7 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                                         statusLabel = 'Settled for You';
                                         statusColor = successColor;
                                       } else {
-                                        statusLabel = 'You Owe $currency ${bill.userShare.toStringAsFixed(2).replaceAll('.00', '')}';
+                                        statusLabel = 'You Owe ${AppFormatters.formatSmartAmount(context, bill.userShare, currency: currency)}';
                                         statusColor = debtColor;
                                       }
                                     } else {
@@ -1214,12 +1097,9 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                                         }
                                       }
                                       if (context.mounted) {
-                                        ScaffoldMessenger.of(context).clearSnackBars();
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(
-                                            content: Text('Reopened your share for "${bill.title}"'),
-                                            behavior: SnackBarBehavior.floating,
-                                          ),
+                                        AppSnackBar.showInfo(
+                                          context,
+                                          message: 'Reopened your share for "${bill.title}"',
                                         );
                                       }
                                     },
@@ -1263,7 +1143,7 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'Received $currency ${totalReceived.toStringAsFixed(2).replaceAll('.00', '')} of ${totalExpected.toStringAsFixed(2).replaceAll('.00', '')}',
+                                'Received ${AppFormatters.formatSmartAmount(context, totalReceived, currency: currency)} of ${AppFormatters.formatSmartAmount(context, totalExpected)}',
                                 style: theme.textTheme.labelSmall?.copyWith(
                                   color: colorScheme.onSurfaceVariant,
                                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -1291,15 +1171,15 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                                 (!bill.isPayerUser &&
                                     p.contactName.trim().toLowerCase() == bill.payerName.trim().toLowerCase());
 
-                            final formattedAmount = p.shareAmount.toStringAsFixed(2).replaceAll('.00', '');
+                            final formattedAmount = AppFormatters.formatSmartAmount(context, p.shareAmount, currency: currency);
 
                             return Semantics(
                               button: !isPayer,
                               label: isYou
-                                  ? 'Your share: $currency $formattedAmount, ${isPayer ? 'you paid' : (p.hasPaid ? 'paid' : 'tap to settle')}'
+                                  ? 'Your share: $formattedAmount, ${isPayer ? 'you paid' : (p.hasPaid ? 'paid' : 'tap to settle')}'
                                   : (bill.isPayerUser
                                       ? 'Mark ${p.contactName} as ${p.hasPaid ? 'unpaid' : 'paid'}'
-                                      : '${p.contactName} owes ${bill.payerName}: $currency $formattedAmount, ${p.hasPaid ? 'paid' : 'unpaid'}'),
+                                      : '${p.contactName} owes ${bill.payerName}: $formattedAmount, ${p.hasPaid ? 'paid' : 'unpaid'}'),
                               child: InkWell(
                                 onTap: isPayer
                                     ? null
@@ -1326,27 +1206,26 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                                               p,
                                               bill,
                                             );
-                                            messenger.clearSnackBars();
-                                            messenger.showSnackBar(
-                                              SnackBar(
-                                                content: const Text('Marked your share as unpaid'),
-                                                behavior: SnackBarBehavior.floating,
-                                                action: SnackBarAction(
-                                                  label: 'UNDO',
-                                                  onPressed: () async {
-                                                    if (restoredTxId != null) {
-                                                      await TransactionRepository.instance.restoreTransaction(restoredTxId);
-                                                    }
-                                                    await splitProvider.toggleParticipantPaid(
-                                                      p.id,
-                                                      true,
-                                                      settlementTransactionId: restoredTxId,
-                                                    );
-                                                    try {
-                                                      await finProvider?.loadTransactions();
-                                                    } catch (_) {}
-                                                  },
-                                                ),
+                                            if (!context.mounted) return;
+                                            AppSnackBar.showWithMessenger(
+                                              messenger,
+                                              context: context,
+                                              message: 'Marked your share as unpaid',
+                                              action: SnackBarAction(
+                                                label: 'UNDO',
+                                                onPressed: () async {
+                                                  if (restoredTxId != null) {
+                                                    await TransactionRepository.instance.restoreTransaction(restoredTxId);
+                                                  }
+                                                  await splitProvider.toggleParticipantPaid(
+                                                    p.id,
+                                                    true,
+                                                    settlementTransactionId: restoredTxId,
+                                                  );
+                                                  try {
+                                                    await finProvider?.loadTransactions();
+                                                  } catch (_) {}
+                                                },
                                               ),
                                             );
                                           }
@@ -1372,27 +1251,26 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                                               p,
                                               bill,
                                             );
-                                            messenger.clearSnackBars();
-                                            messenger.showSnackBar(
-                                              SnackBar(
-                                                content: Text('Marked ${p.contactName} as unpaid'),
-                                                behavior: SnackBarBehavior.floating,
-                                                action: SnackBarAction(
-                                                  label: 'UNDO',
-                                                  onPressed: () async {
-                                                    if (restoredTxId != null) {
-                                                      await TransactionRepository.instance.restoreTransaction(restoredTxId);
-                                                    }
-                                                    await splitProvider.toggleParticipantPaid(
-                                                      p.id,
-                                                      true,
-                                                      settlementTransactionId: restoredTxId,
-                                                    );
-                                                    try {
-                                                      await finProvider?.loadTransactions();
-                                                    } catch (_) {}
-                                                  },
-                                                ),
+                                            if (!context.mounted) return;
+                                            AppSnackBar.showWithMessenger(
+                                              messenger,
+                                              context: context,
+                                              message: 'Marked ${p.contactName} as unpaid',
+                                              action: SnackBarAction(
+                                                label: 'UNDO',
+                                                onPressed: () async {
+                                                  if (restoredTxId != null) {
+                                                    await TransactionRepository.instance.restoreTransaction(restoredTxId);
+                                                  }
+                                                  await splitProvider.toggleParticipantPaid(
+                                                    p.id,
+                                                    true,
+                                                    settlementTransactionId: restoredTxId,
+                                                  );
+                                                  try {
+                                                    await finProvider?.loadTransactions();
+                                                  } catch (_) {}
+                                                },
                                               ),
                                             );
                                           }
@@ -1401,14 +1279,14 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                                           // Toggling marks it in the split record only; NO ledger transaction.
                                           final messenger = ScaffoldMessenger.of(context);
                                           await splitProvider.toggleParticipantPaid(p.id, !p.hasPaid);
-                                          messenger.showSnackBar(
-                                            SnackBar(
-                                              content: Text(p.hasPaid
-                                                  ? 'Marked ${p.contactName} as unpaid to ${bill.payerName}'
-                                                  : 'Marked ${p.contactName} as paid to ${bill.payerName} (split record only)'),
-                                              behavior: SnackBarBehavior.floating,
-                                              duration: const Duration(seconds: 2),
-                                            ),
+                                          if (!context.mounted) return;
+                                          AppSnackBar.showWithMessenger(
+                                            messenger,
+                                            context: context,
+                                            message: p.hasPaid
+                                                ? 'Marked ${p.contactName} as unpaid to ${bill.payerName}'
+                                                : 'Marked ${p.contactName} as paid to ${bill.payerName} (split record only)',
+                                            duration: const Duration(seconds: 2),
                                           );
                                         }
                                       },
@@ -1447,10 +1325,10 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                                       const SizedBox(width: 6),
                                       Text(
                                         isYou
-                                            ? 'You: $currency $formattedAmount'
+                                            ? 'You: $formattedAmount'
                                             : (bill.isPayerUser
-                                                ? '${p.contactName}: $currency $formattedAmount'
-                                                : '${p.contactName}: $currency $formattedAmount (owes ${bill.payerName})'),
+                                                ? '${p.contactName}: $formattedAmount'
+                                                : '${p.contactName}: $formattedAmount (owes ${bill.payerName})'),
                                         style: theme.textTheme.labelSmall?.copyWith(
                                           color: p.hasPaid ? successColor : colorScheme.onSurface,
                                           fontWeight: p.hasPaid ? FontWeight.bold : FontWeight.normal,
@@ -1501,8 +1379,9 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                                       currencySymbol: currency,
                                     );
                                     SplitShareService.copyToClipboard(summary);
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Bill breakdown copied to clipboard.')),
+                                    AppSnackBar.showSuccess(
+                                      context,
+                                      message: 'Bill breakdown copied to clipboard.',
                                     );
                                   },
                                 ),
@@ -1596,8 +1475,8 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                             currentNetBalance == 0
                                 ? '$currency 0'
                                 : (currentNetBalance > 0
-                                    ? '+$currency ${currentNetBalance.toStringAsFixed(2).replaceAll('.00', '')}'
-                                    : '-$currency ${currentNetBalance.abs().toStringAsFixed(2).replaceAll('.00', '')}'),
+                                    ? '+${AppFormatters.formatSmartAmount(context, currentNetBalance, currency: currency)}'
+                                    : AppFormatters.formatSmartAmount(context, currentNetBalance, currency: currency)),
                             style: theme.textTheme.headlineSmall?.copyWith(
                               fontWeight: FontWeight.bold,
                               fontFeatures: const [FontFeature.tabularFigures()],
@@ -1695,9 +1574,9 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                         directionLabel = isPaid ? 'You paid' : 'You owe';
                       }
 
-                      String subtitle = '${DateFormat('MMM d, yyyy').format(b.date)} • Paid by ${b.payerName}';
+                      String subtitle = '${AppFormatters.formatDate(context, b.date)} • Paid by ${b.payerName}';
                       if (isPaid && paidAt != null) {
-                        subtitle += ' • Settled ${DateFormat('MMM d').format(paidAt)}';
+                        subtitle += ' • Settled ${AppFormatters.formatShortDate(context, paidAt)}';
                       }
 
                       return ListTile(
@@ -1729,7 +1608,7 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
                                 Text(
-                                  '$currency ${shareAmt.toStringAsFixed(2).replaceAll('.00', '')}',
+                                  AppFormatters.formatSmartAmount(context, shareAmt, currency: currency),
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontFeatures: const [FontFeature.tabularFigures()],

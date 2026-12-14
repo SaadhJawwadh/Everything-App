@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/expressive_shape_morph_indicator.dart';
 import 'package:note_taking_app/features/settings/providers/settings_provider.dart';
@@ -212,6 +213,7 @@ class _ReceiptScannerSheetState extends State<ReceiptScannerSheet> {
                     borderRadius: BorderRadius.circular(AppLayout.radiusS),
                     child: Image.file(
                       File(_imagePath!),
+                      semanticLabel: 'Scanned receipt preview',
                       width: 68,
                       height: 84,
                       cacheWidth: 300,
@@ -239,7 +241,9 @@ class _ReceiptScannerSheetState extends State<ReceiptScannerSheet> {
                               ? 'Extracted Total: $currencySymbol ${_scanResult!.totalAmount!.toStringAsFixed(2)}'
                               : 'Total not detected automatically. Please verify below.',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: _scanResult?.totalAmount != null ? Colors.green : colorScheme.onSurfaceVariant,
+                            color: _scanResult?.totalAmount != null
+                                ? (theme.extension<AppSemanticColors>()?.success ?? colorScheme.primary)
+                                : colorScheme.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(height: AppLayout.spaceXS),
@@ -254,7 +258,7 @@ class _ReceiptScannerSheetState extends State<ReceiptScannerSheet> {
                                 _scanResult = null;
                               }),
                               child: Align(
-                                alignment: Alignment.centerLeft,
+                                alignment: AlignmentDirectional.centerStart,
                                 widthFactor: 1.0,
                                 child: Text(
                                   'Retake Photo',

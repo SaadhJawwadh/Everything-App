@@ -130,9 +130,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('1 / 5'), findsOneWidget);
+    expect(find.text('1 / 4'), findsOneWidget);
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
-    expect(find.text('2 / 5'), findsOneWidget);
+    expect(find.text('2 / 4'), findsOneWidget);
   });
 }

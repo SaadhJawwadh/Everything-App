@@ -61,6 +61,7 @@ class NoteEditorTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final searchBtnWidth = MediaQuery.sizeOf(context).width < 380 ? 44.0 : 48.0;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -79,6 +80,8 @@ class NoteEditorTopBar extends StatelessWidget {
                   child: Row(
                     children: [
                       IconButton(
+                        constraints: BoxConstraints(minWidth: searchBtnWidth, minHeight: 48),
+                        padding: EdgeInsets.zero,
                         icon: const Icon(Icons.arrow_back),
                         color: theme.colorScheme.onSurfaceVariant,
                         tooltip: 'Close search',
@@ -89,17 +92,14 @@ class NoteEditorTopBar extends StatelessWidget {
                           controller: searchController,
                           focusNode: searchFocusNode,
                           style: TextStyle(color: theme.colorScheme.onSurface),
-                          decoration: InputDecoration(
+                          decoration: const InputDecoration(
                             hintText: 'Search in note...',
-                            hintStyle: TextStyle(
-                              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-                            ),
                             filled: false,
                             fillColor: Colors.transparent,
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                            contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
                             isDense: true,
                           ),
                           onChanged: onSearchChanged,
@@ -187,7 +187,7 @@ class NoteEditorTopBar extends StatelessWidget {
                         ),
                       if (searchOffsets.isNotEmpty) ...[
                         IconButton(
-                          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                          constraints: BoxConstraints(minWidth: searchBtnWidth, minHeight: 48),
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                           icon: const Icon(Icons.keyboard_arrow_up_rounded, size: 20),
@@ -196,7 +196,7 @@ class NoteEditorTopBar extends StatelessWidget {
                           onPressed: onPreviousSearchMatch,
                         ),
                         IconButton(
-                          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                          constraints: BoxConstraints(minWidth: searchBtnWidth, minHeight: 48),
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                           icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
@@ -207,7 +207,7 @@ class NoteEditorTopBar extends StatelessWidget {
                       ],
                       if (searchController.text.isNotEmpty)
                         IconButton(
-                          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                          constraints: BoxConstraints(minWidth: searchBtnWidth, minHeight: 48),
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                           icon: const Icon(Icons.close_rounded, size: 20),
@@ -408,6 +408,7 @@ class NoteEditorTopBar extends StatelessWidget {
                             ),
                           ),
                         ],
+                        const PopupMenuDivider(height: 8),
                         PopupMenuItem(
                           value: 'details',
                           height: 48,
@@ -430,6 +431,7 @@ class NoteEditorTopBar extends StatelessWidget {
                             ],
                           ),
                         ),
+                        const PopupMenuDivider(height: 8),
                         PopupMenuItem(
                           value: 'lock',
                           height: 48,

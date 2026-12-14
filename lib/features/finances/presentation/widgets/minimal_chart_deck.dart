@@ -418,14 +418,7 @@ class _MinimalChartDeckState extends State<MinimalChartDeck> {
         ),
         belowBarData: BarAreaData(
           show: true,
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              colorScheme.primary.withValues(alpha: 0.22),
-              colorScheme.primary.withValues(alpha: 0.0),
-            ],
-          ),
+          color: colorScheme.primary.withValues(alpha: 0.14),
         ),
       ),
 
@@ -455,14 +448,7 @@ class _MinimalChartDeckState extends State<MinimalChartDeck> {
           ),
           belowBarData: BarAreaData(
             show: true,
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                colorScheme.tertiary.withValues(alpha: 0.15),
-                colorScheme.tertiary.withValues(alpha: 0.0),
-              ],
-            ),
+            color: colorScheme.tertiary.withValues(alpha: 0.10),
           ),
         ),
     ];
@@ -478,17 +464,21 @@ class _MinimalChartDeckState extends State<MinimalChartDeck> {
             lineTouchData: LineTouchData(
               enabled: true,
               touchCallback: (FlTouchEvent event, LineTouchResponse? touchResponse) {
-                if (!event.isInterestedForInteractions ||
-                    touchResponse == null ||
-                    touchResponse.lineBarSpots == null ||
-                    touchResponse.lineBarSpots!.isEmpty) {
-                  _lastTouchedSpotIndex = null;
-                  return;
-                }
-                final spotIndex = touchResponse.lineBarSpots!.first.spotIndex;
-                if (_lastTouchedSpotIndex != spotIndex) {
-                  _lastTouchedSpotIndex = spotIndex;
-                  AppHaptics.selectionClick();
+                if (event is FlTapUpEvent ||
+                    event is FlPanStartEvent ||
+                    event is FlPanUpdateEvent ||
+                    event is FlLongPressStart ||
+                    event is FlLongPressMoveUpdate) {
+                  if (touchResponse == null ||
+                      touchResponse.lineBarSpots == null ||
+                      touchResponse.lineBarSpots!.isEmpty) {
+                    return;
+                  }
+                  final spotIndex = touchResponse.lineBarSpots!.first.spotIndex;
+                  if (_lastTouchedSpotIndex != spotIndex) {
+                    _lastTouchedSpotIndex = spotIndex;
+                    AppHaptics.selectionClick();
+                  }
                 }
               },
               touchTooltipData: LineTouchTooltipData(
@@ -681,8 +671,11 @@ class _MinimalChartDeckState extends State<MinimalChartDeck> {
     }
 
     final sorted = _cachedSortedCategories;
-
     final topCategories = sorted.take(3).toList();
+    final hasSelection = _lastTouchedPieIndex != null &&
+        _lastTouchedPieIndex! >= 0 &&
+        _lastTouchedPieIndex! < sorted.length;
+    final selectedEntry = hasSelection ? sorted[_lastTouchedPieIndex!] : null;
 
     return Row(
       children: [
@@ -690,74 +683,106 @@ class _MinimalChartDeckState extends State<MinimalChartDeck> {
         Expanded(
           flex: 4,
           child: Semantics(
-            label: 'Category spending donut chart. Total spent: ${widget.currency} ${AppFormatters.formatAmountInt(widget.totalExpense)}. Top category: ${topCategories.isNotEmpty ? topCategories.first.key : 'None'}',
+            label:
+                'Category spending donut chart. Total spent: ${widget.currency} ${AppFormatters.formatAmountInt(widget.totalExpense)}. Top category: ${topCategories.isNotEmpty ? topCategories.first.key : 'None'}',
             child: Stack(
               alignment: Alignment.center,
               children: [
                 RepaintBoundary(
                   child: PieChart(
                     PieChartData(
-                    pieTouchData: PieTouchData(
-                      touchCallback: (FlTouchEvent event, pieTouchResponse) {
-                        if (!event.isInterestedForInteractions ||
-                            pieTouchResponse == null ||
-                            pieTouchResponse.touchedSection == null) {
-                          _lastTouchedPieIndex = null;
-                          return;
-                        }
-                        final idx = pieTouchResponse.touchedSection!.touchedSectionIndex;
-                        if (idx >= 0 && idx < sorted.length) {
-                          if (_lastTouchedPieIndex != idx) {
-                            _lastTouchedPieIndex = idx;
-                            AppHaptics.selectionClick();
+                      pieTouchData: PieTouchData(
+                        touchCallback: (FlTouchEvent event, pieTouchResponse) {
+                          if (event is FlTapUpEvent) {
+                            final idx = pieTouchResponse?.touchedSection?.touchedSectionIndex;
+                            setState(() {
+                              if (idx != null && idx >= 0 && idx < sorted.length) {
+                                final next = _lastTouchedPieIndex == idx ? null : idx;
+                                if (next != _lastTouchedPieIndex) {
+                                  AppHaptics.selectionClick();
+                                }
+                                _lastTouchedPieIndex = next;
+                              } else {
+                                _lastTouchedPieIndex = null;
+                              }
+                            });
+                          } else if (event is FlPanStartEvent ||
+                              event is FlPanUpdateEvent ||
+                              event is FlLongPressStart ||
+                              event is FlLongPressMoveUpdate) {
+                            final idx = pieTouchResponse?.touchedSection?.touchedSectionIndex;
+                            if (idx != null &&
+                                idx >= 0 &&
+                                idx < sorted.length &&
+                                _lastTouchedPieIndex != idx) {
+                              AppHaptics.selectionClick();
+                              setState(() => _lastTouchedPieIndex = idx);
+                            }
                           }
-                        } else {
-                          _lastTouchedPieIndex = null;
-                        }
-                      },
+                        },
+                      ),
+                      sectionsSpace: 2,
+                      centerSpaceRadius: 30,
+                      sections: List.generate(sorted.length, (i) {
+                        final entry = sorted[i];
+                        final isTouched = i == _lastTouchedPieIndex;
+                        final color = TransactionCategory.adaptiveColor(context, entry.key);
+                        final safeVal = widget.totalExpense > 0
+                            ? entry.value.clamp(widget.totalExpense * 0.015, double.infinity)
+                            : entry.value;
+                        return PieChartSectionData(
+                          color: color,
+                          value: safeVal,
+                          radius: isTouched ? 18 : 14,
+                          showTitle: false,
+                        );
+                      }),
                     ),
-                    sectionsSpace: 2,
-                    centerSpaceRadius: 30,
-                    sections: sorted.map((entry) {
-                      final color = TransactionCategory.colorFor(entry.key);
-                      final safeVal = widget.totalExpense > 0
-                          ? entry.value.clamp(widget.totalExpense * 0.015, double.infinity)
-                          : entry.value;
-                      return PieChartSectionData(
-                        color: color,
-                        value: safeVal,
-                        radius: 14,
-                        showTitle: false,
-                      );
-                    }).toList(),
                   ),
                 ),
-                ),
-                SizedBox(
-                  width: 52,
-                  height: 52,
-                  child: Center(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Total',
-                            style: textTheme.labelSmall?.copyWith(
-                              fontSize: 11,
-                              color: colorScheme.onSurfaceVariant,
+                GestureDetector(
+                  onTap: () {
+                    if (_lastTouchedPieIndex != null) {
+                      AppHaptics.selectionClick();
+                      setState(() => _lastTouchedPieIndex = null);
+                    }
+                  },
+                  child: SizedBox(
+                    width: 52,
+                    height: 52,
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              selectedEntry?.key ?? 'Total',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.labelSmall?.copyWith(
+                                fontSize: 11,
+                                color: selectedEntry != null
+                                    ? TransactionCategory.adaptiveColor(context, selectedEntry.key)
+                                    : colorScheme.onSurfaceVariant,
+                                fontWeight: selectedEntry != null ? FontWeight.bold : FontWeight.w500,
+                              ),
                             ),
-                          ),
-                          Text(
-                            '${widget.currency}${NumberFormat.compact().format(widget.totalExpense)}',
-                            style: textTheme.labelMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 11,
-                              fontFeatures: const [FontFeature.tabularFigures()],
+                            Text(
+                              AppFormatters.formatCurrency(
+                                context,
+                                selectedEntry?.value ?? widget.totalExpense,
+                                currency: widget.currency,
+                                compact: true,
+                              ),
+                              style: textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 11,
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -775,40 +800,59 @@ class _MinimalChartDeckState extends State<MinimalChartDeck> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: topCategories.map((entry) {
-              final catColor = TransactionCategory.colorFor(entry.key);
+            children: topCategories.asMap().entries.map((item) {
+              final idx = item.key;
+              final entry = item.value;
+              final catColor = TransactionCategory.adaptiveColor(context, entry.key);
               final pct = (entry.value / widget.totalExpense) * 100;
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2.0),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: catColor,
-                        shape: BoxShape.circle,
+              final isSelected = _lastTouchedPieIndex == idx;
+              return InkWell(
+                borderRadius: BorderRadius.circular(AppLayout.radiusS),
+                onTap: () {
+                  AppHaptics.selectionClick();
+                  setState(() {
+                    _lastTouchedPieIndex = isSelected ? null : idx;
+                  });
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: isSelected ? catColor.withValues(alpha: 0.12) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppLayout.radiusS),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: catColor,
+                          shape: BoxShape.circle,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        entry.key,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.labelSmall?.copyWith(fontSize: 11),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          entry.key,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelSmall?.copyWith(
+                            fontSize: 11,
+                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                          ),
+                        ),
                       ),
-                    ),
-                    Text(
-                      '${pct.toStringAsFixed(0)}%',
-                      style: textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: colorScheme.onSurfaceVariant,
-                        fontSize: 11,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                      Text(
+                        '${pct.toStringAsFixed(0)}%',
+                        style: textTheme.labelSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: isSelected ? catColor : colorScheme.onSurfaceVariant,
+                          fontSize: 11,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               );
             }).toList(),

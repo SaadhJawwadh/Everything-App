@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
+import '../../../../core/utils/app_formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../core/routes/app_router.dart';
 import '../../../../widgets/bouncing_widget.dart';
@@ -86,7 +86,6 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
           tooltip: 'Exit search',
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          visualDensity: VisualDensity.compact,
           onPressed: widget.onExitSearch,
         ),
         Expanded(
@@ -133,7 +132,6 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
             tooltip: 'Clear query',
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            visualDensity: VisualDensity.compact,
             onPressed: () {
               _debounceTimer?.cancel();
               widget.searchController.clear();
@@ -152,86 +150,95 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
     FinancialManagerProvider finProvider,
   ) {
     final settings = Provider.of<SettingsProvider>(context);
+    final l10n = AppLocalizations.of(context);
     final selectedRange = finProvider.selectedRange;
+    const actionConstraints = BoxConstraints(minWidth: 48, minHeight: 48);
 
     return Row(
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Finances',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Semantics(
-                button: true,
-                label:
-                    'Selected date range: ${selectedRange.duration.inDays == 0 ? DateFormat.MMMd().format(selectedRange.start) : '${DateFormat.MMMd().format(selectedRange.start)} to ${DateFormat.MMMd().format(selectedRange.end)}'}. Tap to change filter',
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
-                  onTap: widget.onSelectDateRange,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
-                    decoration: BoxDecoration(
-                      color: colorScheme.primaryContainer.withValues(alpha: isDark ? 0.35 : 0.45),
-                      borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
-                      border: Border.all(
-                        color: colorScheme.primary.withValues(alpha: 0.28),
-                        width: 1.0,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.calendar_today_outlined,
-                          size: 13,
-                          color: colorScheme.primary,
+          child: Semantics(
+            button: true,
+            label:
+                '${l10n?.navFinances ?? 'Finances'}. Selected date range: ${selectedRange.duration.inDays == 0 ? AppFormatters.formatShortDate(context, selectedRange.start) : '${AppFormatters.formatShortDate(context, selectedRange.start)} to ${AppFormatters.formatShortDate(context, selectedRange.end)}'}. Tap to change filter',
+            excludeSemantics: true,
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(AppLayout.radiusM),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                onTap: widget.onSelectDateRange,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        l10n?.navFinances ?? 'Finances',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
                         ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            selectedRange.duration.inDays == 0
-                                ? DateFormat.MMMd().format(selectedRange.start)
-                                : '${DateFormat.MMMd().format(selectedRange.start)} – ${DateFormat.MMMd().format(selectedRange.end)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurface,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                            ),
+                      ),
+                      const SizedBox(height: 3),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+                        decoration: BoxDecoration(
+                          color: colorScheme.primaryContainer.withValues(alpha: isDark ? 0.35 : 0.45),
+                          borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
+                          border: Border.all(
+                            color: colorScheme.primary.withValues(alpha: 0.28),
+                            width: 1.0,
                           ),
                         ),
-                        const SizedBox(width: 2),
-                        Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          size: 14,
-                          color: colorScheme.primary,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.calendar_today_outlined,
+                              size: 13,
+                              color: colorScheme.primary,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                selectedRange.duration.inDays == 0
+                                    ? AppFormatters.formatShortDate(context, selectedRange.start)
+                                    : '${AppFormatters.formatShortDate(context, selectedRange.start)} – ${AppFormatters.formatShortDate(context, selectedRange.end)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurface,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 14,
+                              color: colorScheme.primary,
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
+            ),
           ),
         ),
         IconButton(
           icon: const Icon(Icons.search),
-          tooltip: AppLocalizations.of(context)?.searchFinances ?? 'Search transactions',
+          tooltip: l10n?.searchFinances ?? 'Search transactions',
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          visualDensity: VisualDensity.compact,
+          constraints: actionConstraints,
           onPressed: widget.onStartSearch,
         ),
         if (SmsService.isSupported && settings.enableSmsImport)
@@ -242,7 +249,7 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
             child: Tooltip(
               message: 'Quick Sync (Tap) | Advanced Import (Hold)',
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                constraints: actionConstraints,
                 child: BouncingWidget(
                   onTap: widget.onQuickImportRecentSms,
                   onLongPress: () {
@@ -272,9 +279,9 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
           ),
         PopupMenuButton<String>(
           icon: const Icon(Icons.more_vert_rounded),
-          tooltip: 'Finances Tools',
+          tooltip: l10n?.financesTools ?? 'Finances Tools',
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          constraints: actionConstraints,
           elevation: 3,
           shadowColor: colorScheme.shadow.withValues(alpha: 0.15),
           shape: RoundedRectangleBorder(
@@ -459,10 +466,9 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
         ),
         IconButton(
           icon: const Icon(Icons.settings_outlined),
-          tooltip: 'Settings',
+          tooltip: l10n?.settingsTitle ?? 'Settings',
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          visualDensity: VisualDensity.compact,
+          constraints: actionConstraints,
           onPressed: () {
             AppRouter.push(context, const SettingsScreen())
                 .then((_) => widget.onRefreshTransactions());
@@ -492,7 +498,6 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
           tooltip: 'Clear selection',
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          visualDensity: VisualDensity.compact,
           onPressed: () {
             AppHaptics.selectionClick();
             finProvider.clearSelection();
@@ -506,6 +511,7 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
             overflow: TextOverflow.ellipsis,
             style: textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
+              fontFeatures: const [FontFeature.tabularFigures()],
               color: colorScheme.onSurface,
             ),
           ),
@@ -515,7 +521,6 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
           tooltip: allSelected ? 'Deselect all' : 'Select all',
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          visualDensity: VisualDensity.compact,
           onPressed: () {
             AppHaptics.selectionClick();
             if (allSelected) {

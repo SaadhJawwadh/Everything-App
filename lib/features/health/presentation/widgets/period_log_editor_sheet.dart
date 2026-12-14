@@ -171,7 +171,7 @@ class _PeriodLogEditorSheetState extends State<PeriodLogEditorSheet> {
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + AppLayout.spaceS,
+        bottom: AppBottomSheet.keyboardInsetOf(context) + AppLayout.spaceS,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -186,6 +186,7 @@ class _PeriodLogEditorSheetState extends State<PeriodLogEditorSheet> {
                 const Spacer(),
                 IconButton(
                   icon: const Icon(Icons.close_rounded),
+                  tooltip: 'Close',
                   onPressed: () => Navigator.pop(context),
                 ),
               ],

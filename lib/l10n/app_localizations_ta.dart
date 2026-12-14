@@ -1063,4 +1063,260 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get pinWidgetUnsupported =>
       'நேரடிப் பொருத்தல் ஆதரிக்கப்படவில்லை. முகப்புத் திரை விட்ஜெட் மெனுவிலிருந்து சேர்க்கவும்.';
+
+  @override
+  String get loading => 'ஏற்றுகிறது';
+
+  @override
+  String deleteItemWithLabel(String label) {
+    return '$label நீக்கு';
+  }
+
+  @override
+  String get moreOptions => 'மேலும் விருப்பங்கள்';
+
+  @override
+  String get showAll => 'அனைத்தையும் காட்டு';
+
+  @override
+  String get setLimit => 'வரம்பு அமை';
+
+  @override
+  String get clearFilter => 'வடிகட்டியை அழி';
+
+  @override
+  String get deleteForever => 'நிரந்தரமாக நீக்கு';
+
+  @override
+  String get deleteForeverConfirm =>
+      'இந்தப் பரிவர்த்தனையை நிரந்தரமாக நீக்கவா? இது காப்புப்பிரதிகளிலிருந்து நீக்கப்படும், SMS இறக்குமதி இதைத் தவிர்க்கும்.';
+
+  @override
+  String get permanentDeleteWarning => 'நிரந்தரமாக நீக்கு';
+
+  @override
+  String get restoreItem => 'மீட்டெடு';
+
+  @override
+  String get financesTools => 'நிதி கருவிகள்';
+
+  @override
+  String get healthTools => 'சுகாதார கருவிகள்';
+
+  @override
+  String get notesTools => 'குறிப்பு கருவிகள்';
+
+  @override
+  String get spotlightSearchHint =>
+      'குறிப்புகள், நிதி, ஆரோக்கியம், அமைப்புகளைத் தேடு...';
+
+  @override
+  String get commandPaletteTitle => 'விரைவுக் கட்டளை';
+
+  @override
+  String get wellnessNavLabel => 'நலன்';
+
+  @override
+  String get emptyFolderTitle => 'இந்தக் கோப்புறையில் குறிப்புகள் இல்லை';
+
+  @override
+  String get emptyTagTitle => 'இந்தக் குறிச்சொல்லில் குறிப்புகள் இல்லை';
+
+  @override
+  String get archiveAction => 'காப்பகப்படுத்து';
+
+  @override
+  String get trashAction => 'குப்பைத் தொட்டி';
+
+  @override
+  String get safeZones => 'பாதுகாப்புப் பகுதிகள்';
+
+  @override
+  String get wordLimit => 'சொல் வரம்பு';
+
+  @override
+  String get tableAddRow => 'வரிசை சேர்';
+
+  @override
+  String get tableAddCol => 'நெடுவரிசை சேர்';
+
+  @override
+  String get deleteTableConfirm =>
+      'உங்கள் குறிப்பிலிருந்து இந்த அட்டவணையை நீக்கவா?';
+
+  @override
+  String editedAgo(String time) {
+    return 'திருத்தப்பட்டது $time';
+  }
+
+  @override
+  String wordsCount(int count) {
+    return '$count சொற்கள்';
+  }
+
+  @override
+  String get todayLabel => 'இன்று';
+
+  @override
+  String get yesterdayLabel => 'நேற்று';
+
+  @override
+  String get dailyBalanceLabel => 'தினசரி';
+
+  @override
+  String get savingsBalanceLabel => 'சேமிப்பு';
+
+  @override
+  String get splitAllSettled => 'அனைத்தும் தீர்க்கப்பட்டன';
+
+  @override
+  String get noMatchingFriends => 'இந்த வடிகட்டிக்கு நண்பர்கள் இல்லை';
+
+  @override
+  String get showAllFriends => 'அனைத்தையும் காட்டு';
+
+  @override
+  String get allocatedLabel => 'ஒதுக்கப்பட்டது';
+
+  @override
+  String get remainingLabel => 'மீதம்';
+
+  @override
+  String get overAllocatedLabel => 'அதிகம்';
+
+  @override
+  String get otpBypass => 'OTP விலக்கு';
+
+  @override
+  String get includeDeletedSms =>
+      'முன்பு நீங்கள் நீக்கிய பரிவர்த்தனைகளையும் சேர்';
+
+  @override
+  String get wellnessOverview => 'நலன் சுருக்கம்';
+
+  @override
+  String get dailySummaryReady => 'இன்றைய சுருக்கம் தயார்';
+
+  @override
+  String get tapToViewDetails => 'விவரங்களைக் காண தட்டவும்';
+
+  @override
+  String get showFullDetails => 'முழு விவரங்களைக் காட்டு';
+
+  @override
+  String get addWellnessEntry => 'நலன் பதிவைச் சேர்';
+
+  @override
+  String get wellnessGuide => 'நலன் வழிகாட்டி';
+
+  @override
+  String get reminderSettings => 'நினைவூட்டல் அமைப்புகள்';
+
+  @override
+  String get checkInLabel => 'பதிவு';
+
+  @override
+  String get energyDrained => 'சோர்வு';
+
+  @override
+  String get energyLow => 'குறைவு';
+
+  @override
+  String get energyBalanced => 'சமநிலை';
+
+  @override
+  String get energyGood => 'நன்று';
+
+  @override
+  String get energyVibrant => 'உற்சாகம்';
+
+  @override
+  String get localDailyAlertDelivery => 'உள்ளூர் தினசரி அறிவிப்பு';
+
+  @override
+  String cyclesLoggedProgress(int logged, int total) {
+    return '$total சுழற்சிகளில் $logged பதிவு — புள்ளிவிவரங்களைத் திறக்க 2 தொடக்கத் தேதிகளைச் சேர்க்கவும்';
+  }
+
+  @override
+  String get onboardingWelcomeHeadline =>
+      'உங்கள் தனிப்பட்ட பணியிடம், எப்போதும் ஆஃப்லைனில்.';
+
+  @override
+  String get onboardingSetupFresh => 'புதிதாகத் தொடங்கு';
+
+  @override
+  String get onboardingSetupPair => 'சாதனத்தை இணை';
+
+  @override
+  String get onboardingSetupMigrate => 'குறிப்புகளை இறக்குமதி செய்';
+
+  @override
+  String get onboardingPersonalizeTitle => 'தோற்றத்தைத் தனிப்பயனாக்கு';
+
+  @override
+  String get onboardingModulesTitle => 'தனிப்பயன் கூறுகள்';
+
+  @override
+  String get onboardingReadyTitle => 'தொடங்கத் தயார்!';
+
+  @override
+  String get onboardingGetStarted => 'தொடங்கு';
+
+  @override
+  String get onboardingConfigureP2p => 'P2P ஒத்திசைவை அமை →';
+
+  @override
+  String get onboardingAiSectionTitle => 'சாதன AI உதவியாளர்';
+
+  @override
+  String get onboardingLivePreviewTitle => 'நேரடி முன்னோட்டம்';
+
+  @override
+  String get onboardingTrustOffline => 'கிளவுட் இல்லை';
+
+  @override
+  String get onboardingTrustEncrypted => 'SQLCipher';
+
+  @override
+  String get onboardingTrustP2p => 'உள்ளூர் P2P';
+
+  @override
+  String get searchSettingsHint =>
+      'அமைப்புகள், கூறுகள் அல்லது கருவிகளைத் தேடு...';
+
+  @override
+  String get liveWorkspacePreview => 'நேரடி முன்னோட்டம்';
+
+  @override
+  String get p2pSyncTitle => 'இருவழி சாதன ஒத்திசைவு';
+
+  @override
+  String get p2pBiDirectional => 'இருவழி ஒத்திசைவு';
+
+  @override
+  String get p2pShowQr => 'QR காட்டு';
+
+  @override
+  String get p2pScanQr => 'QR ஸ்கேன் செய்';
+
+  @override
+  String get p2pEnterManually => 'கைமுறையாக உள்ளிடு';
+
+  @override
+  String get p2pUpToDate => 'புதுப்பித்தது (0 மாற்றங்கள்)';
+
+  @override
+  String get p2pWifiOfflineHint =>
+      'உள்ளூர் முகவரியைக் காட்ட இரண்டு சாதனங்களையும் ஒரே Wi-Fi உடன் இணைக்கவும்.';
+
+  @override
+  String get p2pCopyCode => 'குறியீட்டை நகலெடு';
+
+  @override
+  String get p2pShareUrl => 'இணைப்பைப் பகிர்';
+
+  @override
+  String get autoBackupDeleteConfirm =>
+      'இந்த மறைகுறியாக்கப்பட்ட தானியங்கி காப்புப்பிரதி கோப்பை நிரந்தரமாக நீக்கவா?';
 }

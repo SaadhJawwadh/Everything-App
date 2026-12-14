@@ -229,7 +229,7 @@ class BurnRateForecastCard extends StatelessWidget {
                 SizedBox(
                   height: 14,
                   child: Stack(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     children: [
                       // Background track
                       Container(
@@ -253,7 +253,7 @@ class BurnRateForecastCard extends StatelessWidget {
                       ),
                       // Vertical Elapsed Time tick rendered on top so it's always visible
                       Align(
-                        alignment: Alignment(
+                        alignment: AlignmentDirectional(
                           (forecast.elapsedFraction.clamp(0.0, 1.0) * 2.0) - 1.0,
                           0.0,
                         ),

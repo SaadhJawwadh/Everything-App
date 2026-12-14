@@ -104,12 +104,20 @@ class SearchSettingsCard extends StatelessWidget {
         ) ??
         TextStyle(fontSize: 13.0, color: theme.colorScheme.onSurfaceVariant);
 
+    final colorScheme = theme.colorScheme;
+    final tileRadius = AppCard.resolveGroupedBorderRadius(groupPosition);
+
     return AppCard(
       groupPosition: groupPosition,
       margin: const EdgeInsets.only(bottom: 2),
       padding: EdgeInsets.zero,
-      backgroundColor: theme.colorScheme.surfaceContainerLow,
+      backgroundColor: colorScheme.surfaceContainer,
+      border: BorderSide(
+        color: colorScheme.outlineVariant.withValues(alpha: 0.25),
+        width: 1.0,
+      ),
       child: ListTile(
+        shape: RoundedRectangleBorder(borderRadius: tileRadius),
         leading: Container(
           width: 36,
           height: 36,
@@ -136,8 +144,8 @@ class SearchSettingsCard extends StatelessWidget {
           maxLines: 2,
         ),
         trailing: result.trailingWidget ??
-            Icon(Icons.arrow_forward_ios,
-                size: 14, color: theme.colorScheme.onSurfaceVariant),
+            Icon(Icons.chevron_right_rounded,
+                size: 20, color: colorScheme.onSurfaceVariant),
         onTap: result.onTap,
       ),
     );
@@ -171,12 +179,19 @@ class SearchTransactionCard extends StatelessWidget {
         ) ??
         const TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
 
+    final tileRadius = AppCard.resolveGroupedBorderRadius(groupPosition);
+
     return AppCard(
       groupPosition: groupPosition,
       margin: const EdgeInsets.only(bottom: 2),
       padding: EdgeInsets.zero,
-      backgroundColor: theme.colorScheme.surfaceContainerLow,
+      backgroundColor: theme.colorScheme.surfaceContainer,
+      border: BorderSide(
+        color: theme.colorScheme.outlineVariant.withValues(alpha: 0.25),
+        width: 1.0,
+      ),
       child: ListTile(
+        shape: RoundedRectangleBorder(borderRadius: tileRadius),
         leading: Container(
           width: 36,
           height: 36,
@@ -254,12 +269,19 @@ class SearchPeriodLogCard extends StatelessWidget {
         ) ??
         const TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
 
+    final tileRadius = AppCard.resolveGroupedBorderRadius(groupPosition);
+
     return AppCard(
       groupPosition: groupPosition,
       margin: const EdgeInsets.only(bottom: 2),
       padding: EdgeInsets.zero,
-      backgroundColor: theme.colorScheme.surfaceContainerLow,
+      backgroundColor: theme.colorScheme.surfaceContainer,
+      border: BorderSide(
+        color: theme.colorScheme.outlineVariant.withValues(alpha: 0.25),
+        width: 1.0,
+      ),
       child: ListTile(
+        shape: RoundedRectangleBorder(borderRadius: tileRadius),
         leading: Container(
           width: 36,
           height: 36,
@@ -284,6 +306,11 @@ class SearchPeriodLogCard extends StatelessWidget {
             color: theme.colorScheme.onSurfaceVariant,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
+        ),
+        trailing: Icon(
+          Icons.chevron_right_rounded,
+          size: 20,
+          color: theme.colorScheme.onSurfaceVariant,
         ),
         onTap: () {
           // Focus day on Health tab directly inside HomeScreen's IndexedStack rather than pushing a duplicate screen.
@@ -324,12 +351,19 @@ class SearchNoteCard extends StatelessWidget {
         ) ??
         TextStyle(fontSize: 13.0, color: theme.colorScheme.onSurfaceVariant);
 
+    final tileRadius = AppCard.resolveGroupedBorderRadius(groupPosition);
+
     return AppCard(
       groupPosition: groupPosition,
       margin: const EdgeInsets.only(bottom: 2),
       padding: EdgeInsets.zero,
-      backgroundColor: theme.colorScheme.surfaceContainerLow,
+      backgroundColor: theme.colorScheme.surfaceContainer,
+      border: BorderSide(
+        color: theme.colorScheme.outlineVariant.withValues(alpha: 0.25),
+        width: 1.0,
+      ),
       child: ListTile(
+        shape: RoundedRectangleBorder(borderRadius: tileRadius),
         leading: Container(
           width: 36,
           height: 36,
@@ -369,8 +403,8 @@ class SearchNoteCard extends StatelessWidget {
                 maxLines: 2,
               ),
         trailing: Icon(
-          Icons.arrow_forward_ios,
-          size: 14,
+          Icons.chevron_right_rounded,
+          size: 20,
           color: theme.colorScheme.onSurfaceVariant,
         ),
         onTap: () {

@@ -189,6 +189,8 @@ class AppCard extends StatelessWidget {
           }
           return resolveGroupedBorderRadius(groupPosition, outer: outer);
         }();
+    final BorderRadius resolvedInkRadius =
+        effectiveBorderRadius.resolve(Directionality.of(context));
 
     final bool shouldAnimate = animate ||
         groupPosition != AppCardGroupPosition.none ||
@@ -200,17 +202,25 @@ class AppCard extends StatelessWidget {
       child: child,
     );
 
+    final ShapeBorder? effectiveInkShape = shape ??
+        (borderRadiusGeometry != null
+            ? RoundedRectangleBorder(borderRadius: resolvedInkRadius)
+            : null);
+
     Widget innerInk = (onTap != null || onLongPress != null)
         ? Material(
             color: Colors.transparent,
-            borderRadius: effectiveBorderRadius is BorderRadius ? effectiveBorderRadius : null,
+            borderRadius: effectiveInkShape == null ? resolvedInkRadius : null,
+            shape: effectiveInkShape,
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: onTap,
               onLongPress: onLongPress,
               splashColor: theme.colorScheme.primary.withValues(alpha: 0.12),
               highlightColor: theme.colorScheme.primary.withValues(alpha: 0.08),
-              borderRadius: effectiveBorderRadius is BorderRadius ? effectiveBorderRadius : null,
+              borderRadius:
+                  effectiveInkShape == null ? resolvedInkRadius : null,
+              customBorder: effectiveInkShape,
               child: cardPadding,
             ),
           )
@@ -224,9 +234,13 @@ class AppCard extends StatelessWidget {
 
     Widget containerWidget;
     if (shape != null) {
+      final ShapeBorder effectiveShape =
+          (shape is OutlinedBorder && effectiveBorder != null)
+              ? (shape as OutlinedBorder).copyWith(side: effectiveBorder)
+              : shape!;
       final decoration = ShapeDecoration(
         color: effectiveColor,
-        shape: shape!,
+        shape: effectiveShape,
         shadows: boxShadow,
       );
       containerWidget = shouldAnimate

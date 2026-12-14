@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import '../theme/app_layout.dart';
+import 'edge_fade_mask.dart';
 
 /// Material 3 Expressive Floating Toolbar.
 ///
 /// Implements the official Google Material 3 specification:
 /// - Shape: Fully rounded stadium pill (`StadiumBorder` / `radiusMAX`).
-/// - Height: 56–64dp.
+/// - Height: >= 56dp with vertical expansion headroom for large text scaling.
 /// - Margins: 16dp minimum clearance from window boundaries.
 /// - Touch Targets: Enforces >= 48x48dp interactive bounding boxes.
-/// - Elevation: Level 2 / Level 3 soft ambient shadow.
-/// - Border: 1.0dp subtle boundary (`outlineVariant` with 35% alpha).
+/// - Border: 1.0dp subtle boundary (`outlineVariant`).
 /// - Color Roles: Standard (`surfaceContainerHigh`) or Vibrant (`secondaryContainer`).
 class ExpressiveFloatingToolbar extends StatelessWidget {
   final List<Widget> children;
@@ -43,6 +43,7 @@ class ExpressiveFloatingToolbar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final isOled = colorScheme.surface == Colors.black;
 
     final Color effectiveBackground = backgroundColor ??
         (isVibrant
@@ -62,38 +63,43 @@ class ExpressiveFloatingToolbar extends StatelessWidget {
     );
 
     if (isScrollable) {
-      content = SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        child: content,
+      content = EdgeFadeMask(
+        fadeColor: effectiveBackground,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: content,
+        ),
       );
     }
 
     return Semantics(
       container: true,
-      child: Container(
-        margin: margin ?? const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-        constraints: const BoxConstraints(
-          minHeight: 56.0,
-          maxHeight: 64.0,
-        ),
-        decoration: BoxDecoration(
+      child: Padding(
+        padding: margin ?? const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
+        child: Material(
+          elevation: isOled ? 0 : (elevation ?? AppLayout.floatingElevation),
           color: effectiveBackground,
-          borderRadius: BorderRadius.circular(AppLayout.radiusMAX),
-          border: Border.all(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-            width: 1.0,
+          shadowColor: colorScheme.shadow.withValues(alpha: 0.2),
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: colorScheme.outlineVariant.withValues(alpha: isOled ? 0.50 : 0.35),
+              width: 1.0,
+            ),
           ),
-          boxShadow: AppLayout.softShadow(context),
-        ),
-        child: IconTheme(
-          data: IconThemeData(
-            color: effectiveForeground,
-            size: 24.0,
-          ),
-          child: Padding(
-            padding: padding ?? const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
-            child: content,
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56.0),
+            child: IconTheme(
+              data: IconThemeData(
+                color: effectiveForeground,
+                size: 24.0,
+              ),
+              child: Padding(
+                padding: padding ?? const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
+                child: content,
+              ),
+            ),
           ),
         ),
       ),
@@ -101,15 +107,11 @@ class ExpressiveFloatingToolbar extends StatelessWidget {
   }
 
   /// Helper to provide intentional M3 whitespace grouping between toolbar button clusters.
-  /// In Material 3 Expressive, visual grouping is achieved through whitespace gaps
-  /// rather than 1px hairline rules.
   static Widget spacer({double width = 8.0}) {
     return SizedBox(width: width);
   }
 
   /// Legacy helper for toolbar button clustering.
-  /// Maintained for backwards-compatibility; now renders an intentional M3 whitespace spacer
-  /// instead of a 1px vertical hairline rule.
   static Widget divider(BuildContext context, {double height = 24.0, double width = 8.0}) {
     return SizedBox(width: width);
   }
@@ -152,7 +154,8 @@ class ExpressiveFloatingToolbar extends StatelessWidget {
   }) {
     return Builder(
       builder: (context) {
-        final colorScheme = Theme.of(context).colorScheme;
+        final theme = Theme.of(context);
+        final colorScheme = theme.colorScheme;
         final Color buttonColor = color ??
             (isSelected
                 ? colorScheme.primary
@@ -163,7 +166,7 @@ class ExpressiveFloatingToolbar extends StatelessWidget {
           icon: Icon(icon, size: 20.0, color: buttonColor),
           label: Text(
             label,
-            style: TextStyle(
+            style: theme.textTheme.labelLarge?.copyWith(
               color: buttonColor,
               fontWeight: FontWeight.w600,
               fontSize: 13.0,

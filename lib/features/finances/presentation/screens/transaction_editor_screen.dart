@@ -226,16 +226,18 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
                 maxScale: 4.0,
                 child: Image.file(
                   File(_receiptImagePath!),
+                  semanticLabel: 'Receipt full-screen preview',
                   fit: BoxFit.contain,
                   errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, color: Colors.white54, size: 64),
                 ),
               ),
             ),
-            Positioned(
+            PositionedDirectional(
               top: MediaQuery.paddingOf(ctx).top + 8,
-              right: 12,
+              end: 12,
               child: IconButton.filled(
                 icon: const Icon(Icons.close_rounded),
+                tooltip: 'Close',
                 onPressed: () => Navigator.pop(ctx),
               ),
             ),
@@ -749,6 +751,7 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
                   if (widget.transaction != null)
                     IconButton(
                       icon: const Icon(Icons.delete_outline),
+                      tooltip: 'Delete transaction',
                       color: colorScheme.error,
                       onPressed: _deleteTransaction,
                     ),
@@ -941,6 +944,7 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
                               borderRadius: BorderRadius.circular(AppLayout.radiusS),
                               child: Image.file(
                                 File(_receiptImagePath!),
+                                semanticLabel: 'Attached receipt thumbnail',
                                 width: 56,
                                 height: 56,
                                 cacheWidth: 300,

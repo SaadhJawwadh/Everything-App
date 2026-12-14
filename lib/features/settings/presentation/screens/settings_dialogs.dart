@@ -9,6 +9,7 @@ import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_dialog.dart';
+import '../../../../core/ui/app_snack_bar.dart';
 import '../../../../utils/app_constants.dart';
 import '../../../../data/database_helper.dart';
 import '../../../../data/transaction_category.dart';
@@ -481,11 +482,9 @@ class SettingsDialogs {
         await settings.setLastAutoBackupTime(DateTime.now().toIso8601String());
 
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Backup folder set & initialized: $selectedDirectory'),
-              behavior: SnackBarBehavior.floating,
-            ),
+          AppSnackBar.showInfo(
+            context,
+            message: 'Backup folder set & initialized: $selectedDirectory',
           );
         }
       }
@@ -493,12 +492,9 @@ class SettingsDialogs {
       debugPrint('Custom backup directory setup failed ($e), falling back to app storage');
       await settings.setAutoBackupPath(null); // Resilient fallback to protected app storage
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not write to folder ($e). Using secure app storage.'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppSnackBar.showError(
+          context,
+          message: 'Could not write to folder ($e). Using secure app storage.',
         );
       }
     }
@@ -554,11 +550,9 @@ class SettingsDialogs {
                             setSheetState(() {
                               snapshotsFuture = DatabaseHelper.instance.getAvailableSnapshots();
                             });
-                            ScaffoldMessenger.of(ctx).showSnackBar(
-                              const SnackBar(
-                                content: Text('Manual database snapshot created'),
-                                behavior: SnackBarBehavior.floating,
-                              ),
+                            AppSnackBar.showSuccess(
+                              ctx,
+                              message: 'Manual database snapshot created',
                             );
                           }
                         },
@@ -678,6 +672,16 @@ class SettingsDialogs {
                                     final periodProv = Provider.of<PeriodTrackerProvider>(ctx, listen: false);
                                     final navigator = Navigator.of(ctx);
                                     final messenger = ScaffoldMessenger.of(ctx);
+                                    final successBar = AppSnackBar.build(
+                                      ctx,
+                                      message: 'Database successfully restored from snapshot',
+                                      type: SnackBarType.success,
+                                    );
+                                    final errorBar = AppSnackBar.build(
+                                      ctx,
+                                      message: 'Failed to restore snapshot. Current database preserved.',
+                                      type: SnackBarType.error,
+                                    );
 
                                     final restored = await DatabaseHelper.instance.restoreSnapshot(snap.path);
                                     if (restored) {
@@ -689,20 +693,9 @@ class SettingsDialogs {
                                         await periodProv.loadData();
                                       } catch (_) {}
                                       navigator.pop();
-                                      messenger.showSnackBar(
-                                        const SnackBar(
-                                          content: Text('Database successfully restored from snapshot'),
-                                          behavior: SnackBarBehavior.floating,
-                                        ),
-                                      );
+                                      messenger.showSnackBar(successBar);
                                     } else {
-                                      messenger.showSnackBar(
-                                        SnackBar(
-                                          content: const Text('Failed to restore snapshot. Current database preserved.'),
-                                          backgroundColor: colorScheme.error,
-                                          behavior: SnackBarBehavior.floating,
-                                        ),
-                                      );
+                                      messenger.showSnackBar(errorBar);
                                     }
                                   }
                                 },
@@ -742,8 +735,9 @@ class SettingsDialogs {
       }
       if (context.mounted) {
         Navigator.pop(ctx);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Account settings and category routing saved.')),
+        AppSnackBar.showSuccess(
+          context,
+          message: 'Account settings and category routing saved.',
         );
       }
     }
@@ -765,7 +759,7 @@ class SettingsDialogs {
           return SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
             padding: EdgeInsets.only(
-              bottom: MediaQuery.viewInsetsOf(ctx).bottom + AppLayout.spaceM,
+              bottom: AppBottomSheet.keyboardInsetOf(ctx) + AppLayout.spaceM,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -825,18 +819,15 @@ class SettingsDialogs {
                 ...TransactionCategory.allNames.map((cat) {
                   final currentAccount = routingMap[cat];
                   final catIcon = TransactionCategory.iconFor(cat);
-                  final catColor = TransactionCategory.colorFor(cat);
+                  final catColor = TransactionCategory.adaptiveColor(ctx, cat);
 
                   return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        Icon(catIcon, size: 18, color: catColor),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(cat, style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
-                        ),
-                        SegmentedButton<String?>(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final isNarrow = constraints.maxWidth < 400 ||
+                            MediaQuery.textScalerOf(context).scale(1.0) > 1.1;
+                        final segmented = SegmentedButton<String?>(
                           showSelectedIcon: false,
                           style: const ButtonStyle(
                             visualDensity: VisualDensity.compact,
@@ -845,15 +836,23 @@ class SettingsDialogs {
                           segments: [
                             const ButtonSegment<String?>(
                               value: null,
-                              label: Text('Auto'),
+                              label: Text('Auto', maxLines: 1, overflow: TextOverflow.ellipsis),
                             ),
                             ButtonSegment<String?>(
                               value: 'daily',
-                              label: Text(acc1Controller.text.trim().isNotEmpty ? acc1Controller.text.trim() : 'Daily'),
+                              label: Text(
+                                acc1Controller.text.trim().isNotEmpty ? acc1Controller.text.trim() : 'Daily',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                             ButtonSegment<String?>(
                               value: 'savings',
-                              label: Text(acc2Controller.text.trim().isNotEmpty ? acc2Controller.text.trim() : 'Savings'),
+                              label: Text(
+                                acc2Controller.text.trim().isNotEmpty ? acc2Controller.text.trim() : 'Savings',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           ],
                           selected: {currentAccount},
@@ -868,8 +867,39 @@ class SettingsDialogs {
                               }
                             });
                           },
-                        ),
-                      ],
+                        );
+
+                        if (isNarrow) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(catIcon, size: 18, color: catColor),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(cat, style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              segmented,
+                            ],
+                          );
+                        }
+
+                        return Row(
+                          children: [
+                            Icon(catIcon, size: 18, color: catColor),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(cat, style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
+                            ),
+                            const SizedBox(width: 8),
+                            segmented,
+                          ],
+                        );
+                      },
                     ),
                   );
                 }),
@@ -1104,19 +1134,18 @@ class SettingsDialogs {
                           AppHaptics.mediumImpact();
                           final pinned = await WidgetHelper.requestPinWidget(w.type);
                           if (context.mounted) {
-                            Navigator.pop(context);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  pinned
-                                      ? (l10n?.pinWidgetSent ??
-                                          'Pin request sent to your launcher')
-                                      : (l10n?.pinWidgetUnsupported ??
-                                          'Launcher pinning not supported. Add from your home screen widget menu.'),
-                                ),
-                                behavior: SnackBarBehavior.floating,
-                              ),
+                            final messenger = ScaffoldMessenger.of(context);
+                            final bar = AppSnackBar.build(
+                              context,
+                              message: pinned
+                                  ? (l10n?.pinWidgetSent ??
+                                      'Pin request sent to your launcher')
+                                  : (l10n?.pinWidgetUnsupported ??
+                                      'Launcher pinning not supported. Add from your home screen widget menu.'),
+                              type: pinned ? SnackBarType.success : SnackBarType.info,
                             );
+                            Navigator.pop(context);
+                            messenger.showSnackBar(bar);
                           }
                         },
                         child: Text(l10n?.pinAction ?? 'Pin'),

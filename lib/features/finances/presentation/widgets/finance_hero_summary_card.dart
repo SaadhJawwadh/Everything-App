@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/services/app_haptics.dart';
@@ -70,31 +69,33 @@ class _FinanceHeroSummaryCardState extends State<FinanceHeroSummaryCard> {
   bool _showRunningBalance = false;
 
   Widget _miniStat(
+    BuildContext context,
     TextTheme tt,
     IconData icon,
     String label,
     double amount,
     String currency,
-    Color color,
+    Color labelColor,
+    Color accentColor,
   ) {
     return Column(
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 14, color: color.withValues(alpha: 0.7)),
+            Icon(icon, size: 14, color: accentColor),
             const SizedBox(width: 4),
             Text(
               label,
-              style: tt.labelSmall?.copyWith(color: color.withValues(alpha: 0.7)),
+              style: tt.labelSmall?.copyWith(color: labelColor),
             ),
           ],
         ),
         const SizedBox(height: 4),
         Text(
-          '$currency ${AppFormatters.formatAmountInt(amount)}',
+          AppFormatters.formatSmartAmount(context, amount, currency: currency),
           style: tt.titleSmall?.copyWith(
-            color: color,
+            color: accentColor,
             fontWeight: FontWeight.bold,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
@@ -130,19 +131,27 @@ class _FinanceHeroSummaryCardState extends State<FinanceHeroSummaryCard> {
     final net = effectiveRunning ? (displayDaily + displaySavings) : (totalIncome - totalExpense);
     final isPositive = net >= 0;
     final onColor = isPositive ? cs.onTertiaryContainer : cs.onErrorContainer;
+    final semantic = Theme.of(context).extension<AppSemanticColors>();
+    final incomeColor = Color.lerp(semantic?.success ?? onColor, onColor, 0.25) ?? onColor;
+    final expenseColor = Color.lerp(cs.error, onColor, 0.25) ?? onColor;
     final rangeLabel = effectiveRunning
         ? 'All-Time Running Balance'
         : (selectedRange.duration.inDays == 0
-            ? DateFormat.MMMMEEEEd().format(selectedRange.start)
-            : '${DateFormat.MMMd().format(selectedRange.start)} – ${DateFormat.MMMd().format(selectedRange.end)}');
+            ? AppFormatters.formatDate(context, selectedRange.start)
+            : '${AppFormatters.formatShortDate(context, selectedRange.start)} – ${AppFormatters.formatShortDate(context, selectedRange.end)}');
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = Color.alphaBlend(
+      isPositive
+          ? cs.tertiaryContainer.withValues(alpha: isDark ? 0.22 : 0.55)
+          : cs.errorContainer.withValues(alpha: isDark ? 0.22 : 0.52),
+      cs.surface,
+    );
+    final subtleOnColor = Color.alphaBlend(onColor.withValues(alpha: 0.86), cardBg);
     final settings = Provider.of<SettingsProvider>(context, listen: false);
 
     return AppCard(
-      backgroundColor: isPositive
-          ? cs.tertiaryContainer.withValues(alpha: isDark ? 0.22 : 0.55)
-          : cs.errorContainer.withValues(alpha: isDark ? 0.22 : 0.52),
+      backgroundColor: cardBg,
       borderRadius: AppLayout.radiusXL,
       border: BorderSide(
         color: isPositive
@@ -179,7 +188,7 @@ class _FinanceHeroSummaryCardState extends State<FinanceHeroSummaryCard> {
                     },
                     borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(minWidth: 48, minHeight: 40),
+                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                       child: Center(
                         widthFactor: 1.0,
                         child: Container(
@@ -222,9 +231,9 @@ class _FinanceHeroSummaryCardState extends State<FinanceHeroSummaryCard> {
             children: [
               FittedBox(
                 fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: Text(
-                  '${isPositive ? '+' : '-'}$currency ${AppFormatters.formatAmountInt(net.abs())}',
+                  '${isPositive ? '+' : '-'}${AppFormatters.formatSmartAmount(context, net.abs(), currency: currency)}',
                   style: tt.headlineMedium?.copyWith(
                     fontFamily: AppTheme.fontGoogleSansFlex,
                     fontFamilyFallback: AppTheme.fontFallbacks,
@@ -245,7 +254,7 @@ class _FinanceHeroSummaryCardState extends State<FinanceHeroSummaryCard> {
                 effectiveRunning
                     ? 'Total account balance'
                     : (isPositive ? 'Net cash flow' : 'Net deficit'),
-                style: tt.labelSmall?.copyWith(color: onColor.withValues(alpha: 0.8)),
+                style: tt.labelSmall?.copyWith(color: subtleOnColor),
               ),
             ],
           ),
@@ -257,23 +266,27 @@ class _FinanceHeroSummaryCardState extends State<FinanceHeroSummaryCard> {
             children: [
               Expanded(
                 child: _miniStat(
+                  context,
                   tt,
                   Icons.south_west,
                   l10n?.income ?? 'Income',
                   totalIncome,
                   currency,
                   onColor,
+                  isPositive ? incomeColor : onColor,
                 ),
               ),
               const SizedBox(width: 8.0),
               Expanded(
                 child: _miniStat(
+                  context,
                   tt,
                   Icons.arrow_outward,
                   l10n?.expense ?? 'Expense',
                   totalExpense,
                   currency,
                   onColor,
+                  isPositive ? onColor : expenseColor,
                 ),
               ),
             ],
@@ -313,15 +326,16 @@ class _FinanceHeroSummaryCardState extends State<FinanceHeroSummaryCard> {
                               mainAxisSize: MainAxisSize.min,
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.credit_card_outlined, size: 12, color: onColor.withValues(alpha: 0.78)),
+                                Icon(Icons.credit_card_outlined, size: 12, color: subtleOnColor),
                                 const SizedBox(width: 4),
                                 Flexible(
                                   child: Text(
                                     settings.account1Name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
+                                    semanticsLabel: l10n?.dailyBalanceLabel ?? settings.account1Name,
                                     style: tt.labelSmall?.copyWith(
-                                      color: onColor.withValues(alpha: 0.78),
+                                      color: subtleOnColor,
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -333,7 +347,7 @@ class _FinanceHeroSummaryCardState extends State<FinanceHeroSummaryCard> {
                             FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                '${displayDaily < 0 ? '-' : ''}$currency ${AppFormatters.formatAmountInt(displayDaily.abs())}',
+                                AppFormatters.formatSmartAmount(context, displayDaily, currency: currency),
                                 style: tt.labelMedium?.copyWith(
                                   fontFamily: AppTheme.fontGoogleSansFlex,
                                   fontFamilyFallback: AppTheme.fontFallbacks,
@@ -411,15 +425,16 @@ class _FinanceHeroSummaryCardState extends State<FinanceHeroSummaryCard> {
                               mainAxisSize: MainAxisSize.min,
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.account_balance_outlined, size: 12, color: onColor.withValues(alpha: 0.78)),
+                                Icon(Icons.account_balance_outlined, size: 12, color: subtleOnColor),
                                 const SizedBox(width: 4),
                                 Flexible(
                                   child: Text(
                                     settings.account2Name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
+                                    semanticsLabel: l10n?.savingsBalanceLabel ?? settings.account2Name,
                                     style: tt.labelSmall?.copyWith(
-                                      color: onColor.withValues(alpha: 0.78),
+                                      color: subtleOnColor,
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -431,7 +446,7 @@ class _FinanceHeroSummaryCardState extends State<FinanceHeroSummaryCard> {
                             FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                '${displaySavings < 0 ? '-' : ''}$currency ${AppFormatters.formatAmountInt(displaySavings.abs())}',
+                                AppFormatters.formatSmartAmount(context, displaySavings, currency: currency),
                                 style: tt.labelMedium?.copyWith(
                                   fontFamily: AppTheme.fontGoogleSansFlex,
                                   fontFamilyFallback: AppTheme.fontFallbacks,

@@ -1075,4 +1075,257 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get pinWidgetUnsupported =>
       'Прямое закрепление не поддерживается. Добавьте виджет через меню рабочего стола.';
+
+  @override
+  String get loading => 'Загрузка';
+
+  @override
+  String deleteItemWithLabel(String label) {
+    return 'Удалить $label';
+  }
+
+  @override
+  String get moreOptions => 'Ещё';
+
+  @override
+  String get showAll => 'Показать все';
+
+  @override
+  String get setLimit => 'Задать лимит';
+
+  @override
+  String get clearFilter => 'Сбросить фильтр';
+
+  @override
+  String get deleteForever => 'Удалить навсегда';
+
+  @override
+  String get deleteForeverConfirm =>
+      'Удалить операцию навсегда? Она исчезнет из резервных копий и будет пропущена при импорте SMS.';
+
+  @override
+  String get permanentDeleteWarning => 'Удалить элемент';
+
+  @override
+  String get restoreItem => 'Восстановить';
+
+  @override
+  String get financesTools => 'Инструменты финансов';
+
+  @override
+  String get healthTools => 'Инструменты здоровья';
+
+  @override
+  String get notesTools => 'Инструменты заметок';
+
+  @override
+  String get spotlightSearchHint =>
+      'Поиск заметок, финансов, здоровья, настроек...';
+
+  @override
+  String get commandPaletteTitle => 'Команда Spotlight';
+
+  @override
+  String get wellnessNavLabel => 'Самочувствие';
+
+  @override
+  String get emptyFolderTitle => 'В этой папке нет заметок';
+
+  @override
+  String get emptyTagTitle => 'Нет заметок с этим тегом';
+
+  @override
+  String get archiveAction => 'В архив';
+
+  @override
+  String get trashAction => 'В корзину';
+
+  @override
+  String get safeZones => 'Безопасные зоны';
+
+  @override
+  String get wordLimit => 'Лимит слов';
+
+  @override
+  String get tableAddRow => 'Добавить строку';
+
+  @override
+  String get tableAddCol => 'Добавить столбец';
+
+  @override
+  String get deleteTableConfirm => 'Удалить эту таблицу из заметки?';
+
+  @override
+  String editedAgo(String time) {
+    return 'Изменено $time';
+  }
+
+  @override
+  String wordsCount(int count) {
+    return 'Слов: $count';
+  }
+
+  @override
+  String get todayLabel => 'Сегодня';
+
+  @override
+  String get yesterdayLabel => 'Вчера';
+
+  @override
+  String get dailyBalanceLabel => 'Основной';
+
+  @override
+  String get savingsBalanceLabel => 'Сейф';
+
+  @override
+  String get splitAllSettled => 'Все расчёты закрыты';
+
+  @override
+  String get noMatchingFriends => 'Нет друзей по этому фильтру';
+
+  @override
+  String get showAllFriends => 'Показать всех';
+
+  @override
+  String get allocatedLabel => 'Распределено';
+
+  @override
+  String get remainingLabel => 'осталось';
+
+  @override
+  String get overAllocatedLabel => 'сверх';
+
+  @override
+  String get otpBypass => 'Пропуск OTP';
+
+  @override
+  String get includeDeletedSms => 'Включать ранее удалённые вами операции';
+
+  @override
+  String get wellnessOverview => 'Обзор самочувствия';
+
+  @override
+  String get dailySummaryReady => 'Дневная сводка готова';
+
+  @override
+  String get tapToViewDetails => 'Нажмите для подробностей';
+
+  @override
+  String get showFullDetails => 'Показать все детали';
+
+  @override
+  String get addWellnessEntry => 'Добавить запись';
+
+  @override
+  String get wellnessGuide => 'Справочник самочувствия';
+
+  @override
+  String get reminderSettings => 'Настройки напоминаний';
+
+  @override
+  String get checkInLabel => 'Запись';
+
+  @override
+  String get energyDrained => 'Истощён';
+
+  @override
+  String get energyLow => 'Низкий';
+
+  @override
+  String get energyBalanced => 'Ровный';
+
+  @override
+  String get energyGood => 'Хороший';
+
+  @override
+  String get energyVibrant => 'На подъёме';
+
+  @override
+  String get localDailyAlertDelivery => 'Локальная ежедневная отправка';
+
+  @override
+  String cyclesLoggedProgress(int logged, int total) {
+    return 'Записано циклов: $logged из $total — добавьте 2 даты начала для статистики';
+  }
+
+  @override
+  String get onboardingWelcomeHeadline =>
+      'Ваше приватное пространство, всегда офлайн.';
+
+  @override
+  String get onboardingSetupFresh => 'Начать с нуля';
+
+  @override
+  String get onboardingSetupPair => 'Связать устройство';
+
+  @override
+  String get onboardingSetupMigrate => 'Импорт заметок';
+
+  @override
+  String get onboardingPersonalizeTitle => 'Настройте внешний вид';
+
+  @override
+  String get onboardingModulesTitle => 'Модульные функции';
+
+  @override
+  String get onboardingReadyTitle => 'Всё готово!';
+
+  @override
+  String get onboardingGetStarted => 'Начать работу';
+
+  @override
+  String get onboardingConfigureP2p => 'Настроить P2P-синхронизацию →';
+
+  @override
+  String get onboardingAiSectionTitle => 'Локальный ИИ-помощник';
+
+  @override
+  String get onboardingLivePreviewTitle => 'Предпросмотр';
+
+  @override
+  String get onboardingTrustOffline => 'Без облака';
+
+  @override
+  String get onboardingTrustEncrypted => 'SQLCipher';
+
+  @override
+  String get onboardingTrustP2p => 'Локальный P2P';
+
+  @override
+  String get searchSettingsHint => 'Поиск настроек, модулей и инструментов...';
+
+  @override
+  String get liveWorkspacePreview => 'Предпросмотр';
+
+  @override
+  String get p2pSyncTitle => 'Двусторонняя синхронизация';
+
+  @override
+  String get p2pBiDirectional => 'Двусторонний обмен';
+
+  @override
+  String get p2pShowQr => 'Показать QR';
+
+  @override
+  String get p2pScanQr => 'Сканировать QR';
+
+  @override
+  String get p2pEnterManually => 'Ввести вручную';
+
+  @override
+  String get p2pUpToDate => 'Актуально (0 изменений)';
+
+  @override
+  String get p2pWifiOfflineHint =>
+      'Подключите оба устройства к одной сети Wi-Fi, чтобы увидеть локальный адрес.';
+
+  @override
+  String get p2pCopyCode => 'Копировать код';
+
+  @override
+  String get p2pShareUrl => 'Поделиться ссылкой';
+
+  @override
+  String get autoBackupDeleteConfirm =>
+      'Удалить этот зашифрованный файл автокопии навсегда?';
 }

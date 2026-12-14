@@ -43,11 +43,16 @@ class SettingsHeroCard extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
+    final heroBg = Color.alphaBlend(
+      colorScheme.primaryContainer.withValues(alpha: isDark ? 0.20 : 0.52),
+      colorScheme.surface,
+    );
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: Container(
         decoration: BoxDecoration(
-          color: colorScheme.primaryContainer.withValues(alpha: isDark ? 0.20 : 0.52),
+          color: heroBg,
           borderRadius: BorderRadius.circular(AppLayout.radiusL),
           border: Border.all(
             color: colorScheme.primary.withValues(alpha: isDark ? 0.35 : 0.45),
@@ -116,7 +121,10 @@ class SettingsHeroCard extends StatelessWidget {
                         isSelected: isAppLockEnabled,
                         onTap: onAppLockTap,
                         selectedBackgroundColor: isAppLockEnabled
-                            ? colorScheme.primary.withValues(alpha: isDark ? 0.25 : 0.15)
+                            ? Color.alphaBlend(
+                                colorScheme.primary.withValues(alpha: isDark ? 0.25 : 0.15),
+                                heroBg,
+                              )
                             : colorScheme.surfaceContainerHighest,
                         backgroundColor: colorScheme.surfaceContainerHighest,
                         textColor: isAppLockEnabled
@@ -148,11 +156,13 @@ class SettingsHeroCard extends StatelessWidget {
                         label: isFinancialManagerEnabled ? 'Finances' : 'Finances Off',
                         isSelected: isFinancialManagerEnabled,
                         onTap: onFinancesTap,
-                        selectedBackgroundColor:
-                            const Color(0xFF10B981).withValues(alpha: isDark ? 0.22 : 0.14),
+                        selectedBackgroundColor: Color.alphaBlend(
+                          const Color(0xFF10B981).withValues(alpha: isDark ? 0.22 : 0.14),
+                          heroBg,
+                        ),
                         backgroundColor: colorScheme.surfaceContainerHighest,
                         textColor: isFinancialManagerEnabled
-                            ? (isDark ? const Color(0xFF6EE7B7) : const Color(0xFF047857))
+                            ? (isDark ? const Color(0xFF6EE7B7) : const Color(0xFF065F46))
                             : colorScheme.onSurfaceVariant,
                       ),
                       AppChip(
@@ -161,11 +171,13 @@ class SettingsHeroCard extends StatelessWidget {
                         label: isPeriodTrackerEnabled ? 'Health Tracker' : 'Health Off',
                         isSelected: isPeriodTrackerEnabled,
                         onTap: onHealthTap,
-                        selectedBackgroundColor:
-                            const Color(0xFFF43F5E).withValues(alpha: isDark ? 0.22 : 0.14),
+                        selectedBackgroundColor: Color.alphaBlend(
+                          const Color(0xFFF43F5E).withValues(alpha: isDark ? 0.22 : 0.14),
+                          heroBg,
+                        ),
                         backgroundColor: colorScheme.surfaceContainerHighest,
                         textColor: isPeriodTrackerEnabled
-                            ? (isDark ? const Color(0xFFFDA4AF) : const Color(0xFFBE123C))
+                            ? (isDark ? const Color(0xFFFDA4AF) : const Color(0xFF9F1239))
                             : colorScheme.onSurfaceVariant,
                       ),
                       if (isAiEnabled)
@@ -175,9 +187,11 @@ class SettingsHeroCard extends StatelessWidget {
                           label: 'Gemini AI',
                           isSelected: true,
                           onTap: onAiTap,
-                          selectedBackgroundColor:
-                              colorScheme.primary.withValues(alpha: isDark ? 0.22 : 0.14),
-                          textColor: colorScheme.primary,
+                          selectedBackgroundColor: Color.alphaBlend(
+                            colorScheme.primary.withValues(alpha: isDark ? 0.22 : 0.14),
+                            heroBg,
+                          ),
+                          textColor: isDark ? colorScheme.primary : colorScheme.onPrimaryContainer,
                         ),
                       AppChip(
                         isCompact: true,
@@ -191,10 +205,12 @@ class SettingsHeroCard extends StatelessWidget {
                             : 'Sync & Backup',
                         isSelected: autoBackupEnabled,
                         onTap: onBackupTap,
-                        selectedBackgroundColor:
-                            const Color(0xFF0EA5E9).withValues(alpha: isDark ? 0.22 : 0.14),
+                        selectedBackgroundColor: Color.alphaBlend(
+                          const Color(0xFF0EA5E9).withValues(alpha: isDark ? 0.22 : 0.14),
+                          heroBg,
+                        ),
                         textColor: autoBackupEnabled
-                            ? (isDark ? const Color(0xFF7DD3FC) : const Color(0xFF0369A1))
+                            ? (isDark ? const Color(0xFF7DD3FC) : const Color(0xFF075985))
                             : colorScheme.onSurfaceVariant,
                         backgroundColor: colorScheme.surfaceContainerHighest,
                       ),
@@ -245,7 +261,7 @@ class SettingsSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(left: 12, bottom: 8, top: 4),
+            padding: const EdgeInsetsDirectional.only(start: 12, bottom: 8, top: 4),
             child: Row(
               children: [
                 Container(
@@ -400,14 +416,22 @@ class SettingsTile extends StatelessWidget {
             ),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        onTap: null,
+        onTap: onTap == null
+            ? null
+            : () {
+                AppHaptics.selectionClick();
+                onTap!();
+              },
       ),
     );
 
     if (onTap != null) {
-      return BouncingWidget(
-        onTap: onTap,
-        child: tileChild,
+      return Semantics(
+        button: true,
+        child: BouncingWidget(
+          passive: true,
+          child: tileChild,
+        ),
       );
     }
 
@@ -478,6 +502,12 @@ class SettingsSwitchTile extends StatelessWidget {
           AppHaptics.selectionClick();
           onChanged(v);
         },
+        thumbIcon: WidgetStateProperty.resolveWith<Icon?>((states) {
+          if (states.contains(WidgetState.selected)) {
+            return Icon(Icons.check_rounded, color: colorScheme.onPrimary);
+          }
+          return Icon(Icons.close_rounded, color: colorScheme.onSurfaceVariant);
+        }),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         activeThumbColor: colorScheme.primary,

@@ -5,6 +5,8 @@ import '../../../../core/theme/app_layout.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_card.dart';
+import '../../../../core/ui/app_snack_bar.dart';
+import '../../../../core/utils/app_formatters.dart';
 import '../../../../data/category_constants.dart';
 import '../../../../data/transaction_model.dart';
 import '../../data/models/split_bill_model.dart';
@@ -120,10 +122,11 @@ class _SettleUpSheetState extends State<SettleUpSheet> {
                 ),
                 const SizedBox(height: AppLayout.spaceXS),
                 Text(
-                  '$currency ${absAmount.toStringAsFixed(2).replaceAll('.00', '')}',
+                  AppFormatters.formatSmartAmount(context, absAmount, currency: currency),
                   style: theme.textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: cardAccentColor,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
                 const SizedBox(height: AppLayout.spaceS),
@@ -301,8 +304,9 @@ class _SettleUpSheetState extends State<SettleUpSheet> {
       if (parsedInput == null || parsedInput <= 0 || parsedInput > fullAbsAmount + 0.01) {
         setState(() => _isProcessing = false);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Enter a valid amount up to the balance due.')),
+          AppSnackBar.showWarning(
+            context,
+            message: 'Enter a valid amount up to the balance due.',
           );
         }
         return;
@@ -389,49 +393,48 @@ class _SettleUpSheetState extends State<SettleUpSheet> {
 
         if (mounted) {
           final messenger = ScaffoldMessenger.of(context);
-          Navigator.of(context).pop();
-          messenger.clearSnackBars();
-          messenger.showSnackBar(
-            SnackBar(
-              content: Text('Settled with ${widget.contactName} successfully.'),
-              behavior: SnackBarBehavior.floating,
-              duration: const Duration(seconds: 4),
-              action: SnackBarAction(
-                label: 'UNDO',
-                onPressed: () async {
-                  if (widget.specificParticipant != null) {
-                    final removedTx = await splitProvider.toggleParticipantPaid(widget.specificParticipant!.id, false);
-                    if (removedTx == null && createdTxId != null) {
-                      await TransactionRepository.instance.deleteTransaction(createdTxId);
-                    }
-                  } else if (widget.specificBill != null && !widget.specificBill!.isPayerUser) {
-                    final removedTx = await splitProvider.toggleUserShareForBill(widget.specificBill!.id, false);
-                    if (removedTx == null && createdTxId != null) {
-                      await TransactionRepository.instance.deleteTransaction(createdTxId);
-                    }
-                  } else {
-                    final removedTxIds = await splitProvider.unsettleAllForContact(widget.contactName);
-                    if (removedTxIds.isEmpty && createdTxId != null) {
-                      await TransactionRepository.instance.deleteTransaction(createdTxId);
-                    }
+          final snackBar = AppSnackBar.build(
+            context,
+            message: 'Settled with ${widget.contactName} successfully.',
+            icon: Icons.check_circle_outline_rounded,
+            type: SnackBarType.success,
+            duration: const Duration(seconds: 4),
+            action: SnackBarAction(
+              label: 'UNDO',
+              onPressed: () async {
+                if (widget.specificParticipant != null) {
+                  final removedTx = await splitProvider.toggleParticipantPaid(widget.specificParticipant!.id, false);
+                  if (removedTx == null && createdTxId != null) {
+                    await TransactionRepository.instance.deleteTransaction(createdTxId);
                   }
-                  FinancialManagerScreen.refreshNotifier.value++;
-                  try {
-                    await fmProvider.loadTransactions();
-                  } catch (_) {}
-                },
-              ),
+                } else if (widget.specificBill != null && !widget.specificBill!.isPayerUser) {
+                  final removedTx = await splitProvider.toggleUserShareForBill(widget.specificBill!.id, false);
+                  if (removedTx == null && createdTxId != null) {
+                    await TransactionRepository.instance.deleteTransaction(createdTxId);
+                  }
+                } else {
+                  final removedTxIds = await splitProvider.unsettleAllForContact(widget.contactName);
+                  if (removedTxIds.isEmpty && createdTxId != null) {
+                    await TransactionRepository.instance.deleteTransaction(createdTxId);
+                  }
+                }
+                FinancialManagerScreen.refreshNotifier.value++;
+                try {
+                  await fmProvider.loadTransactions();
+                } catch (_) {}
+              },
             ),
           );
+          Navigator.of(context).pop();
+          messenger.clearSnackBars();
+          messenger.showSnackBar(snackBar);
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to settle: $e'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
+        AppSnackBar.showError(
+          context,
+          message: 'Failed to settle: $e',
         );
       }
     } finally {
