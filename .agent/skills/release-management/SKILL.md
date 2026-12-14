@@ -102,7 +102,9 @@ flutter analyze && ./deploy.sh <version>
 • விழிப்பூட்டல் மற்றும் சரிபார்ப்பு பட்டியல் பிழைகள் சரி செய்யப்பட்டன.
 </ta-IN>
 ```
-`./deploy.sh` and GitHub Actions will read `PLAY_STORE_NOTES.md` to automatically publish multilingual WhatsNew notes directly to Google Play Console.
+`./deploy.sh` and GitHub Actions will read `PLAY_STORE_NOTES.md` to automatically publish multilingual WhatsNew notes directly to Google Play Console across both tracks in separate edits:
+1. **Internal Testing (`internal`)**: Uploaded first via `r0adkll/upload-google-play@v1` in its own dedicated Play edit so internal testers receive builds within minutes without waiting for store review.
+2. **Open Testing (`beta`)**: Immediately promoted in a separate Play edit via `.github/scripts/promote_play_track.py`, assigning the exact same `versionCode` and localized WhatsNew notes without bundling both tracks into a single review-blocked edit.
 
 ---
 

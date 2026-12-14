@@ -129,8 +129,8 @@ jobs:
             echo "• Bug fixes and performance improvements." > distribution/whatsnew/whatsnew-en-US
           fi
 
-      # ── Upload to Google Play Store ──────────────────────────────────
-      - name: Publish to Google Play
+      # ── Upload to Google Play Store (Internal Testing — immediate) ──
+      - name: Publish to Google Play (Internal Testing)
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         if: env.PLAY_SERVICE_ACCOUNT_JSON != ''
@@ -139,5 +139,22 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.saadhjawwadh.notebook
           releaseFiles: note-book-${{ github.ref_name }}.aab
-          track: beta
+          tracks: internal
+          status: completed
           whatsNewDirectory: distribution/whatsnew
+
+      # ── Promote to Open Testing (Beta) in a separate Play edit ──────
+      # Keeping Internal and Open Testing in separate commits ensures
+      # Internal Testing goes live immediately without waiting on review.
+      - name: Promote to Google Play (Open Testing)
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PACKAGE_NAME: com.saadhjawwadh.notebook
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          VERSION_NAME: ${{ steps.version.outputs.version }}
+          TARGET_TRACK: beta
+          WHATSNEW_DIR: distribution/whatsnew
+        if: env.PLAY_SERVICE_ACCOUNT_JSON != ''
+        run: |
+          python3 -m pip install --quiet google-api-python-client google-auth
+          python3 .github/scripts/promote_play_track.py
