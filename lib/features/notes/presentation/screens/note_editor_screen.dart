@@ -1079,7 +1079,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
                   Column(
                     children: [
                       // Top Bar
-                      NoteEditorTopBar(
+                      TextFieldTapRegion(
+                        child: NoteEditorTopBar(
                         isSearching: _isSearching,
                         searchController: _searchController,
                         searchFocusNode: _searchFocusNode,
@@ -1133,6 +1134,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
                             setState(() => _isSearching = true);
                             _searchFocusNode.requestFocus();
                           },
+                        ),
                         ),
                       ),
                       if (_isSearching && !_isNoteInTrash)
@@ -1258,27 +1260,30 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
 
                       // AI Summary Panel (docked cleanly above bottom bar to prevent overlap)
                       if (_aiSummary != null)
-                        NoteAiSummaryPanel(
-                          summary: _aiSummary!,
-                          noteScheme: noteScheme,
-                          onClose: () => setState(() => _aiSummary = null),
-                          onCopy: () => NoteEditorActions.copyAiSummary(
-                            context,
-                            _aiSummary!,
-                          ),
-                          onAppend: () {
-                            NoteEditorActions.appendAiSummary(
-                              _quillController,
+                        TextFieldTapRegion(
+                          child: NoteAiSummaryPanel(
+                            summary: _aiSummary!,
+                            noteScheme: noteScheme,
+                            onClose: () => setState(() => _aiSummary = null),
+                            onCopy: () => NoteEditorActions.copyAiSummary(
+                              context,
                               _aiSummary!,
-                            );
-                            _onContentChanged();
-                            setState(() => _aiSummary = null);
-                          },
+                            ),
+                            onAppend: () {
+                              NoteEditorActions.appendAiSummary(
+                                _quillController,
+                                _aiSummary!,
+                              );
+                              _onContentChanged();
+                              setState(() => _aiSummary = null);
+                            },
+                          ),
                         ),
 
                       // Note Editor Bottom Bar (Formatting sub-tier + Main Pill Toolbar)
                       if (!_isNoteInTrash)
-                        NoteEditorBottomBar(
+                        TextFieldTapRegion(
+                          child: NoteEditorBottomBar(
                         quillController: _quillController,
                         showFormattingBar: _showFormattingBar,
                         isImageSelected: _isImageSelected,
@@ -1315,6 +1320,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
                           );
                           _focusNode.requestFocus();
                         },
+                      ),
                       ),
                     ],
                   ),

@@ -144,15 +144,17 @@ class _BouncingWidgetState extends State<BouncingWidget>
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, child) {
+          final double scale;
           if (_controller.value == 0.0) {
-            return child!;
+            scale = 1.0;
+          } else {
+            final curved = _controller.status == AnimationStatus.reverse
+                ? 1.0 -
+                    AppLayout.curveStrongEaseOut
+                        .transform(1.0 - _controller.value)
+                : AppLayout.curveStrongEaseOut.transform(_controller.value);
+            scale = 1.0 - (curved * shrinkDelta);
           }
-          final curved = _controller.status == AnimationStatus.reverse
-              ? 1.0 -
-                  AppLayout.curveStrongEaseOut
-                      .transform(1.0 - _controller.value)
-              : AppLayout.curveStrongEaseOut.transform(_controller.value);
-          final scale = 1.0 - (curved * shrinkDelta);
           return Transform.scale(
             scale: scale,
             child: child,

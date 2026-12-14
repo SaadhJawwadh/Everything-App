@@ -227,6 +227,7 @@ class NoteEditorCanvas extends StatelessWidget {
                         config: QuillEditorConfig(
                           padding: const EdgeInsets.only(bottom: 16),
                           autoFocus: false,
+                          onTapOutsideEnabled: false,
                           showCursor: !isEditingTableCell,
                           enableInteractiveSelection: true,
                           enableSelectionToolbar: true,

@@ -487,7 +487,7 @@ class _TableWidgetState extends State<TableWidget> {
     final theme = Theme.of(context);
     final borderColor = theme.colorScheme.outlineVariant.withValues(alpha: 0.5);
 
-    return TapRegion(
+    return TextFieldTapRegion(
       onTapOutside: (event) {
         for (final row in _focusNodes) {
           for (final node in row) {

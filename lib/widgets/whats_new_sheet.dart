@@ -77,8 +77,8 @@ class WhatsNewSheet extends StatelessWidget {
         items: [
           _WhatsNewItem(
             icon: Icons.verified_user_rounded,
-            title: "Charts, calendar & sheet polish",
-            desc: "Removed double sheet drag handles, fixed Finance chart tap drops, resolved Health pill alignment and calendar overlaps, and stabilized Web Companion.",
+            title: "Instant single-tap response & polish",
+            desc: "Fixed buttons and editor toolbar icons requiring a second tap while animating or typing, plus resolved chart, calendar, and sheet handle bugs.",
           ),
         ],
       ),

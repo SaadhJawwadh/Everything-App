@@ -1,24 +1,18 @@
 <en-US>
-🌟 What's New in 4.2.0
-• Streamlined 4-step setup & cleaner Note Editor dock.
-• New Split Bills toolbar & upgraded OLED dark contrast.
+🌟 What's New in 4.2.1
+• Streamlined 4-step setup, new Split Bills bar & cleaner Note Editor dock.
+• Upgraded OLED dark contrast, unified card themes & full RTL layout support.
 
-🚀 Improvements
-• Unified note card themes, larger touch targets, sharper text contrast & full RTL layout support.
-• Safer delete & backup confirmations with smoother sheets and animations.
-
-🐛 Fixes
-• Fixed Finance chart taps, Health pill alignment & calendar overlaps.
+🚀 Fixes & Polish
+• Fixed single-tap responsiveness on floating action buttons, cards & editor toolbar buttons while the keyboard is open.
+• Fixed Finance chart taps, Health pill alignment, calendar overlaps & sheet handles.
 </en-US>
 <ta-IN>
-🌟 4.2.0 புதிய அம்சங்கள்
-• எளிமையான 4-படி தொடக்க அமைப்பு & சுத்தமான குறிப்புத் திருத்தி.
-• புதிய பகிர்ந்த செலவு கருவிப்பட்டி & மேம்பட்ட OLED கருப்பு நிறம்.
+🌟 4.2.1 புதிய அம்சங்கள்
+• 4-படி தொடக்க அமைப்பு, புதிய பகிர்ந்த செலவு பட்டி & சுத்தமான குறிப்புத் திருத்தி.
+• மேம்பட்ட OLED கருப்பு நிறம், சீரான அட்டைகள் & முழு RTL ஆதரவு.
 
-🚀 மேம்பாடுகள்
-• சீரான குறிப்பு அட்டைகள், பெரிய தொடு பொத்தான்கள், தெளிவான எழுத்துகள் & முழு RTL ஆதரவு.
-• பாதுகாப்பான நீக்கல் & காப்பு உறுதிப்படுத்தல்கள்.
-
-🐛 திருத்தங்கள்
-• நிதி வரைபடத் தொடுதல், ஆரோக்கியக் குறிப்புகள் & நாட்காட்டி பிழைகள் சரி செய்யப்பட்டன.
+🚀 திருத்தங்கள் & மேம்பாடுகள்
+• மிதக்கும் பொத்தான்கள் மற்றும் விசைப்பலகை திறந்திருக்கும்போது கருவிப்பட்டி ஒற்றை-தட்டல் பிழை சரி செய்யப்பட்டது.
+• நிதி வரைபடம், ஆரோக்கியக் குறிப்புகள் & நாட்காட்டி பிழை திருத்தங்கள்.
 </ta-IN>
