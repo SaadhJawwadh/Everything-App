@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,8 +14,10 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../providers/settings_provider.dart';
 import '../settings_dialogs.dart';
 
-class SecuritySettingsScreen extends StatelessWidget {
-  const SecuritySettingsScreen({super.key});
+class SecuritySettingsScreen extends StatefulWidget {
+  final String? highlightSettingId;
+
+  const SecuritySettingsScreen({super.key, this.highlightSettingId});
 
   static Future<bool> _confirmDisableLockAuth(String reason) async {
     final auth = LocalAuthentication();
@@ -50,9 +54,41 @@ class SecuritySettingsScreen extends StatelessWidget {
   }
 
   @override
+  State<SecuritySettingsScreen> createState() => _SecuritySettingsScreenState();
+}
+
+class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
+  String? _activeHighlightId;
+  Timer? _highlightTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _activeHighlightId = widget.highlightSettingId;
+    if (_activeHighlightId != null) {
+      _highlightTimer = Timer(const Duration(milliseconds: 900), () {
+        if (mounted) {
+          setState(() => _activeHighlightId = null);
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _highlightTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final horizontalPad = math.max(
+      AppLayout.spaceXL,
+      (screenWidth - AppLayout.maxContentWidth) / 2,
+    );
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -67,9 +103,11 @@ class SecuritySettingsScreen extends StatelessWidget {
                 showBackButton: true,
               ),
               SliverPadding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppLayout.spaceXL,
-                  vertical: AppLayout.spaceL,
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPad,
+                  AppLayout.spaceL,
+                  horizontalPad,
+                  AppLayout.bottomScrollClearance(context, hasFab: false),
                 ),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
@@ -83,11 +121,12 @@ class SecuritySettingsScreen extends StatelessWidget {
                           iconColor: colorScheme.primary,
                           title: 'App Lock',
                           subtitle: l10n?.appLockSubtitle ??
-                              'Require authentication to open app. Home screen widgets still display your info.',
+                              'Require unlock to open the app. Home screen widgets still stay visible.',
+                          isHighlighted: _activeHighlightId == 'app_lock',
                           value: settings.appLockEnabled,
                           onChanged: (enabled) async {
                             if (!enabled) {
-                              final ok = await _confirmDisableLockAuth(
+                              final ok = await SecuritySettingsScreen._confirmDisableLockAuth(
                                 l10n?.appLockAuthReason ??
                                     'Authenticate to disable App Lock',
                               );
@@ -105,7 +144,8 @@ class SecuritySettingsScreen extends StatelessWidget {
                             icon: Icons.fingerprint_outlined,
                             iconColor: colorScheme.secondary,
                             title: 'Use Biometrics',
-                            subtitle: 'Require biometric scan specifically for App Lock & locked modules',
+                            subtitle: 'Unlock with fingerprint or face recognition instead of PIN only',
+                            isHighlighted: _activeHighlightId == 'use_biometrics',
                             value: settings.useBiometrics,
                             onChanged: settings.setUseBiometrics,
                           ),
@@ -113,15 +153,15 @@ class SecuritySettingsScreen extends StatelessWidget {
                             icon: Icons.timer_outlined,
                             iconColor: colorScheme.tertiary,
                             title: 'Auto-Lock Timeout',
-                            subtitle: 'Inactivity delay before locking',
+                            subtitle: 'Wait time in the background before locking again',
                             valueBadge: SettingsDialogs.getTimeoutLabel(context, settings.appLockTimeout),
+                            isHighlighted: _activeHighlightId == 'app_lock',
                             showArrow: true,
                             onTap: () => SettingsDialogs.showTimeoutPicker(context, settings),
                           ),
                         ],
                       ],
                     ),
-                    const SizedBox(height: AppLayout.spaceL),
                     SettingsSection(
                       title: l10n?.perModulePrivacyLocks ?? 'Module Locks & Screen Protection',
                       icon: Icons.shield_outlined,
@@ -133,13 +173,14 @@ class SecuritySettingsScreen extends StatelessWidget {
                             iconColor: colorScheme.primary,
                             title: l10n?.lockFinances ?? 'Lock Finances Tab',
                             subtitle: settings.appLockEnabled
-                                ? 'Covered while full App Lock is active'
+                                ? 'Already protected while App Lock is active'
                                 : (l10n?.lockFinancesSubtitle ??
-                                    'Require authentication to open Finances. Finance widgets still display summaries.'),
+                                    'Require unlock before opening Finances'),
+                            isHighlighted: _activeHighlightId == 'module_locks',
                             value: settings.lockFinances,
                             onChanged: (enabled) async {
                               if (!enabled && !settings.appLockEnabled) {
-                                final ok = await _confirmDisableLockAuth(
+                                final ok = await SecuritySettingsScreen._confirmDisableLockAuth(
                                   l10n?.appLockAuthReason ??
                                       'Authenticate to unlock Finances protection',
                                 );
@@ -152,16 +193,18 @@ class SecuritySettingsScreen extends StatelessWidget {
                           SettingsSwitchTile(
                             icon: Icons.favorite_border_rounded,
                             iconColor: colorScheme.tertiary,
-                            title: l10n?.lockHealth ?? 'Lock Health Tab',
+                            title: l10n?.lockHealth ?? 'Lock Cycle Tab',
                             subtitle: settings.appLockEnabled
-                                ? 'Covered while full App Lock is active'
-                                : (l10n?.lockHealthSubtitle ?? 'Require authentication to open Health'),
+                                ? 'Already protected while App Lock is active'
+                                : (l10n?.lockHealthSubtitle ??
+                                    'Require unlock before opening Cycle Tracker'),
+                            isHighlighted: _activeHighlightId == 'module_locks',
                             value: settings.lockHealth,
                             onChanged: (enabled) async {
                               if (!enabled && !settings.appLockEnabled) {
-                                final ok = await _confirmDisableLockAuth(
+                                final ok = await SecuritySettingsScreen._confirmDisableLockAuth(
                                   l10n?.appLockAuthReason ??
-                                      'Authenticate to unlock Health protection',
+                                      'Authenticate to unlock Cycle protection',
                                 );
                                 if (!ok) return;
                               }
@@ -172,7 +215,8 @@ class SecuritySettingsScreen extends StatelessWidget {
                           icon: Icons.notifications_off_outlined,
                           iconColor: colorScheme.tertiary,
                           title: 'Private Lock-Screen Notifications',
-                          subtitle: 'Conceal note titles and transaction amounts on lock-screen alerts',
+                          subtitle: 'Hide note titles and amounts on lock-screen alerts',
+                          isHighlighted: _activeHighlightId == 'private_lock_screen_notifications',
                           value: settings.privateLockScreenNotifications,
                           onChanged: settings.setPrivateLockScreenNotifications,
                         ),
@@ -181,14 +225,15 @@ class SecuritySettingsScreen extends StatelessWidget {
                             icon: Icons.no_photography_outlined,
                             iconColor: colorScheme.error,
                             title: l10n?.screenshotShield ?? 'Screenshot Shield',
-                            subtitle: l10n?.screenshotShieldSubtitle ?? 'Block screenshots and screen recording on Android',
+                            subtitle: l10n?.screenshotShieldSubtitle ??
+                                'Block screenshots and screen recording on Android',
+                            isHighlighted: _activeHighlightId == 'screenshot_shield',
                             value: settings.screenshotShieldEnabled,
                             onChanged: settings.setScreenshotShieldEnabled,
                           ),
                         if (!kIsWeb &&
                             (Platform.isAndroid ||
-                                defaultTargetPlatform ==
-                                    TargetPlatform.android) &&
+                                defaultTargetPlatform == TargetPlatform.android) &&
                             (settings.appLockEnabled || settings.lockFinances))
                           SettingsSwitchTile(
                             icon: Icons.widgets_outlined,
@@ -196,7 +241,8 @@ class SecuritySettingsScreen extends StatelessWidget {
                             title: l10n?.hideWidgetDataWhenLocked ??
                                 'Hide Widget Content When Locked',
                             subtitle: l10n?.hideWidgetDataWhenLockedSubtitle ??
-                                'Mask financial balances with •••• and hide tasks on home screen widgets when locked',
+                                'Mask balances and hide tasks on home screen widgets while locked',
+                            isHighlighted: _activeHighlightId == 'hide_widget_data',
                             value: settings.hideWidgetDataWhenLocked,
                             onChanged: settings.setHideWidgetDataWhenLocked,
                           ),
@@ -205,7 +251,8 @@ class SecuritySettingsScreen extends StatelessWidget {
                             icon: Icons.lock_reset_rounded,
                             iconColor: colorScheme.primary,
                             title: l10n?.lockAppNow ?? 'Lock App Now',
-                            subtitle: 'Immediately clear unlocked session state',
+                            subtitle: 'Immediately lock the current unlocked session',
+                            isHighlighted: _activeHighlightId == 'lock_app_now',
                             showArrow: true,
                             onTap: () {
                               Navigator.of(context).popUntil((route) => route.isFirst);
@@ -214,7 +261,6 @@ class SecuritySettingsScreen extends StatelessWidget {
                           ),
                       ],
                     ),
-                    SizedBox(height: AppLayout.bottomScrollClearance(context)),
                   ]),
                 ),
               ),

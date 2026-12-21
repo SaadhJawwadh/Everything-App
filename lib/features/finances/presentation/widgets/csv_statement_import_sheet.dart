@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
+import '../../../../core/ui/expressive_shape_morph_indicator.dart';
 import '../../../../data/category_constants.dart';
 import '../../../../data/transaction_category.dart';
 import '../../../../data/transaction_model.dart';
@@ -310,7 +311,13 @@ class _CsvStatementImportSheetState extends State<CsvStatementImportSheet> {
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: _isImporting ? null : _importRows,
-                icon: const Icon(Icons.download_done_rounded),
+                icon: _isImporting
+                    ? ExpressiveShapeMorphIndicator(
+                        size: 16,
+                        color: Theme.of(context).colorScheme.onPrimary,
+                        semanticLabel: 'Importing rows',
+                      )
+                    : const Icon(Icons.download_done_rounded),
                 label: Text(_isImporting ? 'Importing...' : 'Import ${table.rows.length} Rows'),
               ),
             ],

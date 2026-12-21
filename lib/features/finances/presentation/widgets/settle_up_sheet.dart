@@ -255,8 +255,15 @@ class _SettleUpSheetState extends State<SettleUpSheet> {
           FilledButton.icon(
             onPressed: (_isProcessing || _isSettledSuccess) ? null : _confirmSettleUp,
             icon: AnimatedSwitcher(
-              duration: AppLayout.animFast,
-              transitionBuilder: AppLayout.scaleFadeTransitionBuilder,
+              duration: AppLayout.shouldReduceMotion(context)
+                  ? Duration.zero
+                  : AppLayout.animFast,
+              transitionBuilder: (child, animation) =>
+                  AppLayout.scaleFadeTransitionBuilder(
+                child,
+                animation,
+                reduceMotion: AppLayout.shouldReduceMotion(context),
+              ),
               child: _isSettledSuccess
                   ? const Icon(Icons.check_circle_rounded, key: ValueKey('settled_icon'), color: Colors.white)
                   : _isProcessing
@@ -269,8 +276,15 @@ class _SettleUpSheetState extends State<SettleUpSheet> {
                       : const Icon(Icons.check_circle_rounded, key: ValueKey('default_icon')),
             ),
             label: AnimatedSwitcher(
-              duration: AppLayout.animFast,
-              transitionBuilder: AppLayout.scaleFadeTransitionBuilder,
+              duration: AppLayout.shouldReduceMotion(context)
+                  ? Duration.zero
+                  : AppLayout.animFast,
+              transitionBuilder: (child, animation) =>
+                  AppLayout.scaleFadeTransitionBuilder(
+                child,
+                animation,
+                reduceMotion: AppLayout.shouldReduceMotion(context),
+              ),
               child: Text(
                 _isSettledSuccess
                     ? 'All Settled Up!'

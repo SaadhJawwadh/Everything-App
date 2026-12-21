@@ -6,6 +6,7 @@ import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_dialog.dart';
 import '../../../../core/ui/app_snack_bar.dart';
+import '../../../../core/ui/expressive_shape_morph_indicator.dart';
 import '../../../../utils/quill_checklist_helper.dart';
 import '../../../settings/providers/settings_provider.dart';
 import '../../../../services/local_ai_service.dart';
@@ -35,6 +36,7 @@ class NoteAiOptionsSheet {
 
     bool isLoading = false;
     String? statusText;
+    int requestGen = 0;
 
     await AppBottomSheet.show<void>(
       context: context,
@@ -156,20 +158,16 @@ class NoteAiOptionsSheet {
                         ],
                         if (isLoading) ...[
                           Container(
-                            padding: const EdgeInsets.all(16),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                             decoration: BoxDecoration(
                               color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
                               borderRadius: BorderRadius.circular(AppLayout.radiusM),
                             ),
                             child: Row(
                               children: [
-                                SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                    valueColor: AlwaysStoppedAnimation<Color>(colorScheme.primary),
-                                  ),
+                                ExpressiveShapeMorphIndicator(
+                                  size: 20,
+                                  color: colorScheme.primary,
                                 ),
                                 const SizedBox(width: 14),
                                 Expanded(
@@ -179,6 +177,20 @@ class NoteAiOptionsSheet {
                                       color: colorScheme.onSurface,
                                       fontWeight: FontWeight.w500,
                                     ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(minHeight: 48),
+                                  child: TextButton(
+                                    onPressed: () {
+                                      requestGen++;
+                                      setModalState(() {
+                                        isLoading = false;
+                                        statusText = null;
+                                      });
+                                    },
+                                    child: const Text('Cancel'),
                                   ),
                                 ),
                               ],
@@ -200,12 +212,13 @@ class NoteAiOptionsSheet {
                                 setModalState(() => statusText = 'No text to proofread.');
                                 return;
                               }
+                              final myGen = ++requestGen;
                               setModalState(() {
                                 isLoading = true;
                                 statusText = 'Proofreading text...';
                               });
                               final res = await aiService.refineText(targetText, 'proofread');
-                              if (!sheetContext.mounted) return;
+                              if (!sheetContext.mounted || myGen != requestGen) return;
                               if (res != null && res.trim().isNotEmpty) {
                                 nav.pop();
                                 if (context.mounted) {
@@ -240,12 +253,13 @@ class NoteAiOptionsSheet {
                                 setModalState(() => statusText = 'No text to enhance.');
                                 return;
                               }
+                              final myGen = ++requestGen;
                               setModalState(() {
                                 isLoading = true;
                                 statusText = 'Improving fluency...';
                               });
                               final res = await aiService.refineText(targetText, 'improve');
-                              if (!sheetContext.mounted) return;
+                              if (!sheetContext.mounted || myGen != requestGen) return;
                               if (res != null && res.trim().isNotEmpty) {
                                 nav.pop();
                                 if (context.mounted) {
@@ -280,12 +294,13 @@ class NoteAiOptionsSheet {
                                 setModalState(() => statusText = 'No text to refine.');
                                 return;
                               }
+                              final myGen = ++requestGen;
                               setModalState(() {
                                 isLoading = true;
                                 statusText = 'Adjusting tone...';
                               });
                               final res = await aiService.refineText(targetText, 'professional');
-                              if (!sheetContext.mounted) return;
+                              if (!sheetContext.mounted || myGen != requestGen) return;
                               if (res != null && res.trim().isNotEmpty) {
                                 nav.pop();
                                 if (context.mounted) {
@@ -320,12 +335,13 @@ class NoteAiOptionsSheet {
                                 setModalState(() => statusText = 'No text to shorten.');
                                 return;
                               }
+                              final myGen = ++requestGen;
                               setModalState(() {
                                 isLoading = true;
                                 statusText = 'Shortening text...';
                               });
                               final res = await aiService.refineText(targetText, 'shorten');
-                              if (!sheetContext.mounted) return;
+                              if (!sheetContext.mounted || myGen != requestGen) return;
                               if (res != null && res.trim().isNotEmpty) {
                                 nav.pop();
                                 if (context.mounted) {
@@ -360,12 +376,13 @@ class NoteAiOptionsSheet {
                                 setModalState(() => statusText = 'No text to expand.');
                                 return;
                               }
+                              final myGen = ++requestGen;
                               setModalState(() {
                                 isLoading = true;
                                 statusText = 'Expanding text...';
                               });
                               final res = await aiService.refineText(targetText, 'expand');
-                              if (!sheetContext.mounted) return;
+                              if (!sheetContext.mounted || myGen != requestGen) return;
                               if (res != null && res.trim().isNotEmpty) {
                                 nav.pop();
                                 if (context.mounted) {
@@ -404,6 +421,7 @@ class NoteAiOptionsSheet {
                                   setModalState(() => statusText = 'Note is empty.');
                                   return;
                                 }
+                                final myGen = ++requestGen;
                                 setModalState(() {
                                   isLoading = true;
                                   statusText = 'Analyzing content...';
@@ -411,7 +429,7 @@ class NoteAiOptionsSheet {
                                 final prompt =
                                     "Generate a short, concise title (maximum 4-5 words) for the following text. Respond ONLY with the title:\n\n$targetText";
                                 String? suggested = await aiService.generateText(prompt);
-                                if (!sheetContext.mounted) return;
+                                if (!sheetContext.mounted || myGen != requestGen) return;
                                 if (suggested == null || suggested.trim().isEmpty) {
                                   final lines = targetText.split(RegExp(r'\r?\n|\.'));
                                   final firstLine = lines.firstWhere((l) => l.trim().isNotEmpty, orElse: () => '');
@@ -444,12 +462,13 @@ class NoteAiOptionsSheet {
                                   setModalState(() => statusText = 'Note is empty.');
                                   return;
                                 }
+                                final myGen = ++requestGen;
                                 setModalState(() {
                                   isLoading = true;
                                   statusText = 'Detecting tags...';
                                 });
                                 final split = await aiService.suggestTags(targetText, existingTags);
-                                if (!sheetContext.mounted) return;
+                                if (!sheetContext.mounted || myGen != requestGen) return;
                                 if (split.isNotEmpty) {
                                   onTagsSuggested(split.take(4).toList());
                                   nav.pop();
@@ -474,12 +493,13 @@ class NoteAiOptionsSheet {
                                   setModalState(() => statusText = 'Note is empty.');
                                   return;
                                 }
+                                final myGen = ++requestGen;
                                 setModalState(() {
                                   isLoading = true;
                                   statusText = 'Generating summary...';
                                 });
                                 final summary = await aiService.summarize(targetText);
-                                if (!sheetContext.mounted) return;
+                                if (!sheetContext.mounted || myGen != requestGen) return;
                                 if (summary != null && summary.trim().isNotEmpty) {
                                   onSummaryGenerated(summary.trim());
                                   nav.pop();
@@ -504,6 +524,7 @@ class NoteAiOptionsSheet {
                                   setModalState(() => statusText = 'Note is empty.');
                                   return;
                                 }
+                                final myGen = ++requestGen;
                                 setModalState(() {
                                   isLoading = true;
                                   statusText = 'Extracting action items...';
@@ -514,6 +535,7 @@ class NoteAiOptionsSheet {
                                       'Extract actionable to-do tasks from this note. '
                                       'Return ONLY one short task per line without numbers or bullets:\n\n$targetText';
                                   final aiOut = await aiService.generateText(prompt);
+                                  if (!sheetContext.mounted || myGen != requestGen) return;
                                   if (aiOut != null && aiOut.trim().isNotEmpty) {
                                     extracted = aiOut
                                         .split(RegExp(r'\r?\n'))

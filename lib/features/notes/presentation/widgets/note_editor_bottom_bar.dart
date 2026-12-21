@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
+import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/edge_fade_mask.dart';
@@ -199,144 +200,12 @@ class NoteEditorBottomBar extends StatelessWidget {
                                     currentIcon = Icons.short_text;
                                   }
 
-                                  return MenuAnchor(
-                                    builder: (context, menu, child) {
-                                      return TextButton.icon(
-                                        onPressed: () {
-                                          if (menu.isOpen) {
-                                            menu.close();
-                                          } else {
-                                            menu.open();
-                                          }
-                                        },
-                                        icon: Icon(
-                                          currentIcon,
-                                          size: 18,
-                                          color: currentLevel > 0
-                                              ? theme.colorScheme.primary
-                                              : textColor,
-                                        ),
-                                        label: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text(
-                                              currentLabel,
-                                              style: TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: currentLevel > 0
-                                                    ? FontWeight.bold
-                                                    : FontWeight.normal,
-                                                color: currentLevel > 0
-                                                    ? theme.colorScheme.primary
-                                                    : textColor,
-                                              ),
-                                            ),
-                                            Icon(
-                                              Icons.keyboard_arrow_down_rounded,
-                                              size: 16,
-                                              color: textColor,
-                                            ),
-                                          ],
-                                        ),
-                                        style: TextButton.styleFrom(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 8, vertical: 4),
-                                          minimumSize: const Size(48, 48),
-                                          tapTargetSize:
-                                              MaterialTapTargetSize.shrinkWrap,
-                                        ),
-                                      );
-                                    },
-                                    menuChildren: [
-                                      MenuItemButton(
-                                        leadingIcon: Icon(
-                                          Icons.short_text,
-                                          size: 18,
-                                          color: currentLevel == 0
-                                              ? theme.colorScheme.primary
-                                              : null,
-                                        ),
-                                        child: Text(
-                                          'Body Text',
-                                          style: TextStyle(
-                                            fontWeight: currentLevel == 0
-                                                ? FontWeight.bold
-                                                : FontWeight.normal,
-                                          ),
-                                        ),
-                                        onPressed: () {
-                                          quillController.formatSelection(
-                                            Attribute.header,
-                                          );
-                                        },
-                                      ),
-                                      MenuItemButton(
-                                        leadingIcon: Icon(
-                                          Icons.title,
-                                          size: 18,
-                                          color: currentLevel == 1
-                                              ? theme.colorScheme.primary
-                                              : null,
-                                        ),
-                                        child: Text(
-                                          'Heading 1',
-                                          style: TextStyle(
-                                            fontWeight: currentLevel == 1
-                                                ? FontWeight.bold
-                                                : FontWeight.normal,
-                                          ),
-                                        ),
-                                        onPressed: () {
-                                          quillController.formatSelection(
-                                            Attribute.h1,
-                                          );
-                                        },
-                                      ),
-                                      MenuItemButton(
-                                        leadingIcon: Icon(
-                                          Icons.title,
-                                          size: 16,
-                                          color: currentLevel == 2
-                                              ? theme.colorScheme.primary
-                                              : null,
-                                        ),
-                                        child: Text(
-                                          'Heading 2',
-                                          style: TextStyle(
-                                            fontWeight: currentLevel == 2
-                                                ? FontWeight.bold
-                                                : FontWeight.normal,
-                                          ),
-                                        ),
-                                        onPressed: () {
-                                          quillController.formatSelection(
-                                            Attribute.h2,
-                                          );
-                                        },
-                                      ),
-                                      MenuItemButton(
-                                        leadingIcon: Icon(
-                                          Icons.title,
-                                          size: 14,
-                                          color: currentLevel == 3
-                                              ? theme.colorScheme.primary
-                                              : null,
-                                        ),
-                                        child: Text(
-                                          'Heading 3',
-                                          style: TextStyle(
-                                            fontWeight: currentLevel == 3
-                                                ? FontWeight.bold
-                                                : FontWeight.normal,
-                                          ),
-                                        ),
-                                        onPressed: () {
-                                          quillController.formatSelection(
-                                            Attribute.h3,
-                                          );
-                                        },
-                                      ),
-                                    ],
+                                  return _HeadingStyleMenuButton(
+                                    currentLevel: currentLevel,
+                                    currentLabel: currentLabel,
+                                    currentIcon: currentIcon,
+                                    textColor: textColor,
+                                    quillController: quillController,
                                   );
                                 },
                               ),
@@ -705,6 +574,168 @@ class NoteEditorBottomBar extends StatelessWidget {
               ],
             ),
           ),
+      ],
+    );
+  }
+}
+
+class _HeadingStyleMenuButton extends StatefulWidget {
+  final int currentLevel;
+  final String currentLabel;
+  final IconData currentIcon;
+  final Color textColor;
+  final QuillController quillController;
+
+  const _HeadingStyleMenuButton({
+    required this.currentLevel,
+    required this.currentLabel,
+    required this.currentIcon,
+    required this.textColor,
+    required this.quillController,
+  });
+
+  @override
+  State<_HeadingStyleMenuButton> createState() =>
+      _HeadingStyleMenuButtonState();
+}
+
+class _HeadingStyleMenuButtonState extends State<_HeadingStyleMenuButton> {
+  bool _isOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final reduceMotion = AppLayout.shouldReduceMotion(context);
+
+    Widget buildItem({
+      required int level,
+      required IconData icon,
+      required double iconSize,
+      required String label,
+      required Attribute attribute,
+    }) {
+      final isSelected = widget.currentLevel == level;
+      return MenuItemButton(
+        leadingIcon: Icon(
+          icon,
+          size: iconSize,
+          color: isSelected ? colorScheme.primary : colorScheme.onSurfaceVariant,
+        ),
+        trailingIcon: isSelected
+            ? Icon(Icons.check_rounded, size: 18, color: colorScheme.primary)
+            : null,
+        onPressed: () {
+          AppHaptics.selectionClick();
+          widget.quillController.formatSelection(attribute);
+        },
+        child: Text(
+          label,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            color: isSelected ? colorScheme.primary : colorScheme.onSurface,
+          ),
+        ),
+      );
+    }
+
+    return MenuAnchor(
+      onOpen: () {
+        if (mounted) setState(() => _isOpen = true);
+      },
+      onClose: () {
+        if (mounted) setState(() => _isOpen = false);
+      },
+      style: MenuStyle(
+        backgroundColor: WidgetStateProperty.all(colorScheme.surfaceContainerHigh),
+        shape: WidgetStateProperty.all(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppLayout.radiusXL),
+            side: BorderSide(
+              color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+              width: 1,
+            ),
+          ),
+        ),
+      ),
+      builder: (context, menu, child) {
+        return TextButton.icon(
+          onPressed: () {
+            AppHaptics.selectionClick();
+            if (menu.isOpen) {
+              menu.close();
+            } else {
+              menu.open();
+            }
+          },
+          icon: Icon(
+            widget.currentIcon,
+            size: 18,
+            color: widget.currentLevel > 0 ? colorScheme.primary : widget.textColor,
+          ),
+          label: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                widget.currentLabel,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight:
+                      widget.currentLevel > 0 ? FontWeight.bold : FontWeight.normal,
+                  color: widget.currentLevel > 0
+                      ? colorScheme.primary
+                      : widget.textColor,
+                ),
+              ),
+              AnimatedRotation(
+                turns: _isOpen ? 0.5 : 0.0,
+                duration: reduceMotion ? Duration.zero : AppLayout.animFast,
+                curve: AppLayout.curveStrongEaseOut,
+                child: Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 16,
+                  color: widget.textColor,
+                ),
+              ),
+            ],
+          ),
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            minimumSize: const Size(48, 48),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+        );
+      },
+      menuChildren: [
+        buildItem(
+          level: 0,
+          icon: Icons.short_text,
+          iconSize: 18,
+          label: 'Body Text',
+          attribute: Attribute.header,
+        ),
+        buildItem(
+          level: 1,
+          icon: Icons.title,
+          iconSize: 18,
+          label: 'Heading 1',
+          attribute: Attribute.h1,
+        ),
+        buildItem(
+          level: 2,
+          icon: Icons.title,
+          iconSize: 16,
+          label: 'Heading 2',
+          attribute: Attribute.h2,
+        ),
+        buildItem(
+          level: 3,
+          icon: Icons.title,
+          iconSize: 14,
+          label: 'Heading 3',
+          attribute: Attribute.h3,
+        ),
       ],
     );
   }

@@ -37,7 +37,10 @@ import 'sms_service.dart';
 import 'native_core_bridge.dart';
 import 'backup_vault_key_service.dart';
 import 'sync_merge_service.dart';
+import '../core/theme/app_layout.dart';
 import '../core/ui/app_dialog.dart';
+import '../core/ui/app_snack_bar.dart';
+import '../core/ui/expressive_shape_morph_indicator.dart';
 
 /// Summary counts inspected from a decoded backup payload prior to import.
 class BackupSummary {
@@ -719,6 +722,62 @@ class BackupService {
     );
   }
 
+  static Future<T> _withBusyDialog<T>(
+    BuildContext context, {
+    required String label,
+    required Future<T> Function() task,
+  }) async {
+    if (!context.mounted) return task();
+    BuildContext? dialogCtx;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    var closed = false;
+    // Schedule dialog display without blocking task startup.
+    final dialogFuture = showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      useRootNavigator: true,
+      builder: (ctx) {
+        dialogCtx = ctx;
+        return PopScope(
+          canPop: false,
+          child: AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppLayout.radiusXXL),
+            ),
+            content: Row(
+              children: [
+                const ExpressiveShapeMorphIndicator(size: 28),
+                const SizedBox(width: AppLayout.spaceL),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ).whenComplete(() => closed = true);
+
+    try {
+      return await task();
+    } finally {
+      if (!closed) {
+        final ctx = dialogCtx;
+        if (ctx != null && ctx.mounted) {
+          Navigator.of(ctx).pop();
+        } else if (navigator.canPop()) {
+          navigator.pop();
+        }
+      }
+      await dialogFuture.catchError((_) {});
+    }
+  }
+
   static Future<void> exportBackup(BuildContext context) async {
     try {
       // Pass the full settings map from SettingsProvider to ensure all fields
@@ -726,7 +785,13 @@ class BackupService {
       final settingsMap = context.mounted
           ? Provider.of<SettingsProvider>(context, listen: false).toBackupMap()
           : null;
-      final json = await generateBackupJson(settingsOverride: settingsMap);
+      final json = context.mounted
+          ? await _withBusyDialog(
+              context,
+              label: 'Preparing backup file...',
+              task: () => generateBackupJson(settingsOverride: settingsMap),
+            )
+          : await generateBackupJson(settingsOverride: settingsMap);
 
       String? passphrase;
       if (context.mounted) {
@@ -736,7 +801,13 @@ class BackupService {
 
       String exportPayload = json;
       if (passphrase != null && passphrase.trim().isNotEmpty) {
-        exportPayload = await encryptBackupJsonAsync(json, passphrase);
+        exportPayload = context.mounted
+            ? await _withBusyDialog(
+                context,
+                label: 'Encrypting backup...',
+                task: () => encryptBackupJsonAsync(json, passphrase!),
+              )
+            : await encryptBackupJsonAsync(json, passphrase);
       }
 
       String? dir;
@@ -751,7 +822,7 @@ class BackupService {
       }
 
       final dateStr = DateTime.now().toString().replaceAll(RegExp(r'[: ]'), '_').split('.')[0];
-      
+
       if (dir != null) {
         final targetDir = Directory(dir);
         if (!await targetDir.exists()) {
@@ -760,8 +831,9 @@ class BackupService {
         final file = File('${targetDir.path}/notebook_backup_$dateStr.json');
         await file.writeAsString(exportPayload);
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Backup saved to ${file.path}'), behavior: SnackBarBehavior.floating),
+          AppSnackBar.showSuccess(
+            context,
+            message: 'Backup saved to ${file.path}',
           );
         }
       } else {
@@ -782,12 +854,9 @@ class BackupService {
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Export failed: $e'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppSnackBar.showError(
+          context,
+          message: 'Export failed: $e',
         );
       }
     }
@@ -814,12 +883,9 @@ class BackupService {
     } catch (e) {
       debugPrint('Import error: $e');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Import failed: $e'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppSnackBar.showError(
+          context,
+          message: 'Import failed: $e',
         );
       }
     }
@@ -838,7 +904,13 @@ class BackupService {
         final vaultKey = await BackupVaultKeyService.instance.readVaultKey();
         if (vaultKey != null && vaultKey.isNotEmpty) {
           try {
-            final decryptedJson = await decryptBackupJsonAsync(data, vaultKey);
+            final decryptedJson = context.mounted
+                ? await _withBusyDialog(
+                    context,
+                    label: 'Unlocking encrypted backup...',
+                    task: () => decryptBackupJsonAsync(data, vaultKey),
+                  )
+                : await decryptBackupJsonAsync(data, vaultKey);
             data = Map<String, dynamic>.from(await compute(_decodeJsonIsolate, decryptedJson));
             decryptedWithVault = true;
           } catch (_) {}
@@ -849,16 +921,19 @@ class BackupService {
           final passphrase = await _promptPassphrase(context, isExport: false);
           if (passphrase == null || passphrase.isEmpty) return;
           try {
-            final decryptedJson = await decryptBackupJsonAsync(data, passphrase);
+            final decryptedJson = context.mounted
+                ? await _withBusyDialog(
+                    context,
+                    label: 'Decrypting backup...',
+                    task: () => decryptBackupJsonAsync(data, passphrase),
+                  )
+                : await decryptBackupJsonAsync(data, passphrase);
             data = Map<String, dynamic>.from(await compute(_decodeJsonIsolate, decryptedJson));
           } catch (e) {
             if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: const Text('Failed to decrypt backup: Incorrect password or corrupted file'),
-                  backgroundColor: Theme.of(context).colorScheme.error,
-                  behavior: SnackBarBehavior.floating,
-                ),
+              AppSnackBar.showError(
+                context,
+                message: 'Could not unlock backup. Check your password and try again.',
               );
             }
             return;
@@ -897,12 +972,9 @@ class BackupService {
               data['settings'] is Map);
       if (!hasValidSchema) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Invalid backup file: Unrecognized backup format'),
-              backgroundColor: Theme.of(context).colorScheme.error,
-              behavior: SnackBarBehavior.floating,
-            ),
+          AppSnackBar.showError(
+            context,
+            message: 'This file is not a valid Everything App backup.',
           );
         }
         return;
@@ -916,43 +988,47 @@ class BackupService {
           builder: (ctx) {
             bool localMerge = true;
             return StatefulBuilder(
-              builder: (ctx, setDialogState) => AlertDialog(
-                title: const Text('Import Backup?'),
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Backup contents: ${summary.notesCount} notes, ${summary.transactionsCount} transactions, '
-                      '${summary.splitBillsCount} split bills, ${summary.periodLogsCount} cycle logs, '
-                      '${summary.dailyHealthLogsCount} daily check-ins, ${summary.foldersCount} folders.',
-                    ),
-                    const SizedBox(height: 16),
-                    SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment(value: true, label: Text('Merge')),
-                        ButtonSegment(value: false, label: Text('Replace All')),
-                      ],
-                      selected: {localMerge},
-                      onSelectionChanged: (s) => setDialogState(() => localMerge = s.first),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      localMerge
-                          ? 'Keeps existing data and merges newer/missing items (LWW).'
-                          : 'Replaces current database records with this backup.',
-                      style: Theme.of(ctx).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-                actions: [
-                  TextButton(onPressed: () => Navigator.pop(ctx, null), child: const Text('Cancel')),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(ctx, localMerge),
-                    child: Text(localMerge ? 'Merge Backup' : 'Replace All'),
+              builder: (ctx, setDialogState) {
+                final cs = Theme.of(ctx).colorScheme;
+                return AppDialog(
+                  title: 'Import Backup?',
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        '${summary.notesCount} notes, ${summary.transactionsCount} transactions, '
+                        '${summary.splitBillsCount} split bills, ${summary.periodLogsCount} cycle logs, '
+                        '${summary.dailyHealthLogsCount} check-ins, ${summary.foldersCount} folders.',
+                      ),
+                      const SizedBox(height: AppLayout.spaceL),
+                      SegmentedButton<bool>(
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment(value: true, label: Text('Merge')),
+                          ButtonSegment(value: false, label: Text('Replace All')),
+                        ],
+                        selected: {localMerge},
+                        onSelectionChanged: (s) => setDialogState(() => localMerge = s.first),
+                      ),
+                      const SizedBox(height: AppLayout.spaceS),
+                      Text(
+                        localMerge
+                            ? 'Keeps your current items and adds newer or missing entries from this backup.'
+                            : 'Overwrites all current data with this backup. A safety restore point is saved first.',
+                        style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                              color: localMerge ? cs.onSurfaceVariant : cs.error,
+                              fontWeight: localMerge ? FontWeight.normal : FontWeight.w500,
+                            ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                  cancelLabel: 'Cancel',
+                  confirmLabel: localMerge ? 'Merge Backup' : 'Replace All',
+                  isDestructive: !localMerge,
+                  onConfirm: () => Navigator.pop(ctx, localMerge),
+                );
+              },
             );
           },
         );
@@ -961,7 +1037,11 @@ class BackupService {
       }
 
       if (context.mounted) {
-        await restoreFromBackupData(data, context: context, mergeMode: mergeMode);
+        await _withBusyDialog(
+          context,
+          label: mergeMode ? 'Merging backup...' : 'Restoring backup...',
+          task: () => restoreFromBackupData(data, context: context, mergeMode: mergeMode),
+        );
       } else {
         await restoreFromBackupData(data, mergeMode: mergeMode);
       }
@@ -969,11 +1049,9 @@ class BackupService {
       if (context.mounted) {
         Future.delayed(Duration.zero, () {
           if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(mergeMode ? 'Backup merged successfully' : 'Backup restored successfully'),
-                behavior: SnackBarBehavior.floating,
-              ),
+            AppSnackBar.showSuccess(
+              context,
+              message: mergeMode ? 'Backup merged successfully' : 'Backup restored successfully',
             );
           }
         });
@@ -981,12 +1059,9 @@ class BackupService {
     } catch (e) {
       debugPrint('Import error: $e');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Import failed: $e'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppSnackBar.showError(
+          context,
+          message: 'Import failed: $e',
         );
       }
     }
@@ -1418,11 +1493,9 @@ class BackupService {
       final transactions = await TransactionRepository.instance.readAllTransactions();
       if (transactions.isEmpty) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('No transactions to export'),
-              behavior: SnackBarBehavior.floating,
-            ),
+          AppSnackBar.showInfo(
+            context,
+            message: 'No transactions to export',
           );
         }
         return;
@@ -1461,11 +1534,9 @@ class BackupService {
         final file = File('$dir/transactions_export_$dateStr.csv');
         await file.writeAsString(csvBuffer.toString());
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Transactions exported to ${file.path}'),
-              behavior: SnackBarBehavior.floating,
-            ),
+          AppSnackBar.showSuccess(
+            context,
+            message: 'Transactions exported to ${file.path}',
           );
         }
       } else {
@@ -1486,12 +1557,9 @@ class BackupService {
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Export failed: $e'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppSnackBar.showError(
+          context,
+          message: 'Export failed: $e',
         );
       }
     }
@@ -1709,21 +1777,16 @@ class BackupService {
       }
 
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Successfully imported $importedCount transactions from CSV'),
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppSnackBar.showSuccess(
+          context,
+          message: 'Successfully imported $importedCount transactions from CSV',
         );
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('CSV import failed: $e'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppSnackBar.showError(
+          context,
+          message: 'CSV import failed: $e',
         );
       }
     }
@@ -1756,9 +1819,16 @@ class BackupService {
   /// Triggers an immediate auto-backup run on demand and updates SettingsProvider state.
   static Future<bool> performAutoBackupNow(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
-    final theme = Theme.of(context);
-    final primaryColor = theme.colorScheme.primary;
-    final errorColor = theme.colorScheme.error;
+    final successBar = AppSnackBar.build(
+      context,
+      message: 'Auto-backup completed and safely saved',
+      type: SnackBarType.success,
+    );
+    final failBar = AppSnackBar.build(
+      context,
+      message: 'Auto-backup failed. Check storage permissions.',
+      type: SnackBarType.error,
+    );
 
     try {
       final success = await performAutoBackup();
@@ -1770,26 +1840,17 @@ class BackupService {
           settings.updateLastAutoBackupTime(DateTime.tryParse(lastBackupStr));
         }
       }
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            success
-                ? 'Auto-backup completed and safely saved'
-                : 'Auto-backup failed. Check storage permissions.',
-          ),
-          backgroundColor: success ? primaryColor : errorColor,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      messenger.showSnackBar(success ? successBar : failBar);
       return success;
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Auto-backup error: $e'),
-          backgroundColor: errorColor,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      if (context.mounted) {
+        AppSnackBar.showWithMessenger(
+          messenger,
+          context: context,
+          message: 'Auto-backup error: $e',
+          type: SnackBarType.error,
+        );
+      }
       return false;
     }
   }

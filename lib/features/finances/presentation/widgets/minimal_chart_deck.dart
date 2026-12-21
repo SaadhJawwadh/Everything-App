@@ -265,7 +265,9 @@ class _MinimalChartDeckState extends State<MinimalChartDeck> {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                           child: AnimatedContainer(
-                            duration: AppLayout.animFast,
+                            duration: AppLayout.shouldReduceMotion(context)
+                                ? Duration.zero
+                                : AppLayout.animFast,
                             curve: AppLayout.curveStrongEaseInOut,
                             width: isSelected ? 16 : 6,
                             height: 4,

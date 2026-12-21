@@ -64,9 +64,9 @@ void main() {
         ),
       );
 
-      final containerFinder = find.byType(AnimatedContainer);
+      final containerFinder = find.byType(Container);
       expect(containerFinder, findsOneWidget);
-      final AnimatedContainer container = tester.widget(containerFinder);
+      final Container container = tester.widget(containerFinder);
       final decoration = container.decoration as BoxDecoration;
       final borderRadius = decoration.borderRadius as BorderRadius;
 
@@ -88,9 +88,9 @@ void main() {
         ),
       );
 
-      final containerFinder = find.byType(AnimatedContainer);
+      final containerFinder = find.byType(Container);
       expect(containerFinder, findsOneWidget);
-      final AnimatedContainer container = tester.widget(containerFinder);
+      final Container container = tester.widget(containerFinder);
       final decoration = container.decoration as BoxDecoration;
       final borderRadius = decoration.borderRadius as BorderRadius;
 
@@ -113,9 +113,9 @@ void main() {
         ),
       );
 
-      final containerFinder = find.byType(AnimatedContainer);
+      final containerFinder = find.byType(Container);
       expect(containerFinder, findsOneWidget);
-      final AnimatedContainer container = tester.widget(containerFinder);
+      final Container container = tester.widget(containerFinder);
       final decoration = container.decoration as BoxDecoration;
       final borderRadius = decoration.borderRadius as BorderRadius;
 
@@ -137,9 +137,9 @@ void main() {
         ),
       );
 
-      final containerFinder = find.byType(AnimatedContainer);
+      final containerFinder = find.byType(Container);
       expect(containerFinder, findsOneWidget);
-      final AnimatedContainer container = tester.widget(containerFinder);
+      final Container container = tester.widget(containerFinder);
       final decoration = container.decoration as BoxDecoration;
       final borderRadius = decoration.borderRadius as BorderRadius;
 

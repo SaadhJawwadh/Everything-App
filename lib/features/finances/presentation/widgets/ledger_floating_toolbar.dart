@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/ui/expressive_floating_toolbar.dart';
+import '../../../../core/ui/expressive_shape_morph_indicator.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_snack_bar.dart';
 import '../../../../data/transaction_category.dart';
@@ -62,62 +63,70 @@ class LedgerFloatingToolbar extends StatelessWidget {
     AppBottomSheet.show(
       context: context,
       title: 'Move Account (${provider.selectedCount} selected)',
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: colorScheme.primaryContainer.withValues(alpha: 0.4),
-                shape: BoxShape.circle,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.65,
+        ),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: colorScheme.primaryContainer.withValues(alpha: 0.4),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.account_balance_wallet_outlined, color: colorScheme.primary, size: 20),
+                ),
+                title: const Text('Daily Operating Account', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: const Text('Primary everyday spending & debit account', style: TextStyle(fontSize: 12)),
+                onTap: () async {
+                  AppHaptics.mediumImpact();
+                  if (context.mounted) Navigator.pop(context);
+                  final count = provider.selectedCount;
+                  await provider.bulkUpdateAccount(AccountType.daily);
+                  onActionCompleted?.call();
+                  if (context.mounted) {
+                    AppSnackBar.showSuccess(
+                      context,
+                      message: 'Moved $count transaction${count == 1 ? "" : "s"} to Daily Operating',
+                    );
+                  }
+                },
               ),
-              child: Icon(Icons.account_balance_wallet_outlined, color: colorScheme.primary, size: 20),
-            ),
-            title: const Text('Daily Operating Account', style: TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: const Text('Primary everyday spending & debit account', style: TextStyle(fontSize: 12)),
-            onTap: () async {
-              AppHaptics.mediumImpact();
-              if (context.mounted) Navigator.pop(context);
-              final count = provider.selectedCount;
-              await provider.bulkUpdateAccount(AccountType.daily);
-              onActionCompleted?.call();
-              if (context.mounted) {
-                AppSnackBar.showSuccess(
-                  context,
-                  message: 'Moved $count transaction${count == 1 ? "" : "s"} to Daily Operating',
-                );
-              }
-            },
-          ),
-          const SizedBox(height: 4),
-          ListTile(
-            leading: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: colorScheme.tertiaryContainer.withValues(alpha: 0.4),
-                shape: BoxShape.circle,
+              const SizedBox(height: 4),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: colorScheme.tertiaryContainer.withValues(alpha: 0.4),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.savings_outlined, color: colorScheme.tertiary, size: 20),
+                ),
+                title: const Text('Savings Vault', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: const Text('Protected reserve & goal allocation vault', style: TextStyle(fontSize: 12)),
+                onTap: () async {
+                  AppHaptics.mediumImpact();
+                  if (context.mounted) Navigator.pop(context);
+                  final count = provider.selectedCount;
+                  await provider.bulkUpdateAccount(AccountType.savings);
+                  onActionCompleted?.call();
+                  if (context.mounted) {
+                    AppSnackBar.showSuccess(
+                      context,
+                      message: 'Moved $count transaction${count == 1 ? "" : "s"} to Savings Vault',
+                    );
+                  }
+                },
               ),
-              child: Icon(Icons.savings_outlined, color: colorScheme.tertiary, size: 20),
-            ),
-            title: const Text('Savings Vault', style: TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: const Text('Protected reserve & goal allocation vault', style: TextStyle(fontSize: 12)),
-            onTap: () async {
-              AppHaptics.mediumImpact();
-              if (context.mounted) Navigator.pop(context);
-              final count = provider.selectedCount;
-              await provider.bulkUpdateAccount(AccountType.savings);
-              onActionCompleted?.call();
-              if (context.mounted) {
-                AppSnackBar.showSuccess(
-                  context,
-                  message: 'Moved $count transaction${count == 1 ? "" : "s"} to Savings Vault',
-                );
-              }
-            },
+              const SizedBox(height: 8),
+            ],
           ),
-          const SizedBox(height: 8),
-        ],
+        ),
       ),
     );
   }
@@ -169,13 +178,10 @@ class LedgerFloatingToolbar extends StatelessWidget {
               tooltip: provider.isBulkAiRefining ? 'Refining transactions...' : 'Refine selected with AI',
               color: colorScheme.primary,
               customIcon: provider.isBulkAiRefining
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        color: colorScheme.primary,
-                      ),
+                  ? ExpressiveShapeMorphIndicator(
+                      size: 18,
+                      color: colorScheme.primary,
+                      semanticLabel: 'Refining transactions',
                     )
                   : null,
               onPressed: provider.isBulkAiRefining

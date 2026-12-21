@@ -4,7 +4,6 @@ import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
 import 'package:note_taking_app/core/services/app_haptics.dart';
 import 'package:note_taking_app/features/settings/providers/settings_provider.dart';
-import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:note_taking_app/data/category_constants.dart';
 import 'package:note_taking_app/data/category_definition.dart';
 import 'package:note_taking_app/features/finances/data/transaction_repository.dart';
@@ -13,6 +12,7 @@ import 'package:note_taking_app/core/theme/app_layout.dart';
 import 'package:note_taking_app/core/ui/app_morphing_fab.dart';
 import 'package:note_taking_app/core/ui/expressive_sliver_app_bar.dart';
 import 'package:note_taking_app/core/ui/expressive_shape_morph_indicator.dart';
+import 'package:note_taking_app/core/ui/staggered_entrance.dart';
 import 'package:note_taking_app/core/routes/app_router.dart';
 import 'package:note_taking_app/features/finances/presentation/screens/sms_rules_screen.dart';
 import 'package:note_taking_app/services/hybrid_local_ai_service.dart';
@@ -174,9 +174,8 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
     return Scaffold(
       body: NotificationListener<UserScrollNotification>(
         onNotification: _onScrollNotification,
-        child: AnimationLimiter(
-          child: CustomScrollView(
-            slivers: [
+        child: CustomScrollView(
+          slivers: [
               ExpressiveSliverAppBar(
                 titleText: l10n?.manageCategories ?? 'Manage Categories',
                 showBackButton: true,
@@ -201,15 +200,9 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
                         final cat = _categories[index];
                         final catColor = Color(cat.colorValue);
                         final isLast = index == _categories.length - 1;
-                        return AnimationConfiguration.staggeredList(
-                          position: index.clamp(0, 8),
-                          duration: AppLayout.animShort,
-                          child: SlideAnimation(
-                            verticalOffset: AppLayout.shouldReduceMotion(context) ? 0.0 : 16.0,
-                            curve: AppLayout.curveStrongEaseOut,
-                            child: FadeInAnimation(
-                              curve: AppLayout.curveStrongEaseOut,
-                              child: Card(
+                        return StaggeredEntrance(
+                          position: index,
+                          child: Card(
                                 margin: EdgeInsets.only(bottom: isLast ? 0 : 12),
                                 elevation: 0,
                                 color: colorScheme.surfaceContainerLow,
@@ -315,8 +308,6 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
                         );
                       },
                       childCount: _categories.length,
@@ -325,7 +316,6 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
                 ),
             ],
           ),
-        ),
       ),
       floatingActionButton: AppMorphingFab(
         isExpanded: _isFabExpanded,
@@ -665,10 +655,10 @@ class _EditCategoryDialogState extends State<_EditCategoryDialog> {
         FilledButton(
           onPressed: _saving ? null : _save,
           child: _saving
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+              ? ExpressiveShapeMorphIndicator(
+                  size: 18,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38),
+                  semanticLabel: 'Saving category',
                 )
               : Text(l10n?.save ?? 'Save'),
         ),
@@ -939,10 +929,10 @@ class _AddCategoryDialogState extends State<_AddCategoryDialog> {
         FilledButton(
           onPressed: _saving ? null : _save,
           child: _saving
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+              ? ExpressiveShapeMorphIndicator(
+                  size: 18,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38),
+                  semanticLabel: 'Saving category',
                 )
               : Text(l10n?.save ?? 'Save'),
         ),

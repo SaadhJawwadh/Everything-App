@@ -268,16 +268,8 @@ class NoteEditorTopBar extends StatelessWidget {
                   PopupMenuButton<String>(
                     icon: Icon(Icons.more_vert_rounded, color: textColor),
                     tooltip: 'More',
-                    elevation: 3,
-                    shadowColor: theme.colorScheme.shadow.withValues(alpha: 0.15),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppLayout.radiusXL),
-                      side: BorderSide(
-                        color: theme.colorScheme.outlineVariant.withValues(alpha: 0.35),
-                        width: 1,
-                      ),
-                    ),
-                    color: theme.colorScheme.surfaceContainerHigh,
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    popUpAnimationStyle: AppLayout.popupAnimationStyle(context),
                     onSelected: onMenuSelected,
                     itemBuilder: (context) {
                       return [
@@ -288,7 +280,7 @@ class NoteEditorTopBar extends StatelessWidget {
                             children: [
                               Icon(Icons.find_replace_rounded, size: 20, color: colorScheme.onSurfaceVariant),
                               const SizedBox(width: 12),
-                              Text('Find & Replace', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                              Expanded(child: Text('Find & Replace', overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500))),
                             ],
                           ),
                         ),
@@ -300,7 +292,7 @@ class NoteEditorTopBar extends StatelessWidget {
                               children: [
                                 Icon(isPinned ? Icons.push_pin : Icons.push_pin_outlined, size: 20, color: isPinned ? colorScheme.primary : colorScheme.onSurfaceVariant),
                                 const SizedBox(width: 12),
-                                Text(isPinned ? 'Unpin note' : 'Pin note', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                                Expanded(child: Text(isPinned ? 'Unpin note' : 'Pin note', overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500))),
                               ],
                             ),
                           ),
@@ -311,7 +303,7 @@ class NoteEditorTopBar extends StatelessWidget {
                               children: [
                                 Icon(Icons.palette_outlined, size: 20, color: colorScheme.onSurfaceVariant),
                                 const SizedBox(width: 12),
-                                Text('Note color', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                                Expanded(child: Text('Note color', overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500))),
                               ],
                             ),
                           ),
@@ -322,7 +314,7 @@ class NoteEditorTopBar extends StatelessWidget {
                               children: [
                                 Icon(Icons.link_rounded, size: 20, color: colorScheme.onSurfaceVariant),
                                 const SizedBox(width: 12),
-                                Text('Insert [[Wiki-Link]]', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                                Expanded(child: Text('Insert [[Wiki-Link]]', overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500))),
                               ],
                             ),
                           ),
@@ -335,7 +327,7 @@ class NoteEditorTopBar extends StatelessWidget {
                               children: [
                                 Icon(Icons.table_chart_outlined, size: 20, color: colorScheme.onSurfaceVariant),
                                 const SizedBox(width: 12),
-                                Text('Insert Table', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                                Expanded(child: Text('Insert Table', overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500))),
                               ],
                             ),
                           ),
@@ -346,7 +338,7 @@ class NoteEditorTopBar extends StatelessWidget {
                             children: [
                               Icon(reminderAt != null ? Icons.alarm_on_rounded : Icons.alarm_add_rounded, size: 20, color: colorScheme.onSurfaceVariant),
                               const SizedBox(width: 12),
-                              Text(reminderAt != null ? 'Change reminder' : 'Set reminder', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                              Expanded(child: Text(reminderAt != null ? 'Change reminder' : 'Set reminder', overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500))),
                             ],
                           ),
                         ),
@@ -358,7 +350,7 @@ class NoteEditorTopBar extends StatelessWidget {
                               children: [
                                 Icon(Icons.alarm_off_rounded, size: 20, color: colorScheme.onSurfaceVariant),
                                 const SizedBox(width: 12),
-                                Text('Remove reminder', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                                Expanded(child: Text('Remove reminder', overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500))),
                               ],
                             ),
                           ),
@@ -369,7 +361,7 @@ class NoteEditorTopBar extends StatelessWidget {
                             children: [
                               Icon(Icons.folder_rounded, size: 20, color: colorScheme.onSurfaceVariant),
                               const SizedBox(width: 12),
-                              Text('Move to folder', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                              Expanded(child: Text('Move to folder', overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500))),
                             ],
                           ),
                         ),
@@ -380,7 +372,7 @@ class NoteEditorTopBar extends StatelessWidget {
                             children: [
                               Icon(Icons.history_rounded, size: 20, color: colorScheme.onSurfaceVariant),
                               const SizedBox(width: 12),
-                              Text('Version history', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                              Expanded(child: Text('Version history', overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500))),
                             ],
                           ),
                         ),
@@ -392,7 +384,7 @@ class NoteEditorTopBar extends StatelessWidget {
                               children: [
                                 Icon(Icons.bookmark_add_outlined, size: 20, color: colorScheme.onSurfaceVariant),
                                 const SizedBox(width: 12),
-                                Text('Save as template', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                                Expanded(child: Text('Save as template', overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500))),
                               ],
                             ),
                           ),
@@ -403,7 +395,7 @@ class NoteEditorTopBar extends StatelessWidget {
                               children: [
                                 Icon(isArchived ? Icons.unarchive_outlined : Icons.archive_outlined, size: 20, color: colorScheme.onSurfaceVariant),
                                 const SizedBox(width: 12),
-                                Text(isArchived ? 'Unarchive note' : 'Archive note', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                                Expanded(child: Text(isArchived ? 'Unarchive note' : 'Archive note', overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500))),
                               ],
                             ),
                           ),
@@ -416,7 +408,7 @@ class NoteEditorTopBar extends StatelessWidget {
                             children: [
                               Icon(Icons.info_outline_rounded, size: 20, color: colorScheme.onSurfaceVariant),
                               const SizedBox(width: 12),
-                              Text('Note Details & Stats', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                              Expanded(child: Text('Note Details & Stats', overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500))),
                             ],
                           ),
                         ),
@@ -427,7 +419,7 @@ class NoteEditorTopBar extends StatelessWidget {
                             children: [
                               Icon(Icons.share_rounded, size: 20, color: colorScheme.onSurfaceVariant),
                               const SizedBox(width: 12),
-                              Text('Share & Export', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                              Expanded(child: Text('Share & Export', overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500))),
                             ],
                           ),
                         ),
@@ -439,7 +431,7 @@ class NoteEditorTopBar extends StatelessWidget {
                             children: [
                               Icon(isNoteLocked ? Icons.lock_open_rounded : Icons.lock_outline_rounded, size: 20, color: colorScheme.onSurfaceVariant),
                               const SizedBox(width: 12),
-                              Text(isNoteLocked ? 'Unlock note' : 'Lock note', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                              Expanded(child: Text(isNoteLocked ? 'Unlock note' : 'Lock note', overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500))),
                             ],
                           ),
                         ),
@@ -450,7 +442,7 @@ class NoteEditorTopBar extends StatelessWidget {
                             children: [
                               Icon(Icons.delete_outline_rounded, size: 20, color: colorScheme.error),
                               const SizedBox(width: 12),
-                              Text(isNoteInTrash ? 'Delete Permanently' : 'Move to Trash', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.error, fontWeight: FontWeight.w500)),
+                              Expanded(child: Text(isNoteInTrash ? 'Delete Permanently' : 'Move to Trash', overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.error, fontWeight: FontWeight.w500))),
                             ],
                           ),
                         ),

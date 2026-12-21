@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'package:note_taking_app/features/settings/providers/settings_provider.dart';
 import '../core/theme/app_layout.dart';
+import '../core/ui/expressive_shape_morph_indicator.dart';
 import '../l10n/app_localizations.dart';
 
 class AppLockScreen extends StatefulWidget {
@@ -845,8 +846,17 @@ class AppLockScreenState extends State<AppLockScreen>
                             onPressed: _isAuthenticating
                                 ? null
                                 : () => _checkAuth(context, isManual: true),
-                            icon: const Icon(Icons.fingerprint_rounded),
-                            label: Text(AppLocalizations.of(context)?.unlock ?? 'Unlock'),
+                            icon: _isAuthenticating
+                                ? ExpressiveShapeMorphIndicator(
+                                    size: 18,
+                                    color: scheme.onPrimary,
+                                  )
+                                : const Icon(Icons.fingerprint_rounded),
+                            label: Text(
+                              _isAuthenticating
+                                  ? 'Verifying...'
+                                  : (AppLocalizations.of(context)?.unlock ?? 'Unlock'),
+                            ),
                             style: FilledButton.styleFrom(
                               minimumSize: const Size(160, 48),
                               shape: const StadiumBorder(),
@@ -931,6 +941,21 @@ class AppLockScreenState extends State<AppLockScreen>
       overlay = Positioned.fill(
         child: ColoredBox(
           color: scheme.surface,
+          child: Center(
+            child: Image.asset(
+              'assets/app_icon_monochrome.png',
+              width: 72,
+              height: 72,
+              cacheWidth: 144,
+              color: scheme.onSurfaceVariant.withValues(alpha: 0.72),
+              filterQuality: FilterQuality.medium,
+              errorBuilder: (_, __, ___) => Icon(
+                Icons.lock_outline_rounded,
+                size: 40,
+                color: scheme.onSurfaceVariant.withValues(alpha: 0.72),
+              ),
+            ),
+          ),
         ),
       );
     } else if (showPrivacyCover) {

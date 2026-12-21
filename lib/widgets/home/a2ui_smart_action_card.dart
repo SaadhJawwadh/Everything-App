@@ -10,6 +10,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_card.dart';
 import '../../core/ui/app_chip.dart';
 import '../../core/ui/app_snack_bar.dart';
+import '../../core/ui/expressive_shape_morph_indicator.dart';
 import '../../core/ui/module_lock_gate.dart';
 import '../../data/note_model.dart';
 import '../../data/transaction_category.dart';
@@ -744,7 +745,13 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
                     padding: const EdgeInsetsDirectional.only(start: AppLayout.spaceXS),
                     child: AppChip(
                       label: _isRefiningWithAi ? 'Refining...' : 'AI Refine',
-                      icon: Icons.auto_awesome_rounded,
+                      avatar: _isRefiningWithAi
+                          ? ExpressiveShapeMorphIndicator(
+                              size: 14,
+                              color: Theme.of(context).colorScheme.primary,
+                            )
+                          : null,
+                      icon: _isRefiningWithAi ? null : Icons.auto_awesome_rounded,
                       isCompact: true,
                       onTap: _isRefiningWithAi ? null : _refineWithAi,
                     ),
@@ -762,8 +769,13 @@ class _A2uiSmartActionCardState extends State<A2uiSmartActionCard> {
                   child: FilledButton.icon(
                     key: const ValueKey('a2ui_primary_action_button'),
                     onPressed: _isSaving ? null : () => _executePrimaryAction(settings),
-                    icon: const Icon(Icons.add_task_rounded, size: 18),
-                    label: Text(primaryButtonLabel),
+                    icon: _isSaving
+                        ? ExpressiveShapeMorphIndicator(
+                            size: 16,
+                            color: Theme.of(context).colorScheme.onPrimary,
+                          )
+                        : const Icon(Icons.add_task_rounded, size: 18),
+                    label: Text(_isSaving ? 'Saving...' : primaryButtonLabel),
                   ),
                 ),
                 ConstrainedBox(

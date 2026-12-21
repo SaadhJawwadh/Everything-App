@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/services/app_haptics.dart';
@@ -10,8 +9,9 @@ import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_dialog.dart';
 import '../../../../core/ui/app_snack_bar.dart';
 import '../../../../core/ui/edge_fade_mask.dart';
-import '../../../../core/ui/expressive_shape_morph_indicator.dart';
+import '../../../../core/ui/staggered_entrance.dart';
 import '../../../../core/utils/app_formatters.dart';
+import '../../../../widgets/skeleton_card.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../data/database_helper.dart';
 import '../../../../data/database_constants.dart';
@@ -105,41 +105,49 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
               AppBottomSheet.show(
                 context: context,
                 title: 'Simplified Plan: $groupTag',
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final t in transfers)
-                      ListTile(
-                        dense: true,
-                        leading: const Icon(Icons.swap_horiz_rounded),
-                        title: Text('${t.from} → ${t.to}'),
-                        trailing: Text(
-                          AppFormatters.formatSmartAmount(context, t.amount, currency: currency),
-                          style: textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(context).height * 0.65,
+                  ),
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final t in transfers)
+                          ListTile(
+                            dense: true,
+                            leading: const Icon(Icons.swap_horiz_rounded),
+                            title: Text('${t.from} → ${t.to}'),
+                            trailing: Text(
+                              AppFormatters.formatSmartAmount(context, t.amount, currency: currency),
+                              style: textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                              ),
+                            ),
                           ),
+                        const SizedBox(height: AppLayout.spaceM),
+                        FilledButton.icon(
+                          onPressed: () async {
+                            final msg = SplitShareService.formatGroupSettlementMessage(
+                              groupTag,
+                              transfers,
+                              currencySymbol: currency,
+                            );
+                            Navigator.pop(context);
+                            await SplitShareService.shareText(
+                              msg,
+                              subject: 'Settlement Plan: $groupTag',
+                            );
+                          },
+                          icon: const Icon(Icons.share_rounded),
+                          label: const Text('Share Plan'),
                         ),
-                      ),
-                    const SizedBox(height: AppLayout.spaceM),
-                    FilledButton.icon(
-                      onPressed: () async {
-                        final msg = SplitShareService.formatGroupSettlementMessage(
-                          groupTag,
-                          transfers,
-                          currencySymbol: currency,
-                        );
-                        Navigator.pop(context);
-                        await SplitShareService.shareText(
-                          msg,
-                          subject: 'Settlement Plan: $groupTag',
-                        );
-                      },
-                      icon: const Icon(Icons.share_rounded),
-                      label: const Text('Share Plan'),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               );
             },
@@ -295,10 +303,20 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
 
         // 4. Content Section (People View vs Bills View)
         if (splitProvider.isLoading && splitProvider.bills.isEmpty)
-          const SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 40),
-              child: Center(child: ExpressiveShapeMorphIndicator(size: 42)),
+          const SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: AppLayout.spaceM, vertical: 8),
+            sliver: SliverToBoxAdapter(
+              child: SkeletonPulseScope(
+                child: Column(
+                  children: [
+                    SkeletonCard.transactionRow(),
+                    SizedBox(height: AppLayout.spaceS),
+                    SkeletonCard.transactionRow(),
+                    SizedBox(height: AppLayout.spaceS),
+                    SkeletonCard.transactionRow(),
+                  ],
+                ),
+              ),
             ),
           )
         else if (splitProvider.activeViewMode == 0)
@@ -695,16 +713,10 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
 
           final openBills = splitProvider.openBillsForContact(name);
 
-          return AnimationConfiguration.staggeredList(
+          return StaggeredEntrance(
             key: ValueKey('split_person_$name'),
-            position: index.clamp(0, 8),
-            duration: AppLayout.animShort,
-            child: SlideAnimation(
-              verticalOffset: AppLayout.shouldReduceMotion(context) ? 0.0 : 16.0,
-              curve: AppLayout.curveStrongEaseOut,
-              child: FadeInAnimation(
-                curve: AppLayout.curveStrongEaseOut,
-                child: AppCard(
+            position: index,
+            child: AppCard(
                   onTap: () => _showContactBillsHistorySheet(
                     context,
                     name,
@@ -847,8 +859,6 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                     ],
                   ),
                 ),
-              ),
-            ),
           );
         },
       ),
@@ -910,16 +920,10 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
 
           final isSelected = splitProvider.selectedBillIds.contains(bill.id);
 
-          return AnimationConfiguration.staggeredList(
+          return StaggeredEntrance(
             key: ValueKey('split_bill_${bill.id}'),
-            position: index.clamp(0, 8),
-            duration: AppLayout.animShort,
-            child: SlideAnimation(
-              verticalOffset: AppLayout.shouldReduceMotion(context) ? 0.0 : 16.0,
-              curve: AppLayout.curveStrongEaseOut,
-              child: FadeInAnimation(
-                curve: AppLayout.curveStrongEaseOut,
-                child: InkWell(
+            position: index,
+            child: InkWell(
                   onTap: () {
                     if (splitProvider.isSelectionMode) {
                       AppHaptics.selectionClick();
@@ -1393,8 +1397,6 @@ class _SplitBillsTabState extends State<SplitBillsTab> {
                     ),
                   ),
                 ),
-              ),
-            ),
           );
         },
     ),

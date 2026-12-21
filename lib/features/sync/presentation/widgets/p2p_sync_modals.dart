@@ -6,6 +6,7 @@ import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_dialog.dart';
 import '../../../../core/ui/app_snack_bar.dart';
+import '../../../../core/ui/expressive_shape_morph_indicator.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../services/p2p_sync_service.dart';
 import '../../data/p2p_pairing_model.dart';
@@ -110,13 +111,9 @@ class P2pSyncModals {
                           }
                         },
                   child: isPairing
-                      ? SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(colorScheme.onPrimary),
-                          ),
+                      ? ExpressiveShapeMorphIndicator(
+                          size: 18,
+                          color: colorScheme.onPrimary,
                         )
                       : const Text('Pair & Sync Device'),
                 ),
@@ -438,40 +435,48 @@ class P2pSyncModals {
       title: 'Sync Scopes · ${device.deviceName}',
       child: StatefulBuilder(
         builder: (context, setModalState) {
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SwitchListTile.adaptive(
-                title: const Text('Notes, Tags & Folders'),
-                subtitle: const Text('Include notes and checklists when syncing with this peer'),
-                value: syncNotes,
-                onChanged: (val) async {
-                  AppHaptics.selectionClick();
-                  setModalState(() => syncNotes = val);
-                  await syncProvider.updatePeerSyncScopes(device.deviceId, syncNotes: val);
-                },
+          return ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.65,
+            ),
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SwitchListTile.adaptive(
+                    title: const Text('Notes, Tags & Folders'),
+                    subtitle: const Text('Include notes and checklists when syncing with this peer'),
+                    value: syncNotes,
+                    onChanged: (val) async {
+                      AppHaptics.selectionClick();
+                      setModalState(() => syncNotes = val);
+                      await syncProvider.updatePeerSyncScopes(device.deviceId, syncNotes: val);
+                    },
+                  ),
+                  SwitchListTile.adaptive(
+                    title: const Text('Finances, Budgets & Splits'),
+                    subtitle: const Text('Include transactions, recurring rules, and split bills'),
+                    value: syncFinances,
+                    onChanged: (val) async {
+                      AppHaptics.selectionClick();
+                      setModalState(() => syncFinances = val);
+                      await syncProvider.updatePeerSyncScopes(device.deviceId, syncFinances: val);
+                    },
+                  ),
+                  SwitchListTile.adaptive(
+                    title: const Text('Health & Wellness Journal'),
+                    subtitle: const Text('Include cycle logs and daily wellness check-ins'),
+                    value: syncHealth,
+                    onChanged: (val) async {
+                      AppHaptics.selectionClick();
+                      setModalState(() => syncHealth = val);
+                      await syncProvider.updatePeerSyncScopes(device.deviceId, syncHealth: val);
+                    },
+                  ),
+                ],
               ),
-              SwitchListTile.adaptive(
-                title: const Text('Finances, Budgets & Splits'),
-                subtitle: const Text('Include transactions, recurring rules, and split bills'),
-                value: syncFinances,
-                onChanged: (val) async {
-                  AppHaptics.selectionClick();
-                  setModalState(() => syncFinances = val);
-                  await syncProvider.updatePeerSyncScopes(device.deviceId, syncFinances: val);
-                },
-              ),
-              SwitchListTile.adaptive(
-                title: const Text('Health & Wellness Journal'),
-                subtitle: const Text('Include cycle logs and daily wellness check-ins'),
-                value: syncHealth,
-                onChanged: (val) async {
-                  AppHaptics.selectionClick();
-                  setModalState(() => syncHealth = val);
-                  await syncProvider.updatePeerSyncScopes(device.deviceId, syncHealth: val);
-                },
-              ),
-            ],
+            ),
           );
         },
       ),

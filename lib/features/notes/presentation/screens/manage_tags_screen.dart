@@ -231,7 +231,17 @@ class _ManageTagsScreenState extends State<ManageTagsScreen> {
                 ),
               )
             else
-              SliverPadding(
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.0, end: 1.0),
+                duration: AppLayout.shouldReduceMotion(context)
+                    ? const Duration(milliseconds: 120)
+                    : AppLayout.animFast,
+                curve: AppLayout.curveStrongEaseOut,
+                builder: (context, value, child) => SliverOpacity(
+                  opacity: value,
+                  sliver: child!,
+                ),
+                child: SliverPadding(
                 padding: EdgeInsets.fromLTRB(
                   16,
                   16,
@@ -327,6 +337,7 @@ class _ManageTagsScreenState extends State<ManageTagsScreen> {
                     childCount: _tags.length,
                   ),
                 ),
+              ),
               ),
           ],
         ),

@@ -6,6 +6,7 @@ import '../../../../core/theme/app_layout.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../core/utils/app_formatters.dart';
+import '../../../../widgets/skeleton_card.dart';
 import '../../../../data/transaction_model.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../settings/providers/settings_provider.dart';
@@ -109,13 +110,32 @@ class _FinanceHeroSummaryCardState extends State<FinanceHeroSummaryCard> {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
+    final reduceMotion = AppLayout.shouldReduceMotion(context);
 
-    if (widget.isLoading) {
-      return const SizedBox(
-        height: 80,
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
+    return AnimatedSwitcher(
+      duration: reduceMotion ? Duration.zero : AppLayout.animFast,
+      switchInCurve: AppLayout.curveStrongEaseOut,
+      switchOutCurve: AppLayout.curveEmphasizedAccelerate,
+      transitionBuilder: (child, animation) =>
+          FadeTransition(opacity: animation, child: child),
+      child: widget.isLoading
+          ? const SkeletonCard.heroMetric(
+              key: ValueKey('hero_loading'),
+              height: 176,
+            )
+          : KeyedSubtree(
+              key: const ValueKey('hero_loaded'),
+              child: _buildLoadedCard(context, cs, tt, l10n),
+            ),
+    );
+  }
+
+  Widget _buildLoadedCard(
+    BuildContext context,
+    ColorScheme cs,
+    TextTheme tt,
+    AppLocalizations? l10n,
+  ) {
 
     final hasRunningBalances = widget.dailyBalance != null && widget.savingsVaultBalance != null;
     final effectiveRunning = _showRunningBalance && hasRunningBalances;

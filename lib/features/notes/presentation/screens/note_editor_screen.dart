@@ -536,26 +536,34 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
     await AppBottomSheet.show(
       context: context,
       title: 'Scan Text (OCR)',
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.camera_alt_outlined),
-            title: const Text('Scan with Camera'),
-            onTap: () {
-              Navigator.pop(context);
-              _scanTextFromImage(ImageSource.camera);
-            },
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.65,
+        ),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined),
+                title: const Text('Scan with Camera'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _scanTextFromImage(ImageSource.camera);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text('Extract from Gallery'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _scanTextFromImage(ImageSource.gallery);
+                },
+              ),
+            ],
           ),
-          ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
-            title: const Text('Extract from Gallery'),
-            onTap: () {
-              Navigator.pop(context);
-              _scanTextFromImage(ImageSource.gallery);
-            },
-          ),
-        ],
+        ),
       ),
     );
   }

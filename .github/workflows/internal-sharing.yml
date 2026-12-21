@@ -1,0 +1,104 @@
+name: Internal App Sharing
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: "Artifact format to upload to Google Play Internal App Sharing"
+        required: true
+        default: apk
+        type: choice
+        options:
+          - apk
+          - aab
+
+permissions:
+  contents: read
+
+jobs:
+  share:
+    name: Build & Share via Play Store
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - name: Verify Play Service Account secret
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::error::Missing PLAY_SERVICE_ACCOUNT_JSON secret. Add it in repository Secrets before running Internal App Sharing."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "zulu"
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v3
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.x"
+          channel: "stable"
+          cache: true
+
+      # ── Release signing (matches release.yml) ────────────────────────
+      - name: Setup release signing
+        if: env.KEYSTORE_BASE64 != ''
+        env:
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.jks
+          cat > android/key.properties <<EOF
+          storePassword=$STORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=upload-keystore.jks
+          EOF
+
+      # ── Build ────────────────────────────────────────────────────────
+      - name: Get Dependencies
+        run: flutter pub get
+
+      - name: Build Artifact
+        id: build
+        run: |
+          if [ "${{ inputs.build_type }}" = "aab" ]; then
+            flutter build appbundle --release --no-tree-shake-icons
+            echo "file=build/app/outputs/bundle/release/app-release.aab" >> "$GITHUB_OUTPUT"
+          else
+            flutter build apk --release --no-tree-shake-icons
+            echo "file=build/app/outputs/flutter-apk/app-release.apk" >> "$GITHUB_OUTPUT"
+          fi
+
+      # ── Upload to Google Play Internal App Sharing ───────────────────
+      - name: Upload to Google Play (Internal App Sharing)
+        id: upload_sharing
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.saadhjawwadh.notebook
+          releaseFiles: ${{ steps.build.outputs.file }}
+          tracks: internalsharing
+
+      # ── Surface Download Link in Job Summary ─────────────────────────
+      - name: Publish download link summary
+        env:
+          DOWNLOAD_URL: ${{ steps.upload_sharing.outputs.internalSharingDownloadUrl }}
+          BUILD_TYPE: ${{ inputs.build_type }}
+        run: |
+          {
+            echo "## Internal App Sharing Link"
+            echo ""
+            echo "- **Branch / Ref:** \`${{ github.ref_name }}\`"
+            echo "- **Format:** \`$BUILD_TYPE\`"
+            echo "- **Play Store Link:** $DOWNLOAD_URL"
+            echo ""
+            echo "> Note: On your phone, enable **Play Store → Settings → General → Internal app sharing** (unlock via **Settings → About → tap Play Store version 7 times**) to open this link."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Internal App Sharing URL: $DOWNLOAD_URL"

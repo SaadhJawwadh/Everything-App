@@ -18,6 +18,8 @@ import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_dialog.dart';
 import '../../../../core/ui/app_snack_bar.dart';
 import '../../../../core/ui/edge_fade_mask.dart';
+import '../../../../core/ui/staggered_entrance.dart';
+import '../../../../widgets/skeleton_card.dart';
 
 import '../widgets/financial_ledger_tab.dart';
 import '../widgets/financial_analytics_tab.dart';
@@ -379,29 +381,31 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
             ),
             ),
 
-            if (finProvider.isSmsSyncing && settings.enableSmsImport && finProvider.smsSyncProgress != null)
-              SliverToBoxAdapter(
-                child: FinanceSmsSyncBanner(progress: finProvider.smsSyncProgress),
+            SliverToBoxAdapter(
+              child: AnimatedSize(
+                duration: AppLayout.shouldReduceMotion(context)
+                    ? Duration.zero
+                    : AppLayout.animFast,
+                curve: AppLayout.curveStrongEaseOut,
+                alignment: Alignment.topCenter,
+                child: (finProvider.isSmsSyncing &&
+                        settings.enableSmsImport &&
+                        finProvider.smsSyncProgress != null)
+                    ? FinanceSmsSyncBanner(progress: finProvider.smsSyncProgress)
+                    : const SizedBox.shrink(),
               ),
+            ),
 
             // ── Hero summary card (net + income/expense breakdown) ────────
             // Only displayed for Ledger & Budgets tabs; Split Bills has its own dedicated Split Summary Hero Card
             if (effectiveTab != 'Split Bills')
               SliverToBoxAdapter(
-                child: AnimationConfiguration.staggeredList(
+                child: StaggeredEntrance(
                   position: 2,
-                  duration: AppLayout.animShort,
-                  child: SlideAnimation(
-                    verticalOffset: AppLayout.shouldReduceMotion(context) ? 0.0 : 16.0,
-                    curve: AppLayout.curveStrongEaseOut,
-                    child: FadeInAnimation(
-                      curve: AppLayout.curveStrongEaseOut,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                        child: _buildHeroSummaryCard(
-                            finProvider, colorScheme, textTheme, currency),
-                      ),
-                    ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: _buildHeroSummaryCard(
+                        finProvider, colorScheme, textTheme, currency),
                   ),
                 ),
               ),
@@ -455,127 +459,124 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
                 (finProvider.categoryExpenses.isNotEmpty ||
                     finProvider.monthlyData.isNotEmpty))) ...[
           SliverToBoxAdapter(
-            child: AnimationConfiguration.staggeredList(
+            child: StaggeredEntrance(
               position: 4,
-              duration: AppLayout.animShort,
-              child: SlideAnimation(
-                verticalOffset: AppLayout.shouldReduceMotion(context) ? 0.0 : 16.0,
-                curve: AppLayout.curveStrongEaseOut,
-                child: FadeInAnimation(
-                  curve: AppLayout.curveStrongEaseOut,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                    child: EdgeFadeMask(
-                      axis: EdgeFadeAxis.horizontalRight,
-                      fadeColor: colorScheme.surface,
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                        children: [
-                          if (showBudgets &&
-                              (finProvider.categoryExpenses.isNotEmpty ||
-                                  finProvider.monthlyData.isNotEmpty)) ...[
-                            FilterChip(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                child: EdgeFadeMask(
+                  axis: EdgeFadeAxis.horizontalRight,
+                  fadeColor: colorScheme.surface,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                    children: [
+                      if (showBudgets &&
+                          (finProvider.categoryExpenses.isNotEmpty ||
+                              finProvider.monthlyData.isNotEmpty)) ...[
+                        FilterChip(
+                          showCheckmark: false,
+                          avatar: Icon(
+                            Icons.show_chart_rounded,
+                            size: 16,
+                            color: _showLedgerCharts
+                                ? colorScheme.onPrimaryContainer
+                                : colorScheme.onSurfaceVariant,
+                          ),
+                          label: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text('Trends'),
+                              const SizedBox(width: 2),
+                              AnimatedRotation(
+                                turns: _showLedgerCharts ? 0.5 : 0.0,
+                                duration: AppLayout.shouldReduceMotion(context)
+                                    ? Duration.zero
+                                    : AppLayout.animFast,
+                                curve: AppLayout.curveStrongEaseOut,
+                                child: Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 16,
+                                  color: _showLedgerCharts
+                                      ? colorScheme.onPrimaryContainer
+                                      : colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                          selected: _showLedgerCharts,
+                          selectedColor: colorScheme.primaryContainer,
+                          labelStyle: TextStyle(
+                            color: _showLedgerCharts
+                                ? colorScheme.onPrimaryContainer
+                                : colorScheme.onSurfaceVariant,
+                            fontWeight: _showLedgerCharts ? FontWeight.w600 : FontWeight.normal,
+                          ),
+                          side: BorderSide(
+                            color: _showLedgerCharts
+                                ? colorScheme.primary
+                                : colorScheme.outlineVariant,
+                            width: _showLedgerCharts ? 1.2 : 0.8,
+                          ),
+                          onSelected: (selected) {
+                            setState(() {
+                              _showLedgerCharts = selected;
+                            });
+                          },
+                        ),
+                        if (finProvider.activeCategories.isNotEmpty)
+                          Container(
+                            width: 1,
+                            height: 20,
+                            margin: const EdgeInsets.symmetric(horizontal: 10),
+                            color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+                          ),
+                      ],
+                      if (finProvider.activeCategories.isNotEmpty) ...[
+                        FilterChip(
+                          showCheckmark: false,
+                          avatar: const Icon(Icons.all_inclusive, size: 16),
+                          label: const Text('All Categories'),
+                          selected: finProvider.selectedCategory == null,
+                          onSelected: (_) {
+                            finProvider.setSelectedCategory(null);
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        ...finProvider.activeCategories.map((cat) {
+                          final catColor = TransactionCategory.adaptiveColor(context, cat);
+                          final catIcon = TransactionCategory.iconFor(cat);
+                          final selected = finProvider.selectedCategory == cat;
+                          return Padding(
+                            padding: const EdgeInsetsDirectional.only(end: 8),
+                            child: FilterChip(
                               showCheckmark: false,
                               avatar: Icon(
-                                Icons.show_chart_rounded,
+                                catIcon,
                                 size: 16,
-                                color: _showLedgerCharts
-                                    ? colorScheme.onPrimaryContainer
-                                    : colorScheme.onSurfaceVariant,
+                                color: selected ? catColor : colorScheme.onSurfaceVariant,
                               ),
-                              label: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Text('Trends'),
-                                  const SizedBox(width: 2),
-                                  Icon(
-                                    _showLedgerCharts
-                                        ? Icons.expand_less_rounded
-                                        : Icons.expand_more_rounded,
-                                    size: 16,
-                                    color: _showLedgerCharts
-                                        ? colorScheme.onPrimaryContainer
-                                        : colorScheme.onSurfaceVariant,
-                                  ),
-                                ],
-                              ),
-                              selected: _showLedgerCharts,
-                              selectedColor: colorScheme.primaryContainer,
+                              label: Text(cat),
+                              selected: selected,
+                              onSelected: (_) {
+                                finProvider.setSelectedCategory(selected ? null : cat);
+                              },
+                              selectedColor: catColor.withValues(alpha: 0.2),
+                              checkmarkColor: catColor,
                               labelStyle: TextStyle(
-                                color: _showLedgerCharts
-                                    ? colorScheme.onPrimaryContainer
-                                    : colorScheme.onSurfaceVariant,
-                                fontWeight: _showLedgerCharts ? FontWeight.w600 : FontWeight.normal,
+                                color: selected ? catColor : colorScheme.onSurfaceVariant,
+                                fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
                               ),
                               side: BorderSide(
-                                color: _showLedgerCharts
-                                    ? colorScheme.primary
-                                    : colorScheme.outlineVariant,
-                                width: _showLedgerCharts ? 1.2 : 0.8,
+                                color: selected ? catColor : colorScheme.outline,
+                                width: selected ? 1.5 : 0.5,
                               ),
-                              onSelected: (selected) {
-                                setState(() {
-                                  _showLedgerCharts = selected;
-                                });
-                              },
                             ),
-                            if (finProvider.activeCategories.isNotEmpty)
-                              Container(
-                                width: 1,
-                                height: 20,
-                                margin: const EdgeInsets.symmetric(horizontal: 10),
-                                color: colorScheme.outlineVariant.withValues(alpha: 0.45),
-                              ),
-                          ],
-                          if (finProvider.activeCategories.isNotEmpty) ...[
-                            FilterChip(
-                              showCheckmark: false,
-                              avatar: const Icon(Icons.all_inclusive, size: 16),
-                              label: const Text('All Categories'),
-                              selected: finProvider.selectedCategory == null,
-                              onSelected: (_) {
-                                finProvider.setSelectedCategory(null);
-                              },
-                            ),
-                            const SizedBox(width: 8),
-                            ...finProvider.activeCategories.map((cat) {
-                              final catColor = TransactionCategory.adaptiveColor(context, cat);
-                              final catIcon = TransactionCategory.iconFor(cat);
-                              final selected = finProvider.selectedCategory == cat;
-                              return Padding(
-                                padding: const EdgeInsetsDirectional.only(end: 8),
-                                child: FilterChip(
-                                  showCheckmark: false,
-                                  avatar: Icon(
-                                    catIcon,
-                                    size: 16,
-                                    color: selected ? catColor : colorScheme.onSurfaceVariant,
-                                  ),
-                                  label: Text(cat),
-                                  selected: selected,
-                                  onSelected: (_) {
-                                    finProvider.setSelectedCategory(selected ? null : cat);
-                                  },
-                                  selectedColor: catColor.withValues(alpha: 0.2),
-                                  checkmarkColor: catColor,
-                                  labelStyle: TextStyle(
-                                    color: selected ? catColor : colorScheme.onSurfaceVariant,
-                                    fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
-                                  ),
-                                  side: BorderSide(
-                                    color: selected ? catColor : colorScheme.outline,
-                                    width: selected ? 1.5 : 0.5,
-                                  ),
-                                ),
-                              );
-                            }),
-                          ],
-                        ],
-                      ),
-                    ),
-                    ),
+                          );
+                        }),
+                      ],
+                    ],
                   ),
+                ),
                 ),
               ),
             ),
@@ -616,8 +617,30 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
 
         // ── Transaction list ──────────────────────────────────────────
             if (finProvider.isLoading)
-              const SliverFillRemaining(
-                child: Center(child: CircularProgressIndicator()),
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  12,
+                  16,
+                  AppLayout.bottomScrollClearance(context),
+                ),
+                sliver: const SliverToBoxAdapter(
+                  child: SkeletonPulseScope(
+                    child: Column(
+                      children: [
+                        SkeletonCard.transactionRow(),
+                        SizedBox(height: AppLayout.spaceS),
+                        SkeletonCard.transactionRow(),
+                        SizedBox(height: AppLayout.spaceS),
+                        SkeletonCard.transactionRow(),
+                        SizedBox(height: AppLayout.spaceS),
+                        SkeletonCard.transactionRow(),
+                        SizedBox(height: AppLayout.spaceS),
+                        SkeletonCard.transactionRow(),
+                      ],
+                    ),
+                  ),
+                ),
               )
             else
               FinancialLedgerTab(

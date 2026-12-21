@@ -76,12 +76,12 @@ class GlobalCommandPalette extends StatefulWidget {
       barrierDismissible: true,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       barrierColor: Colors.black54,
-      transitionDuration: reduceMotion
-          ? Duration.zero
-          : const Duration(milliseconds: 120),
+      transitionDuration: const Duration(milliseconds: 120),
       transitionBuilder: (ctx, animation, _, child) {
         return FadeTransition(
-          opacity: animation,
+          opacity: reduceMotion
+              ? animation.drive(CurveTween(curve: Curves.easeOut))
+              : animation,
           child: child,
         );
       },
@@ -347,11 +347,15 @@ class _GlobalCommandPaletteState extends State<GlobalCommandPalette> {
       _listScrollController.position.maxScrollExtent,
     );
     if ((approxOffset - _listScrollController.offset).abs() > 220.0) {
-      _listScrollController.animateTo(
-        approxOffset,
-        duration: AppLayout.animFast,
-        curve: AppLayout.curveEmphasizedDecelerate,
-      );
+      if (AppLayout.shouldReduceMotion(context)) {
+        _listScrollController.jumpTo(approxOffset);
+      } else {
+        _listScrollController.animateTo(
+          approxOffset,
+          duration: AppLayout.animFast,
+          curve: AppLayout.curveEmphasizedDecelerate,
+        );
+      }
     }
   }
 

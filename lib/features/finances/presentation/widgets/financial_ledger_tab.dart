@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:animations/animations.dart';
-import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:provider/provider.dart';
 import '../../../../data/transaction_model.dart';
 import '../../../../data/transaction_category.dart';
@@ -8,6 +7,7 @@ import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/app_card.dart';
+import '../../../../core/ui/staggered_entrance.dart';
 import '../../../../core/utils/app_formatters.dart';
 import '../../../settings/providers/settings_provider.dart';
 import '../../providers/financial_manager_provider.dart';
@@ -55,37 +55,46 @@ class FinancialLedgerTab extends StatelessWidget {
     if (groupedTransactions.isEmpty) {
       return SliverFillRemaining(
         hasScrollBody: false,
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.receipt_long_outlined,
-                size: 64,
-                color: colorScheme.outlineVariant,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'No transactions found',
-                style: textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colorScheme.onSurface,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            24,
+            16,
+            24,
+            AppLayout.bottomScrollClearance(context, hasFab: true) + 40,
+          ),
+          child: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.receipt_long_outlined,
+                  size: 64,
+                  color: colorScheme.outlineVariant,
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Add a transaction or adjust your date filter.',
-                style: textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+                const SizedBox(height: 16),
+                Text(
+                  'No transactions found',
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.onSurface,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: onAddFirstTransaction,
-                icon: const Icon(Icons.add),
-                label: const Text('Add Transaction'),
-              ),
-            ],
+                const SizedBox(height: 8),
+                Text(
+                  'Add a transaction or adjust your date filter.',
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: onAddFirstTransaction,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add Transaction'),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -126,69 +135,53 @@ class FinancialLedgerTab extends StatelessWidget {
                 item.netDelta.abs(),
                 currency: currency,
               );
-              return AnimationConfiguration.staggeredList(
+              return StaggeredEntrance(
                 key: ValueKey('hdr_${item.dateLabel}'),
-                position: index.clamp(0, 8),
-                duration: AppLayout.animShort,
-                child: SlideAnimation(
-                  verticalOffset: reduceMotion ? 0.0 : 16.0,
-                  curve: AppLayout.curveStrongEaseOut,
-                  child: FadeInAnimation(
-                    curve: AppLayout.curveStrongEaseOut,
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(4, 16, 4, 8),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              item.dateLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.labelMedium?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+                position: index,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(4, 16, 4, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item.dateLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
                           ),
-                          if (hasDelta) ...[
-                            const SizedBox(width: AppLayout.spaceS),
-                            Text(
-                              '${isPositive ? '+' : '-'}$formattedDelta',
-                              style: textTheme.labelMedium?.copyWith(
-                                color: isPositive ? incomeColor : colorScheme.onSurfaceVariant,
-                                fontWeight: FontWeight.w700,
-                                fontFeatures: const [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                          ],
-                        ],
+                        ),
                       ),
-                    ),
+                      if (hasDelta) ...[
+                        const SizedBox(width: AppLayout.spaceS),
+                        Text(
+                          '${isPositive ? '+' : '-'}$formattedDelta',
+                          style: textTheme.labelMedium?.copyWith(
+                            color: isPositive ? incomeColor : colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               );
             }
 
             if (item is String) {
-              return AnimationConfiguration.staggeredList(
+              return StaggeredEntrance(
                 key: ValueKey('hdr_$item'),
-                position: index.clamp(0, 8),
-                duration: AppLayout.animShort,
-                child: SlideAnimation(
-                  verticalOffset: reduceMotion ? 0.0 : 16.0,
-                  curve: AppLayout.curveStrongEaseOut,
-                  child: FadeInAnimation(
-                    curve: AppLayout.curveStrongEaseOut,
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(4, 16, 4, 8),
-                      child: Text(
-                        item,
-                        style: textTheme.labelMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
+                position: index,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(4, 16, 4, 8),
+                  child: Text(
+                    item,
+                    style: textTheme.labelMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
@@ -198,18 +191,12 @@ class FinancialLedgerTab extends StatelessWidget {
             final transaction = item as TransactionModel;
             final groupPos = resolveGroupPos(index);
             final isConnectedAbove = groupPos == AppCardGroupPosition.first || groupPos == AppCardGroupPosition.middle;
-            return AnimationConfiguration.staggeredList(
+            return StaggeredEntrance(
               key: ValueKey('tx_${transaction.id ?? index}'),
-              position: index.clamp(0, 8),
-              duration: AppLayout.animShort,
-              child: SlideAnimation(
-                verticalOffset: reduceMotion ? 0.0 : 16.0,
-                curve: AppLayout.curveStrongEaseOut,
-                child: FadeInAnimation(
-                  curve: AppLayout.curveStrongEaseOut,
-                  child: Padding(
-                    padding: EdgeInsets.only(bottom: isConnectedAbove ? 2.0 : AppLayout.spaceS),
-                    child: OpenContainer<bool>(
+              position: index,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: isConnectedAbove ? 2.0 : AppLayout.spaceS),
+                child: OpenContainer<bool>(
                       tappable: false,
                       transitionType: ContainerTransitionType.fadeThrough,
                       transitionDuration: reduceMotion ? Duration.zero : AppLayout.animModal,
@@ -259,7 +246,12 @@ class FinancialLedgerTab extends StatelessWidget {
                               contentPadding: EdgeInsets.zero,
                               leading: AnimatedSwitcher(
                                 duration: reduceMotion ? Duration.zero : AppLayout.animFast,
-                                transitionBuilder: AppLayout.scaleFadeTransitionBuilder,
+                                transitionBuilder: (child, animation) =>
+                                    AppLayout.scaleFadeTransitionBuilder(
+                                  child,
+                                  animation,
+                                  reduceMotion: reduceMotion,
+                                ),
                                 child: isSelected
                                     ? Container(
                                         key: const ValueKey('selected'),
@@ -360,8 +352,6 @@ class FinancialLedgerTab extends StatelessWidget {
                       },
                     ),
                   ),
-                ),
-              ),
             );
           },
           childCount: groupedTransactions.length,

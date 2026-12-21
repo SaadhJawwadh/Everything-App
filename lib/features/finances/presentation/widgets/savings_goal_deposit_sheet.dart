@@ -428,8 +428,15 @@ class _SavingsGoalDepositSheetState extends State<SavingsGoalDepositSheet> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppLayout.radiusM)),
             ),
             icon: AnimatedSwitcher(
-              duration: AppLayout.animFast,
-              transitionBuilder: AppLayout.scaleFadeTransitionBuilder,
+              duration: AppLayout.shouldReduceMotion(context)
+                  ? Duration.zero
+                  : AppLayout.animFast,
+              transitionBuilder: (child, animation) =>
+                  AppLayout.scaleFadeTransitionBuilder(
+                child,
+                animation,
+                reduceMotion: AppLayout.shouldReduceMotion(context),
+              ),
               child: Icon(
                 _isGoalCelebration
                     ? Icons.celebration_rounded
@@ -442,8 +449,15 @@ class _SavingsGoalDepositSheetState extends State<SavingsGoalDepositSheet> {
               ),
             ),
             label: AnimatedSwitcher(
-              duration: AppLayout.animFast,
-              transitionBuilder: AppLayout.scaleFadeTransitionBuilder,
+              duration: AppLayout.shouldReduceMotion(context)
+                  ? Duration.zero
+                  : AppLayout.animFast,
+              transitionBuilder: (child, animation) =>
+                  AppLayout.scaleFadeTransitionBuilder(
+                child,
+                animation,
+                reduceMotion: AppLayout.shouldReduceMotion(context),
+              ),
               child: Text(
                 _isGoalCelebration
                     ? 'Target Achieved! Fully Funded'

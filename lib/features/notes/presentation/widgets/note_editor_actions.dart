@@ -7,6 +7,7 @@ import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_quill/quill_delta.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/routes/app_router.dart';
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
@@ -221,18 +222,12 @@ class NoteEditorActions {
       wikiLinks: wikiLinks,
       backlinks: backlinks,
       onOpenLinkedNote: (target) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => NoteEditorScreen(note: target)),
-        );
+        AppRouter.push(context, NoteEditorScreen(note: target));
       },
       onOpenWikiTitle: (title) {
         final resolved = NoteWikiLinkHelper.resolveNoteByTitle(title, activeNotes);
         if (resolved != null) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => NoteEditorScreen(note: resolved)),
-          );
+          AppRouter.push(context, NoteEditorScreen(note: resolved));
         } else {
           AppSnackBar.showInfo(
             context,

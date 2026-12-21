@@ -162,7 +162,27 @@ class AppTheme {
     ColorScheme scheme;
 
     if (dynamicColorScheme != null) {
-      scheme = dynamicColorScheme;
+      final hasFlatSurfaceTiers =
+          dynamicColorScheme.surfaceContainerLow == dynamicColorScheme.surface ||
+          dynamicColorScheme.surfaceContainer == dynamicColorScheme.surface ||
+          dynamicColorScheme.surfaceContainerHigh == dynamicColorScheme.surfaceContainer ||
+          dynamicColorScheme.surfaceContainerHighest == dynamicColorScheme.surfaceContainerHigh;
+      if (hasFlatSurfaceTiers) {
+        final seeded = ColorScheme.fromSeed(
+          seedColor: dynamicColorScheme.primary,
+          brightness: brightness,
+        );
+        scheme = dynamicColorScheme.copyWith(
+          surface: seeded.surface,
+          surfaceContainerLowest: seeded.surfaceContainerLowest,
+          surfaceContainerLow: seeded.surfaceContainerLow,
+          surfaceContainer: seeded.surfaceContainer,
+          surfaceContainerHigh: seeded.surfaceContainerHigh,
+          surfaceContainerHighest: seeded.surfaceContainerHighest,
+        );
+      } else {
+        scheme = dynamicColorScheme;
+      }
     } else {
       // Fallback Schemes
       if (brightness == Brightness.dark) {
@@ -430,6 +450,7 @@ class AppTheme {
               ),
             ),
           ),
+          padding: WidgetStateProperty.all(const EdgeInsets.symmetric(vertical: 8, horizontal: 4)),
         ),
         textStyle: textTheme.bodyMedium?.copyWith(
           fontFamily: fontGoogleSansFlex,
@@ -437,6 +458,11 @@ class AppTheme {
           fontWeight: FontWeight.w500,
           fontVariations: _buildFontVariations(size: 14.0, brightness: brightness, weight: 500),
           color: scheme.onSurface,
+        ),
+      ),
+      menuButtonTheme: MenuButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: WidgetStateProperty.all(const Size(0, 48)),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(

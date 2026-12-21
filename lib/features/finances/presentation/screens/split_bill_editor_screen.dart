@@ -11,7 +11,9 @@ import '../widgets/split_bill_editor_sections.dart';
 import '../widgets/split_bill_tax_tip_sheet.dart';
 import '../../../../core/ui/app_dialog.dart';
 import '../../../../core/ui/editor_bottom_action_bar.dart';
+import '../../../../core/ui/expressive_shape_morph_indicator.dart';
 import '../../../../core/ui/expressive_sliver_app_bar.dart';
+import '../../../../core/ui/expressive_wavy_progress.dart';
 import '../../../../data/category_constants.dart';
 import '../../../../features/settings/providers/settings_provider.dart';
 import '../../../../widgets/calculator_dialog.dart';
@@ -411,21 +413,10 @@ class _SplitBillEditorScreenState extends State<SplitBillEditorScreen> {
   Future<void> _openCalculator([TextEditingController? targetController]) async {
     final ctrl = targetController ?? _amountController;
     final currentVal = double.tryParse(ctrl.text) ?? 0.0;
-    final reduceMotion = AppLayout.shouldReduceMotion(context);
-    final result = await showModalBottomSheet<double>(
+    final result = await AppBottomSheet.show<double>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      sheetAnimationStyle: reduceMotion
-          ? AnimationStyle.noAnimation
-          : const AnimationStyle(
-              duration: AppLayout.animModal,
-              reverseDuration: AppLayout.animFast,
-              curve: AppLayout.curveSheet,
-              reverseCurve: AppLayout.curveEmphasizedAccelerate,
-            ),
-      builder: (context) => CalculatorDialog(initialValue: currentVal),
+      padding: EdgeInsets.zero,
+      child: CalculatorDialog(initialValue: currentVal),
     );
     if (result != null) {
       setState(() {
@@ -638,7 +629,13 @@ class _SplitBillEditorScreenState extends State<SplitBillEditorScreen> {
             ),
             if (_isLoadingBill)
               const SliverToBoxAdapter(
-                child: LinearProgressIndicator(),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: AppLayout.spaceM),
+                  child: ExpressiveWavyLinearProgress(
+                    height: 4.0,
+                    semanticLabel: 'Loading split bill',
+                  ),
+                ),
               ),
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: AppLayout.spaceM, vertical: AppLayout.spaceS),
@@ -826,11 +823,44 @@ class _SplitBillEditorScreenState extends State<SplitBillEditorScreen> {
             ),
         ],
       ),
-      bottomNavigationBar: EditorBottomActionBar(
-        icon: _isSaving ? Icons.hourglass_empty_rounded : Icons.check_rounded,
-        label: _isSaving ? 'Saving...' : (effectiveBill != null ? 'Update Bill' : 'Save Split Bill'),
-        onPressed: _isSaving ? null : () => _saveBill(),
-      ),
+      bottomNavigationBar: _isSaving
+          ? Material(
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              child: SafeArea(
+                top: false,
+                child: Center(
+                  heightFactor: 1.0,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: AppLayout.maxContentWidth),
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppLayout.spaceM),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: FilledButton.icon(
+                          onPressed: null,
+                          icon: ExpressiveShapeMorphIndicator(
+                            size: 18,
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38),
+                            semanticLabel: 'Saving split bill',
+                          ),
+                          label: const Text(
+                            'Saving...',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          : EditorBottomActionBar(
+              icon: Icons.check_rounded,
+              label: effectiveBill != null ? 'Update Bill' : 'Save Split Bill',
+              onPressed: () => _saveBill(),
+            ),
     );
   }
 

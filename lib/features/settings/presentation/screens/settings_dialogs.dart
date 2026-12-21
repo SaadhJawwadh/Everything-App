@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/services/app_haptics.dart';
@@ -30,6 +32,14 @@ import '../../providers/settings_provider.dart';
 class SettingsDialogs {
   SettingsDialogs._();
 
+  static Future<PackageInfo>? _cachedPackageInfo;
+  static bool _isPickingBackupLocation = false;
+
+  /// Returns a process-cached [PackageInfo] future to avoid `'Loading...'` flickers.
+  static Future<PackageInfo> getPackageInfo() {
+    return _cachedPackageInfo ??= PackageInfo.fromPlatform();
+  }
+
   static void showTrashPurgeDialog(BuildContext context, SettingsProvider settings) {
     final options = [
       (label: '7 Days', days: 7, desc: 'Auto-delete items 7 days old'),
@@ -40,99 +50,52 @@ class SettingsDialogs {
 
     AppBottomSheet.show(
       context: context,
-      title: 'Trash Auto-Purge Duration',
-      child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: options.map((opt) {
-            final isSelected = settings.trashAutoPurgeDays == opt.days;
-            final colorScheme = Theme.of(context).colorScheme;
-
-            return Material(
-              color: Colors.transparent,
-              child: ListTile(
-                leading: Icon(
-                  Icons.auto_delete_outlined,
-                  color: isSelected ? colorScheme.primary : colorScheme.onSurfaceVariant,
-                ),
-                title: Text(
-                  opt.label,
-                  style: TextStyle(
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                    color: isSelected ? colorScheme.primary : colorScheme.onSurface,
-                  ),
-                ),
-                subtitle: Text(
-                  opt.desc,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                trailing: isSelected
-                    ? Icon(Icons.check_circle_rounded, color: colorScheme.primary)
-                    : null,
-                onTap: () {
-                  AppHaptics.selectionClick();
-                  settings.setTrashAutoPurgeDays(opt.days);
-                  Navigator.pop(context);
-                },
-              ),
-            );
-          }).toList(),
+      title: 'Trash Auto-Delete Duration',
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.65,
         ),
-      ),
-    );
-  }
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: options.map((opt) {
+              final isSelected = settings.trashAutoPurgeDays == opt.days;
+              final colorScheme = Theme.of(context).colorScheme;
 
-  static void showThemePicker(BuildContext context, SettingsProvider settings) {
-    final options = [
-      (label: 'System Default', mode: ThemeMode.system, icon: Icons.brightness_auto_rounded, desc: 'Follow device dark mode settings'),
-      (label: 'Light Theme', mode: ThemeMode.light, icon: Icons.light_mode_rounded, desc: 'Clean high-contrast light mode'),
-      (label: 'Dark Theme', mode: ThemeMode.dark, icon: Icons.dark_mode_rounded, desc: 'Sleek dark mode surface theme'),
-    ];
-
-    AppBottomSheet.show(
-      context: context,
-      title: 'Choose Theme',
-      child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: options.map((opt) {
-            final isSelected = settings.themeMode == opt.mode;
-            final colorScheme = Theme.of(context).colorScheme;
-
-            return ListTile(
-              leading: Icon(
-                opt.icon,
-                color: isSelected ? colorScheme.primary : colorScheme.onSurfaceVariant,
-              ),
-              title: Text(
-                opt.label,
-                style: TextStyle(
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: isSelected ? colorScheme.primary : colorScheme.onSurface,
+              return Material(
+                color: Colors.transparent,
+                child: ListTile(
+                  leading: Icon(
+                    Icons.auto_delete_outlined,
+                    color: isSelected ? colorScheme.primary : colorScheme.onSurfaceVariant,
+                  ),
+                  title: Text(
+                    opt.label,
+                    style: TextStyle(
+                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                      color: isSelected ? colorScheme.primary : colorScheme.onSurface,
+                    ),
+                  ),
+                  subtitle: Text(
+                    opt.desc,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  trailing: isSelected
+                      ? Icon(Icons.check_circle_rounded, color: colorScheme.primary)
+                      : null,
+                  onTap: () {
+                    AppHaptics.selectionClick();
+                    settings.setTrashAutoPurgeDays(opt.days);
+                    Navigator.pop(context);
+                  },
                 ),
-              ),
-              subtitle: Text(
-                opt.desc,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-              trailing: isSelected
-                  ? Icon(Icons.check_circle_rounded, color: colorScheme.primary)
-                  : null,
-              onTap: () {
-                AppHaptics.selectionClick();
-                settings.setThemeMode(opt.mode);
-                Navigator.pop(context);
-              },
-            );
-          }).toList(),
+              );
+            }).toList(),
+          ),
         ),
       ),
     );
@@ -350,37 +313,48 @@ class SettingsDialogs {
 
   static void showNotificationTextDialog(BuildContext context, SettingsProvider settings) {
     final controller = TextEditingController(text: settings.discreetNotificationText);
+    String? errorText;
 
     AppDialog.show(
       context: context,
-      builder: (ctx) => AppDialog(
-        title: 'Discreet Notification Text',
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Custom text shown on your lock screen when period alerts arrive. Keep it subtle for maximum privacy.',
-              style: TextStyle(fontSize: 13),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              decoration: const InputDecoration(
-                hintText: 'e.g. Personal Reminder, Self-care note',
-                border: OutlineInputBorder(),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AppDialog(
+          title: 'Discreet Notification Text',
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Custom text shown on your lock screen when cycle alerts arrive. Keep it subtle for privacy.',
+                style: TextStyle(fontSize: 13),
               ),
-            ),
-          ],
-        ),
-        confirmLabel: 'Save',
-        onConfirm: () {
-          final val = controller.text.trim();
-          if (val.isNotEmpty) {
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                onChanged: (_) {
+                  if (errorText != null) {
+                    setDialogState(() => errorText = null);
+                  }
+                },
+                decoration: InputDecoration(
+                  hintText: 'e.g. Personal Reminder, Self-care note',
+                  errorText: errorText,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          confirmLabel: 'Save',
+          onConfirm: () {
+            final val = controller.text.trim();
+            if (val.isEmpty) {
+              setDialogState(() => errorText = 'Enter a short message');
+              return;
+            }
             settings.setDiscreetNotificationText(val);
-          }
-          Navigator.of(ctx).pop();
-        },
+            Navigator.of(ctx).pop();
+          },
+        ),
       ),
     ).whenComplete(controller.dispose);
   }
@@ -391,26 +365,34 @@ class SettingsDialogs {
     AppBottomSheet.show(
       context: context,
       title: AppLocalizations.of(context)?.autoLockTimeoutTitle ?? 'Auto-Lock Timeout',
-      child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: timeouts.map((t) {
-            final isSelected = settings.appLockTimeout == t;
-            final colorScheme = Theme.of(context).colorScheme;
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.65,
+        ),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: timeouts.map((t) {
+              final isSelected = settings.appLockTimeout == t;
+              final colorScheme = Theme.of(context).colorScheme;
 
-            return ListTile(
-              title: Text(getTimeoutLabel(context, t)),
-              trailing: isSelected
-                  ? Icon(Icons.check_circle_rounded, color: colorScheme.primary)
-                  : null,
-              onTap: () {
-                AppHaptics.selectionClick();
-                settings.setAppLockTimeout(t);
-                Navigator.pop(context);
-              },
-            );
-          }).toList(),
+              return Material(
+                color: Colors.transparent,
+                child: ListTile(
+                  title: Text(getTimeoutLabel(context, t)),
+                  trailing: isSelected
+                      ? Icon(Icons.check_circle_rounded, color: colorScheme.primary)
+                      : null,
+                  onTap: () {
+                    AppHaptics.selectionClick();
+                    settings.setAppLockTimeout(t);
+                    Navigator.pop(context);
+                  },
+                ),
+              );
+            }).toList(),
+          ),
         ),
       ),
     );
@@ -426,40 +408,148 @@ class SettingsDialogs {
     AppBottomSheet.show(
       context: context,
       title: 'Backup Frequency',
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: frequencies.map((f) {
-          final isSelected = settings.autoBackupFrequency == f.value;
-          final colorScheme = Theme.of(context).colorScheme;
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.65,
+        ),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: frequencies.map((f) {
+              final isSelected = settings.autoBackupFrequency == f.value;
+              final colorScheme = Theme.of(context).colorScheme;
 
-          return ListTile(
-            title: Text(f.label),
-            trailing: isSelected
-                ? Icon(Icons.check_circle_rounded, color: colorScheme.primary)
-                : null,
-            onTap: () {
-              AppHaptics.selectionClick();
-              settings.setAutoBackupFrequency(f.value);
-              Navigator.pop(context);
-            },
-          );
-        }).toList(),
+              return Material(
+                color: Colors.transparent,
+                child: ListTile(
+                  title: Text(f.label),
+                  trailing: isSelected
+                      ? Icon(Icons.check_circle_rounded, color: colorScheme.primary)
+                      : null,
+                  onTap: () {
+                    AppHaptics.selectionClick();
+                    settings.setAutoBackupFrequency(f.value);
+                    Navigator.pop(context);
+                  },
+                ),
+              );
+            }).toList(),
+          ),
+        ),
       ),
     );
   }
 
   static Future<void> showBackupLocationPicker(BuildContext context, SettingsProvider settings) async {
+    if (_isPickingBackupLocation) return;
+    final hasCustomPath = settings.autoBackupPath != null && settings.autoBackupPath!.isNotEmpty;
+
+    if (!hasCustomPath) {
+      await _pickAndInitializeBackupFolder(context, settings);
+      return;
+    }
+
+    await AppBottomSheet.show<void>(
+      context: context,
+      title: 'Backup Location',
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.55,
+        ),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Current folder: ${settings.autoBackupPath}',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+              const SizedBox(height: AppLayout.spaceM),
+              Material(
+                color: Colors.transparent,
+                child: ListTile(
+                  leading: Icon(Icons.folder_open_rounded, color: Theme.of(context).colorScheme.primary),
+                  title: const Text('Choose a Different Folder'),
+                  subtitle: const Text('Pick another folder and save a fresh backup copy there'),
+                  onTap: () async {
+                    Navigator.pop(context);
+                    await _pickAndInitializeBackupFolder(context, settings);
+                  },
+                ),
+              ),
+              Material(
+                color: Colors.transparent,
+                child: ListTile(
+                  leading: Icon(Icons.shield_outlined, color: Theme.of(context).colorScheme.secondary),
+                  title: const Text('Reset to Secure App Storage'),
+                  subtitle: const Text('Recommended — never loses folder permission after updates'),
+                  onTap: () async {
+                    AppHaptics.selectionClick();
+                    await settings.setAutoBackupPath(null);
+                    if (context.mounted) {
+                      Navigator.pop(context);
+                      AppSnackBar.showSuccess(
+                        context,
+                        message: 'Auto-backup reset to Secure App Storage.',
+                      );
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static Future<void> _pickAndInitializeBackupFolder(BuildContext context, SettingsProvider settings) async {
+    if (_isPickingBackupLocation) return;
+    _isPickingBackupLocation = true;
+    BuildContext? busyCtx;
     try {
       final selectedDirectory = await AppLockScreen.withLockIgnored(
         () => FilePicker.platform.getDirectoryPath(),
       );
       if (selectedDirectory != null && selectedDirectory.isNotEmpty) {
+        if (context.mounted) {
+          unawaited(
+            showDialog<void>(
+              context: context,
+              barrierDismissible: false,
+              builder: (dCtx) {
+                busyCtx = dCtx;
+                return PopScope(
+                  canPop: false,
+                  child: AlertDialog(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppLayout.radiusXXL),
+                    ),
+                    content: const Row(
+                      children: [
+                        ExpressiveShapeMorphIndicator(size: 28),
+                        SizedBox(width: AppLayout.spaceL),
+                        Expanded(child: Text('Initializing backup folder...')),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          );
+        }
+
         final targetDir = Directory(selectedDirectory);
         if (!await targetDir.exists()) {
           await targetDir.create(recursive: true);
         }
 
-        // Issue #5: Initialize a clean encrypted backup immediately into the target directory.
+        // Initialize a clean encrypted backup immediately into the target directory.
         final vaultKey = await BackupVaultKeyService.instance.getOrCreateVaultKey();
         if (vaultKey == null || vaultKey.isEmpty) {
           throw Exception('Backup vault key unavailable');
@@ -481,34 +571,53 @@ class SettingsDialogs {
         await settings.setAutoBackupPath(selectedDirectory);
         await settings.setLastAutoBackupTime(DateTime.now().toIso8601String());
 
+        if (busyCtx != null && busyCtx!.mounted) {
+          Navigator.of(busyCtx!).pop();
+          busyCtx = null;
+        }
         if (context.mounted) {
-          AppSnackBar.showInfo(
+          AppSnackBar.showSuccess(
             context,
-            message: 'Backup folder set & initialized: $selectedDirectory',
+            message: 'Backup folder ready: $selectedDirectory',
           );
         }
       }
     } catch (e) {
+      if (busyCtx != null && busyCtx!.mounted) {
+        Navigator.of(busyCtx!).pop();
+        busyCtx = null;
+      }
       debugPrint('Custom backup directory setup failed ($e), falling back to app storage');
       await settings.setAutoBackupPath(null); // Resilient fallback to protected app storage
       if (context.mounted) {
         AppSnackBar.showError(
           context,
-          message: 'Could not write to folder ($e). Using secure app storage.',
+          message: 'Could not write to folder. Using Secure App Storage instead.',
         );
       }
+    } finally {
+      if (busyCtx != null && busyCtx!.mounted) {
+        Navigator.of(busyCtx!).pop();
+      }
+      _isPickingBackupLocation = false;
     }
   }
 
   static void showDatabaseSnapshotsSheet(BuildContext context) {
     var snapshotsFuture = DatabaseHelper.instance.getAvailableSnapshots();
+    var isCreatingSnapshot = false;
+    var justCreatedSnapshot = false;
+    String? restoringPath;
+    String? justRestoredPath;
+
     AppBottomSheet.show(
       context: context,
-      title: 'Database Snapshots & Local Recovery',
+      title: 'Safety Restore Points',
       child: StatefulBuilder(
         builder: (ctx, setSheetState) {
           final theme = Theme.of(ctx);
           final colorScheme = theme.colorScheme;
+          final reduceMotion = AppLayout.shouldReduceMotion(ctx);
 
           return FutureBuilder<List<DatabaseSnapshotInfo>>(
             future: snapshotsFuture,
@@ -533,29 +642,73 @@ class SettingsDialogs {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Rolling Snapshots (${snapshots.length})',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.bold,
+                      Flexible(
+                        child: Text(
+                          'Restore Points (${snapshots.length})',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      const SizedBox(width: AppLayout.spaceS),
                       FilledButton.tonalIcon(
-                        icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
-                        label: const Text('Snapshot Now'),
-                        onPressed: () async {
-                          AppHaptics.selectionClick();
-                          final created = await DatabaseHelper.instance.createManualSnapshot();
-                          if (created != null && ctx.mounted) {
-                            setSheetState(() {
-                              snapshotsFuture = DatabaseHelper.instance.getAvailableSnapshots();
-                            });
-                            AppSnackBar.showSuccess(
-                              ctx,
-                              message: 'Manual database snapshot created',
-                            );
-                          }
-                        },
+                        icon: isCreatingSnapshot
+                            ? SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: ExpressiveShapeMorphIndicator(
+                                  size: 16,
+                                  color: colorScheme.onSecondaryContainer,
+                                ),
+                              )
+                            : Icon(
+                                justCreatedSnapshot
+                                    ? Icons.check_circle_rounded
+                                    : Icons.add_circle_outline_rounded,
+                                size: 18,
+                              ),
+                        label: Text(
+                          isCreatingSnapshot
+                              ? 'Saving...'
+                              : justCreatedSnapshot
+                                  ? 'Saved'
+                                  : 'Save Point',
+                        ),
+                        onPressed: (isCreatingSnapshot || restoringPath != null)
+                            ? null
+                            : () async {
+                                AppHaptics.selectionClick();
+                                setSheetState(() => isCreatingSnapshot = true);
+                                final created = await DatabaseHelper.instance.createManualSnapshot();
+                                if (!ctx.mounted) return;
+                                if (created != null) {
+                                  AppHaptics.mediumImpact();
+                                  setSheetState(() {
+                                    isCreatingSnapshot = false;
+                                    justCreatedSnapshot = true;
+                                    snapshotsFuture = DatabaseHelper.instance.getAvailableSnapshots();
+                                  });
+                                  AppSnackBar.showSuccess(
+                                    ctx,
+                                    message: 'Safety restore point saved',
+                                  );
+                                  await Future.delayed(
+                                    reduceMotion ? const Duration(milliseconds: 120) : AppLayout.animTrustBeat,
+                                  );
+                                  if (ctx.mounted) {
+                                    setSheetState(() => justCreatedSnapshot = false);
+                                  }
+                                } else {
+                                  setSheetState(() => isCreatingSnapshot = false);
+                                  AppSnackBar.showError(
+                                    ctx,
+                                    message: 'Could not save restore point.',
+                                  );
+                                }
+                              },
                       ),
                     ],
                   ),
@@ -573,14 +726,14 @@ class SettingsDialogs {
                             ),
                             const SizedBox(height: AppLayout.spaceM),
                             Text(
-                              'No Snapshots Found',
+                              'No Restore Points Yet',
                               style: theme.textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                             const SizedBox(height: AppLayout.spaceS),
                             Text(
-                              'Snapshots are created automatically before database schema updates and P2P sync merges. You can also create manual snapshots above.',
+                              'Restore points are saved automatically before app updates and device syncs. You can also save one manually above.',
                               textAlign: TextAlign.center,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: colorScheme.onSurfaceVariant,
@@ -600,22 +753,24 @@ class SettingsDialogs {
                         case 'pre-migration':
                           snapIcon = Icons.published_with_changes_rounded;
                           snapColor = colorScheme.primary;
-                          typeTitle = 'Pre-Migration Snapshot';
+                          typeTitle = 'Before App Update';
                           break;
                         case 'pre-sync':
                           snapIcon = Icons.sync_rounded;
                           snapColor = colorScheme.secondary;
-                          typeTitle = 'Pre-Sync Snapshot';
+                          typeTitle = 'Before Device Sync';
                           break;
                         default:
                           snapIcon = Icons.bookmark_added_rounded;
                           snapColor = colorScheme.tertiary;
-                          typeTitle = 'Manual Snapshot';
+                          typeTitle = 'Manual Save Point';
                           break;
                       }
 
                       final formattedTime = DateFormat('MMM d, y • h:mm a').format(snap.timestamp);
                       final sizeKb = (snap.sizeBytes / 1024).toStringAsFixed(1);
+                      final isRestoringThis = restoringPath == snap.path;
+                      final isRestoredThis = justRestoredPath == snap.path;
 
                       return AppCard(
                         margin: const EdgeInsets.only(bottom: AppLayout.spaceS),
@@ -650,60 +805,86 @@ class SettingsDialogs {
                                 ),
                               ),
                               OutlinedButton(
-                                onPressed: () async {
-                                  AppHaptics.selectionClick();
-                                  final confirmed = await AppDialog.show<bool>(
-                                    context: ctx,
-                                    builder: (dialogCtx) => AppDialog(
-                                      title: 'Restore Snapshot?',
-                                      content: Text(
-                                        'Restore data from $formattedTime? A safety backup of your active database will be saved first.',
-                                      ),
-                                      confirmLabel: 'Restore',
-                                      onConfirm: () => Navigator.of(dialogCtx).pop(true),
-                                    ),
-                                  );
+                                onPressed: (restoringPath != null || isCreatingSnapshot)
+                                    ? null
+                                    : () async {
+                                        AppHaptics.selectionClick();
+                                        final confirmed = await AppDialog.show<bool>(
+                                          context: ctx,
+                                          builder: (dialogCtx) => AppDialog(
+                                            title: 'Restore Save Point?',
+                                            content: Text(
+                                              'Restore your data to $formattedTime? A safety copy of your current data will be saved first.',
+                                            ),
+                                            confirmLabel: 'Restore',
+                                            onConfirm: () => Navigator.of(dialogCtx).pop(true),
+                                          ),
+                                        );
 
-                                  if (confirmed == true && ctx.mounted) {
-                                    final noteProv = Provider.of<NoteProvider>(ctx, listen: false);
-                                    final finProv = Provider.of<FinancialManagerProvider>(ctx, listen: false);
-                                    final goalsProv = Provider.of<SavingsGoalProvider>(ctx, listen: false);
-                                    final splitProv = Provider.of<SplitBillProvider>(ctx, listen: false);
-                                    final periodProv = Provider.of<PeriodTrackerProvider>(ctx, listen: false);
-                                    final navigator = Navigator.of(ctx);
-                                    final messenger = ScaffoldMessenger.of(ctx);
-                                    final successBar = AppSnackBar.build(
-                                      ctx,
-                                      message: 'Database successfully restored from snapshot',
-                                      type: SnackBarType.success,
-                                    );
-                                    final errorBar = AppSnackBar.build(
-                                      ctx,
-                                      message: 'Failed to restore snapshot. Current database preserved.',
-                                      type: SnackBarType.error,
-                                    );
+                                        if (confirmed == true && ctx.mounted) {
+                                          final noteProv = Provider.of<NoteProvider>(ctx, listen: false);
+                                          final finProv = Provider.of<FinancialManagerProvider>(ctx, listen: false);
+                                          final goalsProv = Provider.of<SavingsGoalProvider>(ctx, listen: false);
+                                          final splitProv = Provider.of<SplitBillProvider>(ctx, listen: false);
+                                          final periodProv = Provider.of<PeriodTrackerProvider>(ctx, listen: false);
+                                          final navigator = Navigator.of(ctx);
+                                          final messenger = ScaffoldMessenger.of(ctx);
+                                          final successBar = AppSnackBar.build(
+                                            ctx,
+                                            message: 'Data restored from save point',
+                                            type: SnackBarType.success,
+                                          );
+                                          final errorBar = AppSnackBar.build(
+                                            ctx,
+                                            message: 'Could not restore save point. Your current data is safe.',
+                                            type: SnackBarType.error,
+                                          );
 
-                                    final restored = await DatabaseHelper.instance.restoreSnapshot(snap.path);
-                                    if (restored) {
-                                      try {
-                                        await noteProv.refreshNotes();
-                                        await finProv.refresh();
-                                        await goalsProv.loadGoals();
-                                        await splitProv.loadSplitBills();
-                                        await periodProv.loadData();
-                                      } catch (_) {}
-                                      navigator.pop();
-                                      messenger.showSnackBar(successBar);
-                                    } else {
-                                      messenger.showSnackBar(errorBar);
-                                    }
-                                  }
-                                },
+                                          setSheetState(() => restoringPath = snap.path);
+                                          final restored = await DatabaseHelper.instance.restoreSnapshot(snap.path);
+                                          if (restored) {
+                                            try {
+                                              await noteProv.refreshNotes();
+                                              await finProv.refresh();
+                                              await goalsProv.loadGoals();
+                                              await splitProv.loadSplitBills();
+                                              await periodProv.loadData();
+                                            } catch (_) {}
+                                            if (ctx.mounted) {
+                                              AppHaptics.mediumImpact();
+                                              setSheetState(() {
+                                                restoringPath = null;
+                                                justRestoredPath = snap.path;
+                                              });
+                                              await Future.delayed(
+                                                reduceMotion
+                                                    ? const Duration(milliseconds: 120)
+                                                    : AppLayout.animTrustBeat,
+                                              );
+                                            }
+                                            if (navigator.canPop()) navigator.pop();
+                                            messenger.showSnackBar(successBar);
+                                          } else {
+                                            if (ctx.mounted) {
+                                              setSheetState(() => restoringPath = null);
+                                            }
+                                            messenger.showSnackBar(errorBar);
+                                          }
+                                        }
+                                      },
                                 style: OutlinedButton.styleFrom(
                                   visualDensity: VisualDensity.compact,
+                                  minimumSize: const Size(72, 40),
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                 ),
-                                child: const Text('Restore'),
+                                child: isRestoringThis
+                                    ? ExpressiveShapeMorphIndicator(
+                                        size: 16,
+                                        color: colorScheme.primary,
+                                      )
+                                    : isRestoredThis
+                                        ? Icon(Icons.check_circle_rounded, size: 18, color: colorScheme.primary)
+                                        : const Text('Restore'),
                               ),
                             ],
                           ),
@@ -745,12 +926,6 @@ class SettingsDialogs {
     AppBottomSheet.show(
       context: context,
       title: 'Account Names & Routing',
-      actions: [
-        FilledButton.tonal(
-          onPressed: () => saveAndClose(context),
-          child: const Text('Save'),
-        ),
-      ],
       child: StatefulBuilder(
         builder: (ctx, setModalState) {
           final cs = Theme.of(ctx).colorScheme;
@@ -1127,8 +1302,9 @@ class SettingsDialogs {
                       const SizedBox(width: AppLayout.spaceS),
                       FilledButton(
                         style: FilledButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          visualDensity: VisualDensity.standard,
+                          minimumSize: const Size(64, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         ),
                         onPressed: () async {
                           AppHaptics.mediumImpact();

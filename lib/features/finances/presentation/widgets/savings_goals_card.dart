@@ -324,7 +324,7 @@ class SavingsGoalsCard extends StatelessWidget {
               PopupMenuButton<String>(
                 icon: const Icon(Icons.more_vert_rounded, size: 20),
                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppLayout.radiusM)),
+                popUpAnimationStyle: AppLayout.popupAnimationStyle(context),
                 onSelected: (val) {
                   if (val == 'edit') {
                     SavingsGoalEditorSheet.show(context, goal: goal);
@@ -335,31 +335,56 @@ class SavingsGoalsCard extends StatelessWidget {
                   }
                 },
                 itemBuilder: (ctx) => [
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'deposit',
-                    child: ListTile(
-                      leading: Icon(Icons.add_circle_outline_rounded, size: 18),
-                      title: Text('Deposit / Withdraw'),
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
+                    height: 48,
+                    child: Row(
+                      children: [
+                        Icon(Icons.add_circle_outline_rounded, size: 20, color: colorScheme.onSurfaceVariant),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Text(
+                            'Deposit / Withdraw',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'edit',
-                    child: ListTile(
-                      leading: Icon(Icons.edit_outlined, size: 18),
-                      title: Text('Edit Goal'),
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
+                    height: 48,
+                    child: Row(
+                      children: [
+                        Icon(Icons.edit_outlined, size: 20, color: colorScheme.onSurfaceVariant),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Text(
+                            'Edit Goal',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   PopupMenuItem(
                     value: 'delete',
-                    child: ListTile(
-                      leading: Icon(Icons.delete_outline_rounded, size: 18, color: colorScheme.error),
-                      title: Text('Delete Goal', style: TextStyle(color: colorScheme.error)),
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
+                    height: 48,
+                    child: Row(
+                      children: [
+                        Icon(Icons.delete_outline_rounded, size: 20, color: colorScheme.error),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Delete Goal',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: colorScheme.error),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

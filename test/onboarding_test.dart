@@ -97,7 +97,7 @@ void main() {
       await tester.tap(find.text('Next'), warnIfMissed: false);
       await tester.pumpAndSettle();
       expect(find.text('Modular Powerups'), findsOneWidget);
-      expect(find.text('On-Device AI Assistant'), findsOneWidget);
+      expect(find.text('On-Device AI Assistant'), findsNothing);
 
       // Page 3 -> Page 4 (Ready to Explore!)
       await tester.tap(find.text('Next'), warnIfMissed: false);

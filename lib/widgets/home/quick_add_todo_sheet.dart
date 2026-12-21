@@ -5,6 +5,7 @@ import '../../core/services/app_haptics.dart';
 import '../../core/theme/app_layout.dart';
 import '../../core/ui/app_bottom_sheet.dart';
 import '../../core/ui/app_snack_bar.dart';
+import '../../core/ui/expressive_shape_morph_indicator.dart';
 import '../../features/notes/data/note_repository.dart';
 import 'package:note_taking_app/features/notes/providers/note_provider.dart';
 import '../../utils/widget_helper.dart';
@@ -281,8 +282,13 @@ class _QuickAddTodoSheetState extends State<QuickAddTodoSheet> {
                     constraints: const BoxConstraints(minHeight: 48),
                     child: FilledButton.icon(
                       onPressed: canSubmit ? () => _submit() : null,
-                      icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Add Task'),
+                      icon: _isSubmitting
+                          ? ExpressiveShapeMorphIndicator(
+                              size: 16,
+                              color: colorScheme.onPrimary,
+                            )
+                          : const Icon(Icons.add_rounded, size: 18),
+                      label: Text(_isSubmitting ? 'Adding...' : 'Add Task'),
                     ),
                   ),
                 ],

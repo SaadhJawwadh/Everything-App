@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:note_taking_app/features/finances/data/transaction_repository.dart';
 import 'package:note_taking_app/data/sms_contact.dart';
 import 'package:note_taking_app/services/sms_service.dart';
 import 'package:note_taking_app/core/theme/app_layout.dart';
+import 'package:note_taking_app/core/ui/expressive_shape_morph_indicator.dart';
 import 'package:note_taking_app/core/ui/expressive_sliver_app_bar.dart';
+import 'package:note_taking_app/core/ui/staggered_entrance.dart';
 import '../../../../core/ui/app_dialog.dart';
 
 class SmsContactsScreen extends StatefulWidget {
@@ -180,39 +181,29 @@ class _SmsContactsScreenState extends State<SmsContactsScreen> {
     ];
 
     return Scaffold(
-      body: AnimationLimiter(
-        child: CustomScrollView(
-          slivers: [
-            const ExpressiveSliverAppBar(
-              titleText: 'Financial Senders',
-              showBackButton: true,
-            ),
-            if (_loading)
-              const SliverFillRemaining(
-                child: Center(child: CircularProgressIndicator.adaptive()),
-              )
-            else
-              SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, i) {
-                    return AnimationConfiguration.staggeredList(
-                      position: i.clamp(0, 8),
-                      duration: AppLayout.animShort,
-                      child: SlideAnimation(
-                        verticalOffset: AppLayout.shouldReduceMotion(context) ? 0.0 : 16.0,
-                        curve: AppLayout.curveStrongEaseOut,
-                        child: FadeInAnimation(
-                          curve: AppLayout.curveStrongEaseOut,
-                          child: items[i],
-                        ),
-                      ),
-                    );
-                  },
-                  childCount: items.length,
-                ),
+      body: CustomScrollView(
+        slivers: [
+          const ExpressiveSliverAppBar(
+            titleText: 'Financial Senders',
+            showBackButton: true,
+          ),
+          if (_loading)
+            const SliverFillRemaining(
+              child: Center(child: ExpressiveShapeMorphIndicator(size: 40)),
+            )
+          else
+            SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, i) {
+                  return StaggeredEntrance(
+                    position: i,
+                    child: items[i],
+                  );
+                },
+                childCount: items.length,
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

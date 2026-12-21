@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:note_taking_app/core/ui/expressive_shape_morph_indicator.dart';
 import 'package:note_taking_app/features/story_cards/story_cards.dart';
 
 class _FakeStoryCardRenderService extends StoryCardRenderService {
@@ -530,7 +531,8 @@ void main() {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );
-      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) {
+      if (find.byType(ExpressiveShapeMorphIndicator).evaluate().isEmpty &&
+          find.byType(CircularProgressIndicator).evaluate().isEmpty) {
         break;
       }
     }

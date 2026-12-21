@@ -445,7 +445,9 @@ class _PeriodLogDashboardCardState extends State<PeriodLogDashboardCard> {
               ),
             ),
             AnimatedSize(
-              duration: AppLayout.animShort,
+              duration: AppLayout.shouldReduceMotion(context)
+                  ? Duration.zero
+                  : AppLayout.animShort,
               curve: AppLayout.curveStrongEaseOut,
               alignment: Alignment.topCenter,
               child: _symptomsExpanded

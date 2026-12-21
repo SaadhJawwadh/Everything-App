@@ -1,30 +1,96 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:provider/provider.dart';
 import '../../../../../core/services/app_haptics.dart';
 import '../../../../../core/theme/app_layout.dart';
 import '../../../../../core/ui/app_bottom_sheet.dart';
+import '../../../../../core/ui/app_card.dart';
 import '../../../../../core/ui/app_snack_bar.dart';
 import '../../../../../core/ui/expressive_sliver_app_bar.dart';
 import '../../../../../screens/changelog_screen.dart';
 import '../../../../../services/notification_service.dart';
 import '../../../../../utils/app_constants.dart';
+import '../../../../../utils/widget_helper.dart';
 import '../../../../../core/routes/app_router.dart';
 import '../../../../../widgets/home/home_tip_card.dart';
 import '../../../../../widgets/settings_widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
+import '../../../providers/settings_provider.dart';
 import '../onboarding_screen.dart';
 import '../settings_dialogs.dart';
 
-class AboutSettingsScreen extends StatelessWidget {
-  const AboutSettingsScreen({super.key});
+class AboutSettingsScreen extends StatefulWidget {
+  final String? highlightSettingId;
+
+  const AboutSettingsScreen({super.key, this.highlightSettingId});
+
+  @override
+  State<AboutSettingsScreen> createState() => _AboutSettingsScreenState();
+}
+
+class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
+  String? _activeHighlightId;
+  Timer? _highlightTimer;
+  bool _showAdvanced = false;
+  late final Future<PackageInfo> _packageInfoFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _packageInfoFuture = SettingsDialogs.getPackageInfo();
+    _activeHighlightId = widget.highlightSettingId;
+    if (_activeHighlightId == 'test_notifications') {
+      _showAdvanced = true;
+    }
+    if (_activeHighlightId != null) {
+      _highlightTimer = Timer(const Duration(milliseconds: 900), () {
+        if (mounted) {
+          setState(() => _activeHighlightId = null);
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _highlightTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _requestPinWidget(BuildContext context, String widgetType) async {
+    AppHaptics.mediumImpact();
+    final l10n = AppLocalizations.of(context);
+    final pinned = await WidgetHelper.requestPinWidget(widgetType);
+    if (!context.mounted) return;
+    AppSnackBar.showInfo(
+      context,
+      message: pinned
+          ? (l10n?.pinWidgetSent ?? 'Pin request sent to your launcher')
+          : (l10n?.pinWidgetUnsupported ??
+              'Launcher pinning not supported. Add from your home screen widget menu.'),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final horizontalPad = math.max(
+      AppLayout.spaceXL,
+      (screenWidth - AppLayout.maxContentWidth) / 2,
+    );
+
+    bool showFinances = true;
+    try {
+      showFinances = context.watch<SettingsProvider>().showFinancialManager;
+    } catch (_) {}
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -32,29 +98,109 @@ class AboutSettingsScreen extends StatelessWidget {
         physics: const BouncingScrollPhysics(),
         slivers: [
           ExpressiveSliverAppBar(
-            titleText: l10n?.aboutAndDeviceAi ?? l10n?.about ?? 'About & Guides',
+            titleText: l10n?.aboutAndDeviceAi ?? l10n?.about ?? 'About & Help',
             showBackButton: true,
           ),
           SliverPadding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppLayout.spaceXL,
-              vertical: AppLayout.spaceL,
+            padding: EdgeInsets.fromLTRB(
+              horizontalPad,
+              AppLayout.spaceL,
+              horizontalPad,
+              AppLayout.bottomScrollClearance(context, hasFab: false),
             ),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
+                if (!kIsWeb && Platform.isAndroid)
+                  SettingsSection(
+                    title: 'Home Screen Widgets',
+                    icon: Icons.widgets_outlined,
+                    accentColor: colorScheme.secondary,
+                    children: [
+                      SettingsTile(
+                        icon: Icons.checklist_rtl_rounded,
+                        iconColor: colorScheme.primary,
+                        title: 'Tasks & Notes Widget',
+                        subtitle: 'Interactive checklist with 1-tap completion and list switcher',
+                        isHighlighted: _activeHighlightId == 'home_screen_widgets',
+                        trailing: FilledButton.tonal(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(64, 48),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                          ),
+                          onPressed: () => _requestPinWidget(context, 'todo'),
+                          child: Text(l10n?.pinAction ?? 'Pin'),
+                        ),
+                        onTap: () => _requestPinWidget(context, 'todo'),
+                      ),
+                      if (showFinances)
+                        SettingsTile(
+                          icon: Icons.account_balance_wallet_outlined,
+                          iconColor: colorScheme.secondary,
+                          title: 'Finances Widget',
+                          subtitle: 'Daily and monthly balances with spending pace sparkline',
+                          isHighlighted: _activeHighlightId == 'home_screen_widgets',
+                          trailing: FilledButton.tonal(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(64, 48),
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                            ),
+                            onPressed: () => _requestPinWidget(context, 'finance'),
+                            child: Text(l10n?.pinAction ?? 'Pin'),
+                          ),
+                          onTap: () => _requestPinWidget(context, 'finance'),
+                        ),
+                    ],
+                  ),
                 SettingsSection(
-                  title: 'Community & Feedback',
-                  icon: Icons.favorite_outline_rounded,
-                  accentColor: Colors.amber.shade700,
+                  title: 'Guides & Updates',
+                  icon: Icons.explore_outlined,
+                  accentColor: colorScheme.primary,
+                  children: [
+                    SettingsTile(
+                      icon: Icons.lightbulb_outline_rounded,
+                      iconColor: colorScheme.tertiary,
+                      title: 'Tips & Gestural Shortcuts',
+                      subtitle: 'Discover pro gestures, shortcuts, and time-savers',
+                      isHighlighted: _activeHighlightId == 'tips_and_gestures',
+                      showArrow: true,
+                      onTap: () => _showTipsSheet(context),
+                    ),
+                    SettingsTile(
+                      icon: Icons.rocket_launch_outlined,
+                      iconColor: colorScheme.secondary,
+                      title: 'Replay Setup & Intro',
+                      subtitle: 'Revisit theme, modules, and welcome tour',
+                      isHighlighted: _activeHighlightId == 'onboarding_replay',
+                      showArrow: true,
+                      onTap: () {
+                        AppRouter.push(context, const OnboardingScreen(isReplay: true));
+                      },
+                    ),
+                    SettingsTile(
+                      icon: Icons.history_rounded,
+                      iconColor: colorScheme.primary,
+                      title: 'What\'s New / Changelog',
+                      subtitle: 'View recent features and improvements',
+                      isHighlighted: _activeHighlightId == 'changelog',
+                      showArrow: true,
+                      onTap: () => AppRouter.push(context, const ChangelogScreen()),
+                    ),
+                  ],
+                ),
+                SettingsSection(
+                  title: 'Feedback & App Info',
+                  icon: Icons.info_outline_rounded,
+                  accentColor: colorScheme.onSurfaceVariant,
                   children: [
                     SettingsTile(
                       icon: Icons.star_outline_rounded,
-                      iconColor: Colors.amber.shade700,
-                      iconBackgroundColor: Colors.amber.withValues(alpha: 0.2),
+                      iconColor: colorScheme.tertiary,
+                      iconBackgroundColor: colorScheme.tertiaryContainer.withValues(alpha: 0.6),
                       title: 'Rate & Feedback',
                       subtitle: defaultTargetPlatform == TargetPlatform.iOS
                           ? 'Love the app? Rate us on the App Store'
                           : 'Love the app? Rate us on the Play Store',
+                      isHighlighted: _activeHighlightId == 'rate_feedback',
                       trailing: Icon(
                         Icons.open_in_new_rounded,
                         size: 18,
@@ -70,72 +216,12 @@ class AboutSettingsScreen extends StatelessWidget {
                         }
                       },
                     ),
-                    SettingsTile(
-                      icon: Icons.history_rounded,
-                      iconColor: colorScheme.primary,
-                      title: 'Changelog',
-                      subtitle: 'View version release logs',
-                      showArrow: true,
-                      onTap: () => AppRouter.push(context, const ChangelogScreen()),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppLayout.spaceL),
-                SettingsSection(
-                  title: 'Diagnostics & Onboarding',
-                  icon: Icons.handyman_outlined,
-                  accentColor: colorScheme.secondary,
-                  children: [
-                    SettingsTile(
-                      icon: Icons.notifications_active_outlined,
-                      iconColor: colorScheme.primary,
-                      title: 'Test Notifications',
-                      subtitle: 'Trigger a sample diagnostic alert immediately',
-                      showArrow: true,
-                      onTap: () async {
-                        AppHaptics.selectionClick();
-                        await NotificationService.showTestNotification();
-                        if (context.mounted) {
-                          AppSnackBar.showInfo(
-                            context,
-                            message: 'Test notification sent! Check your notification shade.',
-                            duration: const Duration(seconds: 2),
-                          );
-                        }
-                      },
-                    ),
-                    SettingsTile(
-                      icon: Icons.rocket_launch_outlined,
-                      iconColor: colorScheme.secondary,
-                      title: 'Replay Setup & Intro',
-                      subtitle: 'Configure theme, modules, and AI assistant',
-                      showArrow: true,
-                      onTap: () {
-                        AppRouter.push(context, const OnboardingScreen(isReplay: true));
-                      },
-                    ),
-                    SettingsTile(
-                      icon: Icons.lightbulb_outline_rounded,
-                      iconColor: Colors.amber.shade700,
-                      title: 'Tips & Gestural Shortcuts',
-                      subtitle: 'Discover pro gestures, shortcuts, and features',
-                      showArrow: true,
-                      onTap: () => _showTipsSheet(context),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppLayout.spaceL),
-                SettingsSection(
-                  title: 'Application Information',
-                  icon: Icons.info_outline_rounded,
-                  accentColor: colorScheme.onSurfaceVariant,
-                  children: [
                     FutureBuilder<PackageInfo>(
-                      future: PackageInfo.fromPlatform(),
+                      future: _packageInfoFuture,
                       builder: (context, snapshot) {
                         final version = snapshot.hasData
                             ? 'v${snapshot.data!.version}+${snapshot.data!.buildNumber}'
-                            : 'Loading...';
+                            : 'Everything App';
                         return SettingsTile(
                           icon: Icons.info_outline_rounded,
                           iconColor: colorScheme.tertiary,
@@ -148,7 +234,52 @@ class AboutSettingsScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                SizedBox(height: AppLayout.bottomScrollClearance(context)),
+                // Collapsed Advanced / Troubleshooting disclosure
+                AppCard(
+                  backgroundColor: theme.brightness == Brightness.dark
+                      ? colorScheme.surfaceContainerHigh
+                      : colorScheme.surfaceContainer,
+                  padding: EdgeInsets.zero,
+                  child: Theme(
+                    data: theme.copyWith(dividerColor: Colors.transparent),
+                    child: ExpansionTile(
+                      initiallyExpanded: _showAdvanced,
+                      onExpansionChanged: (expanded) {
+                        AppHaptics.selectionClick();
+                        setState(() => _showAdvanced = expanded);
+                      },
+                      leading: Icon(Icons.build_outlined, size: 20, color: colorScheme.onSurfaceVariant),
+                      title: Text(
+                        'Advanced & Troubleshooting',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      children: [
+                        SettingsTile(
+                          icon: Icons.notifications_active_outlined,
+                          iconColor: colorScheme.primary,
+                          title: 'Test Notifications',
+                          subtitle: 'Send a sample alert to check notification permissions',
+                          isHighlighted: _activeHighlightId == 'test_notifications',
+                          showArrow: true,
+                          onTap: () async {
+                            AppHaptics.selectionClick();
+                            await NotificationService.showTestNotification();
+                            if (context.mounted) {
+                              AppSnackBar.showInfo(
+                                context,
+                                message: 'Sample notification sent. Check your notification shade.',
+                                duration: const Duration(seconds: 2),
+                              );
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ]),
             ),
           ),
@@ -172,6 +303,7 @@ class AboutSettingsScreen extends StatelessWidget {
         ),
         child: ListView.separated(
           shrinkWrap: true,
+          physics: const BouncingScrollPhysics(),
           itemCount: tips.length,
           separatorBuilder: (_, __) => Divider(
             height: 1,
@@ -180,7 +312,7 @@ class AboutSettingsScreen extends StatelessWidget {
           itemBuilder: (ctx, index) {
             final tip = tips[index];
             return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12.0),
+              padding: const EdgeInsets.symmetric(vertical: AppLayout.spaceM),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -213,12 +345,12 @@ class AboutSettingsScreen extends StatelessWidget {
                           ),
                         ),
                         if (tip.actionLabel != null && tip.onAction != null) ...[
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 4),
                           TextButton(
                             style: TextButton.styleFrom(
-                              padding: EdgeInsets.zero,
-                              minimumSize: const Size(0, 32),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              minimumSize: const Size(48, 48),
+                              alignment: AlignmentDirectional.centerStart,
                             ),
                             onPressed: () {
                               Navigator.pop(ctx);

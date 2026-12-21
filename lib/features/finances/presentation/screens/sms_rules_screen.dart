@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:note_taking_app/core/services/app_haptics.dart';
-import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:provider/provider.dart';
 import 'package:note_taking_app/features/settings/providers/settings_provider.dart';
 import 'package:note_taking_app/features/finances/data/transaction_repository.dart';
@@ -12,6 +11,8 @@ import 'package:note_taking_app/services/sms_constants.dart';
 import 'package:note_taking_app/core/theme/app_layout.dart';
 import 'package:note_taking_app/core/theme/app_theme.dart';
 import 'package:note_taking_app/core/ui/expressive_sliver_app_bar.dart';
+import 'package:note_taking_app/core/ui/expressive_wavy_progress.dart';
+import 'package:note_taking_app/core/ui/staggered_entrance.dart';
 import 'package:note_taking_app/l10n/app_localizations.dart';
 import 'package:note_taking_app/data/custom_sms_rule.dart';
 import 'package:note_taking_app/features/finances/presentation/widgets/teach_sms_rule_sheet.dart';
@@ -33,6 +34,8 @@ class _SmsRulesScreenState extends State<SmsRulesScreen> {
   final _expenseRuleController = TextEditingController();
   final _incomeRuleController = TextEditingController();
   final _testSmsController = TextEditingController();
+  bool _isRescanning = false;
+  String? _lastRescanMessage;
 
   @override
   void dispose() {
@@ -113,26 +116,22 @@ class _SmsRulesScreenState extends State<SmsRulesScreen> {
     }
   }
 
-  void _performManualSmsSync(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Scanning SMS inbox for bank transactions...'),
-        duration: Duration(seconds: 2),
-      ),
-    );
+  Future<void> _performManualSmsSync(BuildContext context) async {
+    if (_isRescanning) return;
+    AppHaptics.selectionClick();
+    setState(() {
+      _isRescanning = true;
+      _lastRescanMessage = null;
+    });
     final count = await SmsService.performDailySyncManualTrigger();
     if (!mounted) return;
-    messenger.clearSnackBars();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          count > 0
-              ? 'Synced $count new bank transaction${count == 1 ? "" : "s"} successfully.'
-              : 'SMS scan complete. No new bank transactions found.',
-        ),
-      ),
-    );
+    final msg = count > 0
+        ? 'Synced $count new bank transaction${count == 1 ? "" : "s"} successfully.'
+        : 'SMS scan complete. No new bank transactions found.';
+    setState(() {
+      _isRescanning = false;
+      _lastRescanMessage = msg;
+    });
   }
 
   @override
@@ -153,6 +152,79 @@ class _SmsRulesScreenState extends State<SmsRulesScreen> {
                 onPressed: _confirmRestoreDefaults,
               ),
             ],
+          ),
+          SliverToBoxAdapter(
+            child: AnimatedSize(
+              duration: AppLayout.shouldReduceMotion(context)
+                  ? Duration.zero
+                  : AppLayout.animFast,
+              curve: AppLayout.curveStrongEaseOut,
+              alignment: Alignment.topCenter,
+              child: (_isRescanning || _lastRescanMessage != null)
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: cs.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                          border: Border.all(
+                            color: cs.primary.withValues(alpha: 0.30),
+                            width: 1.0,
+                          ),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  _isRescanning
+                                      ? Icons.sms_outlined
+                                      : Icons.check_circle_outline_rounded,
+                                  size: 18,
+                                  color: cs.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _isRescanning
+                                        ? 'Scanning SMS inbox for bank transactions...'
+                                        : _lastRescanMessage!,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: tt.bodySmall?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: cs.onSurface,
+                                    ),
+                                  ),
+                                ),
+                                if (!_isRescanning)
+                                  IconButton(
+                                    icon: const Icon(Icons.close_rounded, size: 18),
+                                    tooltip: 'Dismiss',
+                                    constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                                    padding: EdgeInsets.zero,
+                                    onPressed: () => setState(() => _lastRescanMessage = null),
+                                  ),
+                              ],
+                            ),
+                            if (_isRescanning) ...[
+                              const SizedBox(height: 8),
+                              ExpressiveWavyLinearProgress(
+                                height: 4.0,
+                                color: cs.primary,
+                                backgroundColor: cs.primaryContainer.withValues(alpha: 0.4),
+                                semanticLabel: 'Scanning SMS inbox',
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
           ),
           SliverToBoxAdapter(
             child: Consumer<SettingsProvider>(
@@ -811,22 +883,12 @@ class _SmsRulesScreenState extends State<SmsRulesScreen> {
             const SizedBox(height: 32),
           ];
 
-          return AnimationLimiter(
-            child: Column(
-              children: List.generate(
-                items.length,
-                (index) => AnimationConfiguration.staggeredList(
-                  position: index.clamp(0, 8),
-                  duration: AppLayout.animShort,
-                  child: SlideAnimation(
-                    verticalOffset: AppLayout.shouldReduceMotion(context) ? 0.0 : 16.0,
-                    curve: AppLayout.curveStrongEaseOut,
-                    child: FadeInAnimation(
-                      curve: AppLayout.curveStrongEaseOut,
-                      child: items[index],
-                    ),
-                  ),
-                ),
+          return Column(
+            children: List.generate(
+              items.length,
+              (index) => StaggeredEntrance(
+                position: index,
+                child: items[index],
               ),
             ),
           );

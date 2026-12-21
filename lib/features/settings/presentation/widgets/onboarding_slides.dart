@@ -154,6 +154,7 @@ class OnboardingWelcomeSlide extends StatelessWidget {
               final scanned = await AppRouter.push<String>(context, const QrScannerScreen());
               if (scanned != null && scanned.isNotEmpty && context.mounted) {
                 BuildContext? progressCtx;
+                var pairingCancelled = false;
                 try {
                   final map = json.decode(scanned) as Map<String, dynamic>;
                   final pairCode = map['code']?.toString() ?? scanned;
@@ -169,59 +170,94 @@ class OnboardingWelcomeSlide extends StatelessWidget {
                   final periodProvider = Provider.of<PeriodTrackerProvider>(context, listen: false);
 
                   unawaited(
-                    showDialog<void>(
+                    AppDialog.show<void>(
                       context: context,
                       barrierDismissible: false,
                       builder: (dCtx) {
                         progressCtx = dCtx;
-                        return const AlertDialog(
-                          content: Column(
+                        return AppDialog(
+                          title: 'Pairing Device',
+                          content: const Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               ExpressiveShapeMorphIndicator(size: 40),
                               SizedBox(height: AppLayout.spaceM),
-                              Text('Pairing & syncing with primary device...'),
+                              Text('Connecting & syncing with your primary device...'),
                             ],
                           ),
+                          confirmLabel: 'Cancel',
+                          onConfirm: () {
+                            pairingCancelled = true;
+                            Navigator.of(dCtx).pop();
+                          },
                         );
                       },
                     ),
                   );
 
-                  await syncProvider.pairNewDevice(
-                    deviceName: map['name']?.toString() ?? 'Primary Phone',
-                    pairCode: pairCode,
-                    targetIp: ip,
-                    targetPort: map['port'] is int ? map['port'] as int : int.tryParse('${map['port']}') ?? 8765,
-                    remoteDeviceId: map['deviceId']?.toString(),
-                    role: 'SECONDARY',
-                  );
-                  await syncProvider.syncBiDirectional(
-                    onCompleted: () {
-                      noteProvider.refreshNotes();
-                      finProvider.refresh();
-                      splitProvider.loadSplitBills();
-                      goalsProvider.loadGoals();
-                      periodProvider.loadData();
-                    },
-                  );
+                  await syncProvider
+                      .pairNewDevice(
+                        deviceName: map['name']?.toString() ?? 'Primary Phone',
+                        pairCode: pairCode,
+                        targetIp: ip,
+                        targetPort: map['port'] is int
+                            ? map['port'] as int
+                            : int.tryParse('${map['port']}') ?? 8765,
+                        remoteDeviceId: map['deviceId']?.toString(),
+                        role: 'SECONDARY',
+                      )
+                      .timeout(const Duration(seconds: 25));
+                  if (pairingCancelled) return;
+                  await syncProvider
+                      .syncBiDirectional(
+                        onCompleted: () {
+                          noteProvider.refreshNotes();
+                          finProvider.refresh();
+                          splitProvider.loadSplitBills();
+                          goalsProvider.loadGoals();
+                          periodProvider.loadData();
+                        },
+                      )
+                      .timeout(const Duration(seconds: 25));
+                  if (pairingCancelled) return;
                   if (progressCtx != null && progressCtx!.mounted) {
                     Navigator.of(progressCtx!).pop();
                   }
                   if (context.mounted) {
                     onFinishOnboarding();
                   }
+                } on TimeoutException {
+                  if (progressCtx != null && progressCtx!.mounted) {
+                    Navigator.of(progressCtx!).pop();
+                  }
+                  if (!pairingCancelled && context.mounted) {
+                    unawaited(
+                      AppDialog.show(
+                        context: context,
+                        builder: (dCtx) => AppDialog(
+                          title: 'Connection Timed Out',
+                          content: const Text(
+                            'Your primary device did not respond in time. Check that both devices are on the same Wi-Fi network and try scanning again.',
+                          ),
+                          confirmLabel: 'OK',
+                          onConfirm: () => Navigator.of(dCtx).pop(),
+                        ),
+                      ),
+                    );
+                  }
                 } catch (e) {
                   if (progressCtx != null && progressCtx!.mounted) {
                     Navigator.of(progressCtx!).pop();
                   }
-                  if (context.mounted) {
+                  if (!pairingCancelled && context.mounted) {
                     unawaited(
                       AppDialog.show(
                         context: context,
                         builder: (dCtx) => AppDialog(
                           title: 'Pairing Failed',
-                          content: Text('Could not pair with the primary device: $e'),
+                          content: Text(
+                            'Could not pair with the primary device. Make sure both devices are on the same Wi-Fi and try again.\n\nDetails: $e',
+                          ),
                           confirmLabel: 'OK',
                           onConfirm: () => Navigator.of(dCtx).pop(),
                         ),
@@ -1053,38 +1089,38 @@ class OnboardingModulesSlide extends StatelessWidget {
                   },
                 ),
               ),
-              const SizedBox(height: AppLayout.spaceM),
-              // Consolidated Hardware-Aware On-Device AI Toggle (Step 3)
-              AppCard(
-                padding: const EdgeInsets.symmetric(horizontal: AppLayout.spaceL, vertical: AppLayout.spaceS),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      secondary: Icon(Icons.auto_awesome_rounded, color: theme.colorScheme.primary),
-                      title: Text(
-                        AppLocalizations.of(context)?.onboardingAiSectionTitle ?? 'On-Device AI Assistant',
-                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                        overflow: TextOverflow.ellipsis,
+              if (settings.isDeviceAiSupported) ...[
+                const SizedBox(height: AppLayout.spaceM),
+                // Consolidated Hardware-Aware On-Device AI Toggle (Invariant 3)
+                AppCard(
+                  padding: const EdgeInsets.symmetric(horizontal: AppLayout.spaceL, vertical: AppLayout.spaceS),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        secondary: Icon(Icons.auto_awesome_rounded, color: theme.colorScheme.primary),
+                        title: Text(
+                          AppLocalizations.of(context)?.onboardingAiSectionTitle ?? 'On-Device AI Assistant',
+                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          settings.isGenAiSupported
+                              ? 'Gemini Nano hardware acceleration detected on device.'
+                              : 'On-device semantic categorization & smart tags ready (100% offline).',
+                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                        value: settings.useOnDeviceAi,
+                        onChanged: (val) {
+                          AppHaptics.selectionClick();
+                          settings.setUseOnDeviceAi(val);
+                        },
                       ),
-                      subtitle: Text(
-                        settings.isGenAiSupported
-                            ? 'Gemini Nano hardware acceleration detected on device.'
-                            : (settings.isEmbeddingSupported
-                                ? 'On-device semantic categorization & smart tags ready (100% offline).'
-                                : 'Offline rule-based categorization & smart SMS parsing enabled.'),
-                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                      ),
-                      value: settings.useOnDeviceAi,
-                      onChanged: (val) {
-                        AppHaptics.selectionClick();
-                        settings.setUseOnDeviceAi(val);
-                      },
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              ],
               const SizedBox(height: AppLayout.spaceM),
             ],
           ),

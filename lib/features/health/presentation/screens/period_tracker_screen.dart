@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import '../../../../core/services/app_haptics.dart';
-import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
+import '../../../../core/ui/staggered_entrance.dart';
 import '../../../../core/routes/app_router.dart';
 import '../../../../widgets/skeleton_card.dart';
 import 'package:note_taking_app/features/settings/presentation/screens/settings_screen.dart';
+import 'package:note_taking_app/features/settings/presentation/screens/sections/finances_settings_screen.dart';
 import 'package:note_taking_app/features/settings/providers/settings_provider.dart';
 import '../../providers/period_tracker_provider.dart';
 import '../widgets/cycle_phase_hero_card.dart';
@@ -19,7 +20,6 @@ import '../widgets/daily_health_log_sheet.dart';
 import '../widgets/period_log_editor_sheet.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../widgets/cycle_history_and_correlations_card.dart';
-import '../widgets/period_alert_preferences_sheet.dart';
 
 class PeriodTrackerScreen extends StatefulWidget {
   static final ValueNotifier<DateTime?> openLogEditorNotifier = ValueNotifier<DateTime?>(null);
@@ -84,11 +84,15 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
       _selectedDay = todayUtc;
     });
     if (_scrollController.hasClients) {
-      _scrollController.animateTo(
-        0,
-        duration: AppLayout.animDefault,
-        curve: AppLayout.curveStrongEaseInOut,
-      );
+      if (AppLayout.shouldReduceMotion(context)) {
+        _scrollController.jumpTo(0);
+      } else {
+        _scrollController.animateTo(
+          0,
+          duration: AppLayout.animDefault,
+          curve: AppLayout.curveStrongEaseInOut,
+        );
+      }
     }
   }
 
@@ -250,25 +254,28 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
   Widget build(BuildContext context) {
     return Consumer<PeriodTrackerProvider>(
       builder: (context, provider, child) {
+        final reduceMotion = AppLayout.shouldReduceMotion(context);
+        final Widget content;
         if (provider.isLoading) {
-          return Scaffold(
+          content = Scaffold(
+            key: const ValueKey('period_loading'),
+            backgroundColor: Colors.transparent,
             body: SafeArea(
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                 children: const [
-                  SkeletonCard(height: 64),
+                  SkeletonCard.searchRow(height: 60),
                   SizedBox(height: 12),
-                  SkeletonCard(height: 180),
+                  SkeletonCard.heroMetric(height: 176),
                   SizedBox(height: 12),
-                  SkeletonCard(height: 120),
+                  SkeletonCard(height: 300),
                   SizedBox(height: 12),
-                  SkeletonCard(height: 320),
+                  SkeletonCard.noteList(height: 112),
                 ],
               ),
             ),
           );
-        }
-
+        } else {
         final theme = Theme.of(context);
         final colorScheme = theme.colorScheme;
         final isDark = theme.brightness == Brightness.dark;
@@ -276,7 +283,6 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
         final settings = context.watch<SettingsProvider>();
         final l10n = AppLocalizations.of(context);
         final isDiscreet = settings.isDiscreetHealthMode;
-        final reduceMotion = AppLayout.shouldReduceMotion(context);
         final isDualPane = MediaQuery.sizeOf(context).width >= AppLayout.breakpointMedium;
         final mediaPadding = MediaQuery.paddingOf(context);
         final cycleLengths = provider.cycleHistory
@@ -333,12 +339,12 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
           isDiscreetMode: isDiscreet,
         );
 
-        return Scaffold(
+        content = Scaffold(
+          key: const ValueKey('period_loaded'),
           backgroundColor: Colors.transparent,
           body: RefreshIndicator(
             onRefresh: () => provider.loadData(),
-            child: AnimationLimiter(
-              child: CustomScrollView(
+            child: CustomScrollView(
                 controller: _scrollController,
                 scrollCacheExtent: const ScrollCacheExtent.pixels(600.0),
                 slivers: [
@@ -454,11 +460,15 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
                                     _selectedDay = todayUtc;
                                   });
                                   if (_scrollController.hasClients) {
-                                    await _scrollController.animateTo(
-                                      0,
-                                      duration: AppLayout.animDefault,
-                                      curve: AppLayout.curveStrongEaseInOut,
-                                    );
+                                    if (reduceMotion) {
+                                      _scrollController.jumpTo(0);
+                                    } else {
+                                      await _scrollController.animateTo(
+                                        0,
+                                        duration: AppLayout.animDefault,
+                                        curve: AppLayout.curveStrongEaseInOut,
+                                      );
+                                    }
                                   }
                                 },
                               ),
@@ -467,21 +477,9 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
                                 tooltip: 'Health Tools',
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                                elevation: 3,
-                                shadowColor: colorScheme.shadow.withValues(alpha: 0.15),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(AppLayout.radiusXL),
-                                  side: BorderSide(
-                                    color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-                                    width: 1,
-                                  ),
-                                ),
-                                color: colorScheme.surfaceContainerHigh,
+                                popUpAnimationStyle: AppLayout.popupAnimationStyle(context),
                                 onSelected: (value) {
-                                  if (value == 'toggle_discreet') {
-                                    AppHaptics.lightImpact();
-                                    context.read<SettingsProvider>().setIsDiscreetHealthMode(!isDiscreet);
-                                  } else if (value == 'log_period') {
+                                  if (value == 'log_period') {
                                     PeriodLogEditorSheet.show(
                                       context: context,
                                       defaultStartDate: _selectedDay ?? DateTime.now(),
@@ -490,31 +488,11 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
                                   } else if (value == 'phase_guide') {
                                     _showPhaseGuideDialog(context);
                                   } else if (value == 'alert_prefs') {
-                                    PeriodAlertPreferencesSheet.show(context);
+                                    AppRouter.push(context, const FinancesSettingsScreen())
+                                        .then((_) => provider.loadData());
                                   }
                                 },
                                 itemBuilder: (ctx) => [
-                                  PopupMenuItem(
-                                    value: 'toggle_discreet',
-                                    height: 48,
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          isDiscreet ? Icons.visibility_rounded : Icons.visibility_off_rounded,
-                                          size: 20,
-                                          color: colorScheme.primary,
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Text(
-                                          isDiscreet ? 'Disable Discreet Mode' : 'Discreet Privacy Mode',
-                                          style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
-                                                color: colorScheme.onSurface,
-                                                fontWeight: FontWeight.w500,
-                                              ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
                                   PopupMenuItem(
                                     value: 'log_period',
                                     height: 48,
@@ -522,7 +500,17 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
                                       children: [
                                         Icon(Icons.edit_calendar_rounded, size: 20, color: colorScheme.primary),
                                         const SizedBox(width: 12),
-                                        Text('Log Cycle & Symptoms', style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                                        Expanded(
+                                          child: Text(
+                                            'Log Cycle & Symptoms',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                                                  color: colorScheme.onSurface,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                          ),
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -533,7 +521,17 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
                                       children: [
                                         Icon(Icons.menu_book_rounded, size: 20, color: colorScheme.onSurfaceVariant),
                                         const SizedBox(width: 12),
-                                        Text('Cycle Phase Guide', style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface, fontWeight: FontWeight.w500)),
+                                        Expanded(
+                                          child: Text(
+                                            'Cycle Phase Guide',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                                                  color: colorScheme.onSurface,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                          ),
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -544,12 +542,16 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
                                       children: [
                                         Icon(Icons.notifications_active_outlined, size: 20, color: colorScheme.primary),
                                         const SizedBox(width: 12),
-                                        Text(
-                                          l10n?.reminderSettings ?? 'Alert Preferences',
-                                          style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
-                                                color: colorScheme.onSurface,
-                                                fontWeight: FontWeight.w500,
-                                              ),
+                                        Expanded(
+                                          child: Text(
+                                            l10n?.reminderSettings ?? 'Alert Preferences',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                                                  color: colorScheme.onSurface,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -574,28 +576,20 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
                   ),
                   // ── Hero Moon Phase Card ──────────────────────────────────
                   SliverToBoxAdapter(
-                    child: AnimationConfiguration.staggeredList(
+                    child: StaggeredEntrance(
                       position: 0,
-                      duration: AppLayout.animShort,
-                      child: SlideAnimation(
-                        verticalOffset: reduceMotion ? 0.0 : 16.0,
-                        curve: AppLayout.curveStrongEaseOut,
-                        child: FadeInAnimation(
-                          curve: AppLayout.curveStrongEaseOut,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                            child: CyclePhaseHeroCard(
-                              phase: provider.currentPhase,
-                              description: provider.phaseDescription,
-                              cycleDay: provider.currentCycleDay,
-                              avgCycleLength: provider.avgCycleLength,
-                              phaseColor: phaseColor,
-                              predictionStatus: predictionStatus,
-                              isDiscreetMode: isDiscreet,
-                              isRevealed: _isPeeking,
-                              onToggleReveal: () => setState(() => _isPeeking = !_isPeeking),
-                            ),
-                          ),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        child: CyclePhaseHeroCard(
+                          phase: provider.currentPhase,
+                          description: provider.phaseDescription,
+                          cycleDay: provider.currentCycleDay,
+                          avgCycleLength: provider.avgCycleLength,
+                          phaseColor: phaseColor,
+                          predictionStatus: predictionStatus,
+                          isDiscreetMode: isDiscreet,
+                          isRevealed: _isPeeking,
+                          onToggleReveal: () => setState(() => _isPeeking = !_isPeeking),
                         ),
                       ),
                     ),
@@ -652,81 +646,49 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
                   else ...[
                     // ── Period & Ovulation Calendar Card ──────────────────
                     SliverToBoxAdapter(
-                      child: AnimationConfiguration.staggeredList(
+                      child: StaggeredEntrance(
                         position: 1,
-                        duration: AppLayout.animShort,
-                        child: SlideAnimation(
-                          verticalOffset: reduceMotion ? 0.0 : 16.0,
-                          curve: AppLayout.curveStrongEaseOut,
-                          child: FadeInAnimation(
-                            curve: AppLayout.curveStrongEaseOut,
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                              child: calendarCard,
-                            ),
-                          ),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                          child: calendarCard,
                         ),
                       ),
                     ),
 
                     // ── Selected-Day Logging Dashboard Card ───────────────
                     SliverToBoxAdapter(
-                      child: AnimationConfiguration.staggeredList(
+                      child: StaggeredEntrance(
                         position: 2,
-                        duration: AppLayout.animShort,
-                        child: SlideAnimation(
-                          verticalOffset: reduceMotion ? 0.0 : 16.0,
-                          curve: AppLayout.curveStrongEaseOut,
-                          child: FadeInAnimation(
-                            curve: AppLayout.curveStrongEaseOut,
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                              child: dashboardCard,
-                            ),
-                          ),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                          child: dashboardCard,
                         ),
                       ),
                     ),
 
                     // ── Cycle Statistical Insights Card ───────────────────
                     SliverToBoxAdapter(
-                      child: AnimationConfiguration.staggeredList(
+                      child: StaggeredEntrance(
                         position: 3,
-                        duration: AppLayout.animShort,
-                        child: SlideAnimation(
-                          verticalOffset: reduceMotion ? 0.0 : 16.0,
-                          curve: AppLayout.curveStrongEaseOut,
-                          child: FadeInAnimation(
-                            curve: AppLayout.curveStrongEaseOut,
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                              child: insightsCard,
-                            ),
-                          ),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                          child: insightsCard,
                         ),
                       ),
                     ),
 
                     // ── Cycle History & Phase-Symptom Correlations ─────────
                     SliverToBoxAdapter(
-                      child: AnimationConfiguration.staggeredList(
+                      child: StaggeredEntrance(
                         position: 4,
-                        duration: AppLayout.animShort,
-                        child: SlideAnimation(
-                          verticalOffset: reduceMotion ? 0.0 : 16.0,
-                          curve: AppLayout.curveStrongEaseOut,
-                          child: FadeInAnimation(
-                            curve: AppLayout.curveStrongEaseOut,
-                            child: Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                16,
-                                12,
-                                16,
-                                AppLayout.bottomScrollClearance(context),
-                              ),
-                              child: historyCard,
-                            ),
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            16,
+                            12,
+                            16,
+                            AppLayout.bottomScrollClearance(context),
                           ),
+                          child: historyCard,
                         ),
                       ),
                     ),
@@ -734,7 +696,13 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
                 ],
               ),
             ),
-          ),
+          );
+        }
+
+        return AnimatedSwitcher(
+          duration: reduceMotion ? Duration.zero : AppLayout.animFast,
+          transitionBuilder: AppLayout.reducedFadeTransitionBuilder,
+          child: content,
         );
       },
     );

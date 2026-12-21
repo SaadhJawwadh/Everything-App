@@ -6,6 +6,7 @@ import '../../../../core/theme/app_layout.dart';
 import '../../../../core/utils/app_formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../core/routes/app_router.dart';
+import '../../../../core/ui/expressive_shape_morph_indicator.dart';
 import '../../../../widgets/bouncing_widget.dart';
 import '../../../settings/presentation/screens/settings_screen.dart';
 import '../../../settings/providers/settings_provider.dart';
@@ -260,15 +261,10 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
                     child: Padding(
                       padding: const EdgeInsets.all(8.0),
                       child: finProvider.isSmsSyncing
-                          ? SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  colorScheme.primary,
-                                ),
-                              ),
+                          ? ExpressiveShapeMorphIndicator(
+                              size: 20,
+                              color: colorScheme.primary,
+                              semanticLabel: 'Syncing SMS',
                             )
                           : const Icon(Icons.sms_outlined),
                     ),
@@ -282,16 +278,7 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
           tooltip: l10n?.financesTools ?? 'Finances Tools',
           padding: EdgeInsets.zero,
           constraints: actionConstraints,
-          elevation: 3,
-          shadowColor: colorScheme.shadow.withValues(alpha: 0.15),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppLayout.radiusXL),
-            side: BorderSide(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-              width: 1,
-            ),
-          ),
-          color: colorScheme.surfaceContainerHigh,
+          popUpAnimationStyle: AppLayout.popupAnimationStyle(context),
           onSelected: (value) {
             if (value == 'savings_goals') {
               widget.onOpenSavingsGoals();
@@ -339,12 +326,16 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
                     children: [
                       Icon(Icons.flash_on_rounded, size: 20, color: colorScheme.primary),
                       const SizedBox(width: 12),
-                      Text(
-                        'SMS & Bank Automation',
-                        style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
-                              color: colorScheme.onSurface,
-                              fontWeight: FontWeight.w500,
-                            ),
+                      Expanded(
+                        child: Text(
+                          'SMS & Bank Automation',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurface,
+                                fontWeight: FontWeight.w500,
+                              ),
+                        ),
                       ),
                     ],
                   ),
@@ -357,12 +348,16 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
                     children: [
                       Icon(Icons.flag_rounded, size: 20, color: colorScheme.primary),
                       const SizedBox(width: 12),
-                      Text(
-                        'Savings Goals & Pockets',
-                        style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
-                              color: colorScheme.onSurface,
-                              fontWeight: FontWeight.w500,
-                            ),
+                      Expanded(
+                        child: Text(
+                          'Savings Goals & Pockets',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurface,
+                                fontWeight: FontWeight.w500,
+                              ),
+                        ),
                       ),
                     ],
                   ),
@@ -375,12 +370,16 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
                     children: [
                       Icon(Icons.repeat_outlined, size: 20, color: colorScheme.onSurfaceVariant),
                       const SizedBox(width: 12),
-                      Text(
-                        'Recurring Subscriptions',
-                        style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
-                              color: colorScheme.onSurface,
-                              fontWeight: FontWeight.w500,
-                            ),
+                      Expanded(
+                        child: Text(
+                          'Recurring Subscriptions',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurface,
+                                fontWeight: FontWeight.w500,
+                              ),
+                        ),
                       ),
                     ],
                   ),
@@ -393,12 +392,16 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
                     children: [
                       Icon(Icons.swap_horiz_rounded, size: 20, color: colorScheme.primary),
                       const SizedBox(width: 12),
-                      Text(
-                        'Transfer Between Accounts',
-                        style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
-                              color: colorScheme.onSurface,
-                              fontWeight: FontWeight.w500,
-                            ),
+                      Expanded(
+                        child: Text(
+                          'Transfer Between Accounts',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurface,
+                                fontWeight: FontWeight.w500,
+                              ),
+                        ),
                       ),
                     ],
                   ),
@@ -410,12 +413,16 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
                   children: [
                     Icon(Icons.table_view_outlined, size: 20, color: colorScheme.onSurfaceVariant),
                     const SizedBox(width: 12),
-                    Text(
-                      'Import CSV Statement',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurface,
-                            fontWeight: FontWeight.w500,
-                          ),
+                    Expanded(
+                      child: Text(
+                        'Import CSV Statement',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurface,
+                              fontWeight: FontWeight.w500,
+                            ),
+                      ),
                     ),
                   ],
                 ),
@@ -427,12 +434,16 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
                   children: [
                     Icon(Icons.ios_share_rounded, size: 20, color: colorScheme.onSurfaceVariant),
                     const SizedBox(width: 12),
-                    Text(
-                      'Export Ledger',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurface,
-                            fontWeight: FontWeight.w500,
-                          ),
+                    Expanded(
+                      child: Text(
+                        'Export Ledger',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurface,
+                              fontWeight: FontWeight.w500,
+                            ),
+                      ),
                     ),
                   ],
                 ),
@@ -447,7 +458,9 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
                     Expanded(
                       child: Text(
                         'Trash Bin',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
                               color: colorScheme.onSurface,
                               fontWeight: FontWeight.w500,
                             ),

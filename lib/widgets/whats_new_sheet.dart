@@ -40,14 +40,14 @@ class WhatsNewSheet extends StatelessWidget {
         bgColor: theme.colorScheme.primaryContainer.withValues(alpha: isDark ? 0.3 : 0.4),
         items: [
           _WhatsNewItem(
-            icon: Icons.auto_awesome_rounded,
-            title: "Streamlined 4-step welcome & Split Bills bar",
-            desc: "Get started faster with a cleaner 4-step setup wizard and manage group bills quickly with the new Split Bills floating toolbar.",
+            icon: Icons.tune_rounded,
+            title: "Redesigned Settings & Live Preview",
+            desc: "Browse clean connected cards with an instant Auto, Light, and Dark toggle, quick status pills, expanded search with highlight pulses, and a live workspace preview.",
           ),
           _WhatsNewItem(
-            icon: Icons.edit_note_rounded,
-            title: "Redesigned Note Editor dock & OLED contrast",
-            desc: "Enjoy an uncluttered editor toolbar that never overlaps your writing, paired with deeper, easier-to-read OLED pitch-black cards.",
+            icon: Icons.cloud_done_outlined,
+            title: "CSV export & safer recovery tools",
+            desc: "Export or import spreadsheets directly from Sync & Backups, reset backup folders easily, and reach your Android recovery key anytime.",
           ),
         ],
       ),
@@ -58,14 +58,14 @@ class WhatsNewSheet extends StatelessWidget {
         bgColor: theme.colorScheme.tertiaryContainer.withValues(alpha: isDark ? 0.3 : 0.4),
         items: [
           _WhatsNewItem(
-            icon: Icons.palette_outlined,
-            title: "Unified card themes, contrast & readability",
-            desc: "Every note card, Finance hero, Health banner, and calculator button now shares crisp contrast, aligned numbers, and smooth spring animations.",
+            icon: Icons.motion_photos_on_rounded,
+            title: "Smoother loading & checkmark feedback",
+            desc: "Layout-matched placeholders, cancellable AI and receipt scanning, a calmer lock startup, and clear confirmations for transfers, syncs, and backups.",
           ),
           _WhatsNewItem(
-            icon: Icons.accessibility_new_rounded,
-            title: "Larger touch targets, RTL & safer prompts",
-            desc: "Comfortable 48dp tap targets, full right-to-left layout support, and clear confirmation checks before permanent deletions or backup restores.",
+            icon: Icons.palette_outlined,
+            title: "Crisper menus, wallpaper contrast & motion",
+            desc: "Unified popup menus, full Reduce Motion support, stronger dynamic wallpaper card contrast in Light and Dark modes, and clearer plain-language copy.",
           ),
         ],
       ),
@@ -77,8 +77,8 @@ class WhatsNewSheet extends StatelessWidget {
         items: [
           _WhatsNewItem(
             icon: Icons.verified_user_rounded,
-            title: "Instant single-tap response & polish",
-            desc: "Fixed buttons and editor toolbar icons requiring a second tap while animating or typing, plus resolved chart, calendar, and sheet handle bugs.",
+            title: "Settings, ripples & layout fixes",
+            desc: "Fixed account routing save closing Settings, dead search entries, invisible picker ripples, Finances empty-state button overlap, and rapid double-taps on backups.",
           ),
         ],
       ),

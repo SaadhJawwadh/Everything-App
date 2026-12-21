@@ -378,6 +378,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
       ],
       child: ListView(
         shrinkWrap: true,
+        physics: const BouncingScrollPhysics(),
         padding: EdgeInsets.zero,
         children: [
           ...folders.map((folder) {
@@ -426,6 +427,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
                     PopupMenuButton<String>(
                       icon: const Icon(Icons.more_vert_rounded, size: 20),
                       tooltip: 'Manage folder $folder',
+                      popUpAnimationStyle: AppLayout.popupAnimationStyle(context),
                       onSelected: (action) async {
                         Navigator.pop(context);
                         if (action == 'rename') {
@@ -700,16 +702,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
           tooltip: l10n?.sortNotes ?? 'Sort notes',
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: minBtnWidth, minHeight: 48),
-          elevation: 3,
-          shadowColor: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.15),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppLayout.radiusXL),
-            side: BorderSide(
-              color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.35),
-              width: 1,
-            ),
-          ),
-          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+          popUpAnimationStyle: AppLayout.popupAnimationStyle(context),
           onSelected: (sortMode) {
             noteProvider.setSortMode(sortMode);
           },
@@ -738,6 +731,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
                     Expanded(
                       child: Text(
                         item.$2,
+                        overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                               color: isSelected ? colorScheme.primary : colorScheme.onSurface,
@@ -835,16 +829,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
           tooltip: l10n?.notesTools ?? 'Notes Tools',
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: minBtnWidth, minHeight: 48),
-          elevation: 3,
-          shadowColor: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.15),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppLayout.radiusXL),
-            side: BorderSide(
-              color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.35),
-              width: 1,
-            ),
-          ),
-          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+          popUpAnimationStyle: AppLayout.popupAnimationStyle(context),
           onSelected: (action) {
             if (action == 'view_mode') {
               widget.onCycleViewMode();
@@ -879,6 +864,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
                     Expanded(
                       child: Text(
                         _getTooltipForMode(noteViewMode, l10n),
+                        overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               fontWeight: FontWeight.w500,
                               color: colorScheme.onSurface,
@@ -895,12 +881,15 @@ class _HomeAppBarState extends State<HomeAppBar> {
                   children: [
                     Icon(Icons.label_outline_rounded, size: 20, color: colorScheme.onSurfaceVariant),
                     const SizedBox(width: 12),
-                    Text(
-                      l10n?.manageTags ?? 'Manage Tags',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: colorScheme.onSurface,
-                          ),
+                    Expanded(
+                      child: Text(
+                        l10n?.manageTags ?? 'Manage Tags',
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: colorScheme.onSurface,
+                            ),
+                      ),
                     ),
                   ],
                 ),
@@ -912,12 +901,15 @@ class _HomeAppBarState extends State<HomeAppBar> {
                   children: [
                     Icon(Icons.import_contacts_rounded, size: 20, color: colorScheme.onSurfaceVariant),
                     const SizedBox(width: 12),
-                    Text(
-                      l10n?.importNotes ?? 'Import Notes',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: colorScheme.onSurface,
-                          ),
+                    Expanded(
+                      child: Text(
+                        l10n?.importNotes ?? 'Import Notes',
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: colorScheme.onSurface,
+                            ),
+                      ),
                     ),
                   ],
                 ),
@@ -929,12 +921,15 @@ class _HomeAppBarState extends State<HomeAppBar> {
                   children: [
                     Icon(Icons.archive_outlined, size: 20, color: colorScheme.onSurfaceVariant),
                     const SizedBox(width: 12),
-                    Text(
-                      l10n?.archivedNotes ?? 'Archived Notes',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: colorScheme.onSurface,
-                          ),
+                    Expanded(
+                      child: Text(
+                        l10n?.archivedNotes ?? 'Archived Notes',
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: colorScheme.onSurface,
+                            ),
+                      ),
                     ),
                   ],
                 ),
@@ -946,12 +941,15 @@ class _HomeAppBarState extends State<HomeAppBar> {
                   children: [
                     Icon(Icons.delete_outline_rounded, size: 20, color: colorScheme.error),
                     const SizedBox(width: 12),
-                    Text(
-                      l10n?.trashBin ?? 'Trash Bin',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: colorScheme.error,
-                          ),
+                    Expanded(
+                      child: Text(
+                        l10n?.trashBin ?? 'Trash Bin',
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: colorScheme.error,
+                            ),
+                      ),
                     ),
                   ],
                 ),

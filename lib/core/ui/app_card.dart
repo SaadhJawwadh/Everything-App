@@ -192,10 +192,7 @@ class AppCard extends StatelessWidget {
     final BorderRadius resolvedInkRadius =
         effectiveBorderRadius.resolve(Directionality.of(context));
 
-    final bool shouldAnimate = animate ||
-        groupPosition != AppCardGroupPosition.none ||
-        isSelected ||
-        isStadium;
+    final bool shouldAnimate = animate || isSelected;
 
     Widget cardPadding = Padding(
       padding: padding ?? AppLayout.paddingAllL,

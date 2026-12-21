@@ -92,8 +92,6 @@ class AppLayout {
   /// Fluid iOS/Ionic drawer and sheet curve.
   static const Curve curveSheet = Cubic(0.32, 0.72, 0.0, 1.0);
 
-  static const Curve curveExpressive = Curves.easeOutBack;
-  static const Curve curveSpring = Curves.elasticOut;
   static const Curve curveFast = Curves.easeOutCubic;
   static const Curve curveEmphasizedDecelerate = Cubic(0.05, 0.7, 0.1, 1.0);
   static const Curve curveEmphasizedAccelerate = Cubic(0.3, 0.0, 0.8, 0.15);
@@ -136,6 +134,22 @@ class AppLayout {
     return MediaQuery.maybeDisableAnimationsOf(context) ?? false;
   }
 
+  /// Standard popup menu animation style honoring OS Reduce Motion.
+  /// Preserves a gentle 120ms fade when reduced motion is active.
+  static AnimationStyle popupAnimationStyle(BuildContext context) {
+    if (shouldReduceMotion(context)) {
+      return const AnimationStyle(
+        duration: Duration(milliseconds: 120),
+        reverseDuration: Duration(milliseconds: 100),
+      );
+    }
+    return const AnimationStyle(
+      duration: animFast,
+      reverseDuration: animMicro,
+      curve: curveStrongEaseOut,
+    );
+  }
+
   /// Standard origin-safe scale + fade transition builder that never animates from scale(0).
   /// Starts at scale 0.92 with 0.0 opacity and settles at 1.0 using [curveStrongEaseOut].
   static Widget scaleFadeTransitionBuilder(
@@ -146,11 +160,7 @@ class AppLayout {
     if (reduceMotion) {
       return reducedFadeTransitionBuilder(child, animation);
     }
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: curveStrongEaseOut,
-      reverseCurve: curveEmphasizedAccelerate,
-    );
+    final curved = animation.drive(CurveTween(curve: curveStrongEaseOut));
     return FadeTransition(
       opacity: curved,
       child: ScaleTransition(
@@ -166,10 +176,7 @@ class AppLayout {
     Animation<double> animation,
   ) {
     return FadeTransition(
-      opacity: CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeOut,
-      ),
+      opacity: animation.drive(CurveTween(curve: Curves.easeOut)),
       child: child,
     );
   }

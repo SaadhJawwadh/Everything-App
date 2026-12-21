@@ -1,20 +1,23 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_chip.dart';
 import '../../../../core/ui/expressive_sliver_app_bar.dart';
 import '../../../../core/ui/module_lock_gate.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../core/routes/app_router.dart';
-import '../../../../widgets/bouncing_widget.dart';
 import '../../../../widgets/settings_widgets.dart';
 import '../../../finances/presentation/screens/category_management_screen.dart';
 import '../../../finances/presentation/screens/sms_rules_screen.dart';
+import '../../../finances/presentation/widgets/recurring_rules_sheet.dart';
+import '../../../finances/providers/financial_manager_provider.dart';
 import '../../../notes/presentation/screens/manage_tags_screen.dart';
 import '../../../sync/presentation/screens/p2p_sync_screen.dart';
 import '../../data/settings_search_index.dart';
@@ -47,14 +50,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _selectedSearchCategory = 'All';
   String _appVersion = '';
 
-  final List<String> _searchCategories = [
-    'All',
-    'Appearance',
-    'Features',
-    'Finances',
-    'Security',
-    'Data',
-    'About',
+  static const List<({String id, String label})> _searchCategories = [
+    (id: 'All', label: 'All'),
+    (id: 'Appearance', label: 'Appearance'),
+    (id: 'Features', label: 'Notes'),
+    (id: 'Finances', label: 'Finances & Health'),
+    (id: 'Security', label: 'Security'),
+    (id: 'Data', label: 'Sync & Backups'),
+    (id: 'About', label: 'About'),
   ];
 
   @override
@@ -62,13 +65,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     _searchQuery = widget.initialQuery ?? '';
     _searchController = TextEditingController(text: _searchQuery);
-    PackageInfo.fromPlatform().then((info) {
-      if (mounted) {
-        setState(() {
-          _appVersion = 'v${info.version}';
-        });
-      }
-    });
+    unawaited(
+      SettingsDialogs.getPackageInfo().then((info) {
+        if (mounted) {
+          setState(() {
+            _appVersion = 'v${info.version}';
+          });
+        }
+      }),
+    );
   }
 
   @override
@@ -81,9 +86,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final semanticColors = theme.extension<AppSemanticColors>();
     final isDark = theme.brightness == Brightness.dark;
     final isSearching = _searchQuery.trim().isNotEmpty;
     final l10n = AppLocalizations.of(context);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final horizontalPad = math.max(
+      AppLayout.spaceXL,
+      (screenWidth - AppLayout.maxContentWidth) / 2,
+    );
+
+    final financeAccent = semanticColors?.success ?? colorScheme.secondary;
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -93,8 +106,77 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ? _buildSearchResults(context, settings)
               : <Widget>[];
 
+          final aiLabel = settings.isGenAiSupported ? 'Gemini Nano' : 'Smart AI';
+
+          final hubs = <({
+            String title,
+            String subtitle,
+            IconData icon,
+            Color accentColor,
+            VoidCallback onTap,
+          })>[
+            (
+              title: l10n?.appearance ?? 'Appearance & Language',
+              subtitle: () {
+                final themeLabel = settings.themeMode == ThemeMode.system
+                    ? 'Auto theme'
+                    : '${SettingsDialogs.getThemeLabel(settings.themeMode)} theme';
+                final colorLabel = settings.useDynamicColor ? 'Wallpaper colors' : 'Standard colors';
+                final langLabel = settings.selectedLanguageCode == 'system'
+                    ? 'System language'
+                    : SettingsDialogs.getLanguageDisplayName(settings.selectedLanguageCode);
+                return '$themeLabel • $colorLabel • $langLabel';
+              }(),
+              icon: Icons.palette_outlined,
+              accentColor: colorScheme.primary,
+              onTap: () => AppRouter.push(context, const AppearanceSettingsScreen()),
+            ),
+            (
+              title: l10n?.notesAndEditorWorkspace ?? 'Notes & Writing',
+              subtitle: '${settings.minimalEditorMode ? 'Minimal toolbar' : 'Full toolbar'} • '
+                  '${settings.showTagFilterBar ? 'Tag bar on' : 'Clean list'} • '
+                  '${settings.trashAutoPurgeDays <= 0 ? 'Keep trash' : '${settings.trashAutoPurgeDays}d trash'}',
+              icon: Icons.edit_note_rounded,
+              accentColor: colorScheme.tertiary,
+              onTap: () => AppRouter.push(context, const NotesSettingsScreen()),
+            ),
+            (
+              title: l10n?.financesAndHealthModules ?? 'Finances & Health',
+              subtitle: 'Finances ${settings.showFinancialManager ? 'on (${settings.currencySymbol})' : 'off'} • '
+                  'Cycle Tracker ${settings.isPeriodTrackerEnabled ? 'on' : 'off'}',
+              icon: Icons.apps_rounded,
+              accentColor: financeAccent,
+              onTap: () => AppRouter.push(context, const FinancesSettingsScreen()),
+            ),
+            (
+              title: l10n?.privacyAndSecurity ?? l10n?.security ?? 'Privacy & Security',
+              subtitle: 'App Lock ${settings.appLockEnabled ? 'on (${SettingsDialogs.getTimeoutLabel(context, settings.appLockTimeout)})' : 'off'} • '
+                  '${settings.useBiometrics ? 'Biometrics' : 'Device PIN'}',
+              icon: Icons.security_outlined,
+              accentColor: colorScheme.primary,
+              onTap: () => AppRouter.push(context, const SecuritySettingsScreen()),
+            ),
+            (
+              title: l10n?.syncAndBackups ?? l10n?.backupRestore ?? 'Sync, Backups & Recovery',
+              subtitle: 'Wi-Fi sync • ${settings.autoBackupEnabled ? 'Auto-backup (${SettingsDialogs.getFrequencyLabel(settings.autoBackupFrequency)})' : 'Manual backups'} • Restore points',
+              icon: Icons.cloud_sync_outlined,
+              accentColor: colorScheme.secondary,
+              onTap: () => AppRouter.push(context, const SyncBackupSettingsScreen()),
+            ),
+            (
+              title: l10n?.aboutAndDeviceAi ?? l10n?.about ?? 'About & Help',
+              subtitle: _appVersion.isNotEmpty
+                  ? 'Everything App $_appVersion • What\'s new • Widgets & tips'
+                  : 'What\'s new • Widgets, tips & setup guide',
+              icon: Icons.info_outline_rounded,
+              accentColor: colorScheme.onSurfaceVariant,
+              onTap: () => AppRouter.push(context, const AboutSettingsScreen()),
+            ),
+          ];
+
           return AnimationLimiter(
             child: CustomScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               physics: const BouncingScrollPhysics(),
               slivers: [
                 ExpressiveSliverAppBar(
@@ -102,11 +184,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   showBackButton: true,
                 ),
 
-                // Search Bar Bar inside Header
+                // Search Bar inside Header
                 SliverToBoxAdapter(
                   child: Container(
-                    margin: const EdgeInsets.symmetric(
-                      horizontal: AppLayout.spaceXL,
+                    margin: EdgeInsets.symmetric(
+                      horizontal: horizontalPad,
                       vertical: AppLayout.spaceS,
                     ),
                     padding: const EdgeInsets.symmetric(
@@ -117,7 +199,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       color: colorScheme.surfaceContainerHigh,
                       borderRadius: BorderRadius.circular(AppLayout.radiusMAX),
                       border: Border.all(
-                        color: colorScheme.outlineVariant.withValues(alpha: isDark ? 0.3 : 0.4),
+                        color: isSearching
+                            ? colorScheme.primary.withValues(alpha: 0.5)
+                            : colorScheme.outlineVariant.withValues(alpha: isDark ? 0.3 : 0.4),
                         width: 1.0,
                       ),
                     ),
@@ -126,12 +210,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Icon(
                           Icons.search_rounded,
                           size: 20,
-                          color: colorScheme.onSurfaceVariant,
+                          color: isSearching ? colorScheme.primary : colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: AppLayout.spaceS),
                         Expanded(
                           child: TextField(
                             controller: _searchController,
+                            textInputAction: TextInputAction.search,
                             onChanged: (val) {
                               setState(() {
                                 _searchQuery = val;
@@ -141,7 +226,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               fontWeight: FontWeight.w600,
                             ),
                             decoration: InputDecoration(
-                              hintText: l10n?.searchSettingsHint ?? '${l10n?.settingsTitle ?? 'Settings'} / ${l10n?.search ?? 'Search'}...',
+                              hintText: l10n?.searchSettingsHint ??
+                                  '${l10n?.settingsTitle ?? 'Settings'} / ${l10n?.search ?? 'Search'}...',
                               hintStyle: theme.textTheme.bodyMedium?.copyWith(
                                 color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                               ),
@@ -156,27 +242,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ),
                         if (_searchQuery.isNotEmpty)
-                          Semantics(
-                            button: true,
-                            label: 'Clear search',
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () {
-                                AppHaptics.selectionClick();
-                                _searchController.clear();
-                                setState(() {
-                                  _searchQuery = '';
-                                  _selectedSearchCategory = 'All';
-                                });
-                              },
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  minWidth: 48,
-                                  minHeight: 48,
-                                ),
-                                child: const Align(
-                                  alignment: AlignmentDirectional.centerEnd,
-                                  child: Icon(Icons.close_rounded, size: 18),
+                          Tooltip(
+                            message: 'Clear search',
+                            child: Semantics(
+                              button: true,
+                              label: 'Clear search',
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  AppHaptics.selectionClick();
+                                  _searchController.clear();
+                                  setState(() {
+                                    _searchQuery = '';
+                                    _selectedSearchCategory = 'All';
+                                  });
+                                },
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 48,
+                                    minHeight: 48,
+                                  ),
+                                  child: const Align(
+                                    alignment: AlignmentDirectional.centerEnd,
+                                    child: Icon(Icons.close_rounded, size: 18),
+                                  ),
                                 ),
                               ),
                             ),
@@ -190,22 +279,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   SliverToBoxAdapter(
                     child: Container(
                       height: 48,
-                      margin: const EdgeInsets.symmetric(vertical: 8),
+                      margin: const EdgeInsets.symmetric(vertical: AppLayout.spaceS),
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        padding: EdgeInsets.symmetric(horizontal: horizontalPad),
                         itemCount: _searchCategories.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        separatorBuilder: (_, __) => const SizedBox(width: AppLayout.spaceS),
                         itemBuilder: (context, index) {
                           final cat = _searchCategories[index];
-                          final isSelected = _selectedSearchCategory == cat;
+                          final isSelected = _selectedSearchCategory == cat.id;
                           return AppChip(
-                            label: cat,
+                            label: cat.label,
                             isSelected: isSelected,
                             onTap: () {
                               AppHaptics.selectionClick();
                               setState(() {
-                                _selectedSearchCategory = cat;
+                                _selectedSearchCategory = cat.id;
                               });
                             },
                           );
@@ -216,10 +305,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(
-                    AppLayout.spaceXL,
+                    horizontalPad,
                     AppLayout.spaceM,
-                    AppLayout.spaceXL,
-                    AppLayout.bottomScrollClearance(context),
+                    horizontalPad,
+                    AppLayout.bottomScrollClearance(context, hasFab: false),
                   ),
                   sliver: SliverList(
                     delegate: SliverChildListDelegate(
@@ -236,31 +325,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                           size: 56,
                                           color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                                         ),
-                                        const SizedBox(height: 16),
+                                        const SizedBox(height: AppLayout.spaceL),
                                         Text(
-                                          l10n?.noSettingsFound(_searchQuery) ?? 'No settings matching "$_searchQuery"',
+                                          l10n?.noSettingsFound(_searchQuery) ??
+                                              'No settings matching "$_searchQuery"',
                                           style: theme.textTheme.titleMedium?.copyWith(
                                             color: colorScheme.onSurfaceVariant,
                                             fontWeight: FontWeight.w600,
                                           ),
+                                          textAlign: TextAlign.center,
                                         ),
-                                        const SizedBox(height: 8),
+                                        const SizedBox(height: AppLayout.spaceS),
                                         Text(
-                                          l10n?.quickSuggestions ?? 'Quick suggestions:',
+                                          l10n?.quickSuggestions ?? 'Try searching for:',
                                           style: theme.textTheme.bodySmall?.copyWith(
                                             color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                                           ),
                                         ),
-                                        const SizedBox(height: 12),
+                                        const SizedBox(height: AppLayout.spaceM),
                                         Wrap(
-                                          spacing: 8,
-                                          runSpacing: 8,
+                                          spacing: AppLayout.spaceS,
+                                          runSpacing: AppLayout.spaceS,
                                           alignment: WrapAlignment.center,
-                                          children: ['SMS', 'Theme', 'Lock', 'Backup', 'Currency', 'Tags'].map((term) {
-                                            return ActionChip(
-                                              label: Text(term),
-                                              avatar: const Icon(Icons.search, size: 14),
-                                              onPressed: () {
+                                          children: ['SMS', 'Theme', 'OLED', 'Lock', 'Backup', 'Currency', 'Cycle'].map((term) {
+                                            return AppChip(
+                                              icon: Icons.search_rounded,
+                                              label: term,
+                                              onTap: () {
                                                 AppHaptics.selectionClick();
                                                 _searchController.text = term;
                                                 setState(() {
@@ -292,126 +383,77 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   isFinancialManagerEnabled: settings.showFinancialManager,
                                   isPeriodTrackerEnabled: settings.isPeriodTrackerEnabled,
                                   isAiEnabled: settings.isAiActive,
+                                  aiLabel: aiLabel,
                                   autoBackupEnabled: settings.autoBackupEnabled,
                                   lastAutoBackupTimeFormatted: settings.lastAutoBackupTime != null
                                       ? SettingsDialogs.formatLastBackupTime(context, settings.lastAutoBackupTime!)
                                       : null,
+                                  currentThemeMode: settings.themeMode,
+                                  onThemeModeChanged: settings.setThemeMode,
                                   onAppLockTap: () {
                                     AppHaptics.selectionClick();
                                     AppRouter.push(context, const SecuritySettingsScreen());
                                   },
                                   onFinancesTap: () {
                                     AppHaptics.selectionClick();
-                                    AppRouter.push(context, const FinancesSettingsScreen());
+                                    AppRouter.push(
+                                      context,
+                                      const FinancesSettingsScreen(highlightSettingId: 'financial_manager'),
+                                    );
                                   },
                                   onHealthTap: () {
                                     AppHaptics.selectionClick();
-                                    AppRouter.push(context, const FinancesSettingsScreen());
+                                    AppRouter.push(
+                                      context,
+                                      const FinancesSettingsScreen(highlightSettingId: 'period_tracker'),
+                                    );
                                   },
                                   onAiTap: () {
                                     AppHaptics.selectionClick();
-                                    AppRouter.push(context, const NotesSettingsScreen());
+                                    AppRouter.push(
+                                      context,
+                                      const NotesSettingsScreen(highlightSettingId: 'gemini_nano_ai'),
+                                    );
                                   },
                                   onBackupTap: () {
                                     AppHaptics.selectionClick();
                                     AppRouter.push(context, const SyncBackupSettingsScreen());
                                   },
                                 ),
-                                const SizedBox(height: AppLayout.spaceL),
 
                                 // Section Header Label
                                 Padding(
                                   padding: const EdgeInsetsDirectional.only(
                                     start: AppLayout.spaceS,
-                                    bottom: AppLayout.spaceM,
+                                    bottom: AppLayout.spaceS,
                                   ),
                                   child: Text(
                                     l10n?.preferencesAndWorkspaces ?? 'Preferences & Workspaces',
-                                    style: theme.textTheme.titleSmall?.copyWith(
-                                      fontWeight: FontWeight.bold,
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      fontWeight: FontWeight.w700,
                                       color: colorScheme.primary,
-                                      letterSpacing: 0.5,
+                                      letterSpacing: 0.1,
                                     ),
                                   ),
                                 ),
 
-                                // 1. Appearance & UI Hub Card
-                                _buildDomainHubCard(
-                                  context: context,
-                                  title: l10n?.appearance ?? 'Appearance & UI',
-                                  subtitle: () {
-                                    final themeLabel = settings.themeMode == ThemeMode.system
-                                        ? 'Auto Theme'
-                                        : '${SettingsDialogs.getThemeLabel(settings.themeMode)} Theme';
-                                    final colorLabel = settings.useDynamicColor ? 'Dynamic Color' : 'Standard Palette';
-                                    final langLabel = settings.selectedLanguageCode == 'system'
-                                        ? 'System Language'
-                                        : SettingsDialogs.getLanguageDisplayName(settings.selectedLanguageCode);
-                                    return '$themeLabel • $colorLabel • $langLabel';
-                                  }(),
-                                  icon: Icons.palette_outlined,
-                                  accentColor: colorScheme.primary,
-                                  onTap: () => AppRouter.push(context, const AppearanceSettingsScreen()),
-                                ),
-                                const SizedBox(height: AppLayout.spaceM),
-
-                                // 2. Notes & Editor Workspace Hub Card
-                                _buildDomainHubCard(
-                                  context: context,
-                                  title: l10n?.notesAndEditorWorkspace ?? 'Notes & Editor Workspace',
-                                  subtitle: '${settings.minimalEditorMode ? 'Minimal Toolbar' : 'Standard Writing'} • ${settings.showTagFilterBar ? 'Tags Active' : 'Clean List'} • ${settings.trashAutoPurgeDays <= 0 ? 'Purge Off' : '${settings.trashAutoPurgeDays}d Auto-Purge'}',
-                                  icon: Icons.edit_note_rounded,
-                                  accentColor: const Color(0xFFF59E0B),
-                                  onTap: () => AppRouter.push(context, const NotesSettingsScreen()),
-                                ),
-                                const SizedBox(height: AppLayout.spaceM),
-
-                                // 3. Finances & Health Modules Hub Card
-                                _buildDomainHubCard(
-                                  context: context,
-                                  title: l10n?.financesAndHealthModules ?? 'Finances & Health Modules',
-                                  subtitle: 'Finances ${settings.showFinancialManager ? 'Active (${settings.currencySymbol})' : 'Disabled'} • Period Tracker ${settings.isPeriodTrackerEnabled ? 'Active' : 'Disabled'}',
-                                  icon: Icons.apps_rounded,
-                                  accentColor: const Color(0xFF10B981),
-                                  onTap: () => AppRouter.push(context, const FinancesSettingsScreen()),
-                                ),
-                                const SizedBox(height: AppLayout.spaceM),
-
-                                // 4. Privacy & Security Hub Card
-                                _buildDomainHubCard(
-                                  context: context,
-                                  title: l10n?.privacyAndSecurity ?? l10n?.security ?? 'Privacy & Security',
-                                  subtitle: 'App Lock ${settings.appLockEnabled ? 'Active (${SettingsDialogs.getTimeoutLabel(context, settings.appLockTimeout)})' : 'Disabled'} • ${settings.useBiometrics ? 'Biometrics' : 'PIN / Passcode'}',
-                                  icon: Icons.security_outlined,
-                                  accentColor: colorScheme.primary,
-                                  onTap: () => AppRouter.push(context, const SecuritySettingsScreen()),
-                                ),
-                                const SizedBox(height: AppLayout.spaceM),
-
-                                // 5. Data, Sync & Backups Hub Card
-                                _buildDomainHubCard(
-                                  context: context,
-                                  title: l10n?.syncAndBackups ?? l10n?.backupRestore ?? 'Data, Sync & Backups',
-                                  subtitle: 'P2P Device Sync • Encrypted JSON • ${settings.autoBackupEnabled ? 'Auto-Backup (${SettingsDialogs.getFrequencyLabel(settings.autoBackupFrequency)})' : 'Manual Backup'}',
-                                  icon: Icons.cloud_sync_outlined,
-                                  accentColor: const Color(0xFF0EA5E9),
-                                  onTap: () => AppRouter.push(context, const SyncBackupSettingsScreen()),
-                                ),
-                                const SizedBox(height: AppLayout.spaceM),
-
-                                // 6. About & Guides Hub Card
-                                _buildDomainHubCard(
-                                  context: context,
-                                  title: l10n?.aboutAndDeviceAi ?? l10n?.about ?? 'About & Guides',
-                                  subtitle: _appVersion.isNotEmpty
-                                      ? 'Everything App $_appVersion • Changelog • Diagnostics'
-                                      : 'Changelog • Diagnostics & Setup Guides',
-                                  icon: Icons.info_outline_rounded,
-                                  accentColor: colorScheme.onSurfaceVariant,
-                                  onTap: () => AppRouter.push(context, const AboutSettingsScreen()),
-                                ),
-
-                                SizedBox(height: AppLayout.bottomScrollClearance(context)),
+                                // 6 Connected Domain Hub Cards
+                                for (int i = 0; i < hubs.length; i++) ...[
+                                  if (i > 0) const SizedBox(height: 2.0),
+                                  _buildDomainHubCard(
+                                    context: context,
+                                    title: hubs[i].title,
+                                    subtitle: hubs[i].subtitle,
+                                    icon: hubs[i].icon,
+                                    accentColor: hubs[i].accentColor,
+                                    groupPosition: i == 0
+                                        ? AppCardGroupPosition.first
+                                        : i == hubs.length - 1
+                                            ? AppCardGroupPosition.last
+                                            : AppCardGroupPosition.middle,
+                                    onTap: hubs[i].onTap,
+                                  ),
+                                ],
                               ],
                             ),
                     ),
@@ -431,35 +473,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required String subtitle,
     required IconData icon,
     required Color accentColor,
+    required AppCardGroupPosition groupPosition,
     required VoidCallback onTap,
   }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    return BouncingWidget(
-      onTap: () {
-        AppHaptics.selectionClick();
-        onTap();
-      },
+    return Semantics(
+      button: true,
       child: AppCard(
+        backgroundColor: isDark
+            ? colorScheme.surfaceContainerHigh
+            : colorScheme.surfaceContainer,
+        border: BorderSide(
+          color: colorScheme.outlineVariant.withValues(alpha: isDark ? 0.24 : 0.30),
+          width: 1.0,
+        ),
+        groupPosition: groupPosition,
         padding: const EdgeInsets.symmetric(
           horizontal: AppLayout.spaceL,
-          vertical: AppLayout.spaceM,
+          vertical: AppLayout.spaceM + 2,
         ),
+        onTap: () {
+          AppHaptics.selectionClick();
+          onTap();
+        },
         child: Row(
           children: [
             Container(
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: accentColor.withValues(alpha: isDark ? 0.2 : 0.12),
+                color: accentColor.withValues(alpha: isDark ? 0.20 : 0.12),
                 borderRadius: BorderRadius.circular(AppLayout.radiusM),
               ),
               child: Icon(
                 icon,
                 color: accentColor,
-                size: 24,
+                size: 22,
               ),
             ),
             const SizedBox(width: AppLayout.spaceL),
@@ -469,12 +521,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   Text(
                     title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                       letterSpacing: -0.2,
                     ),
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 2),
                   Text(
                     subtitle,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -508,21 +562,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (results.isEmpty) return [];
 
     final colorScheme = Theme.of(context).colorScheme;
+    final semanticColors = Theme.of(context).extension<AppSemanticColors>();
     final sectionMeta = <String, ({String label, IconData icon, Color color})>{
       'Appearance': (
-        label: 'Appearance & UI',
+        label: 'Appearance & Language',
         icon: Icons.palette_outlined,
         color: colorScheme.primary,
       ),
       'Features': (
-        label: 'Features & Modules',
-        icon: Icons.dashboard_customize_outlined,
-        color: colorScheme.secondary,
+        label: 'Notes & Writing',
+        icon: Icons.edit_note_rounded,
+        color: colorScheme.tertiary,
       ),
       'Finances': (
-        label: 'Financial Manager & SMS',
+        label: 'Finances & Health',
         icon: Icons.account_balance_wallet_outlined,
-        color: const Color(0xFF2E7D32),
+        color: semanticColors?.success ?? colorScheme.secondary,
       ),
       'Security': (
         label: 'Privacy & Security',
@@ -530,12 +585,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         color: colorScheme.primary,
       ),
       'Data': (
-        label: 'Data, Sync & Backups',
+        label: 'Sync, Backups & Recovery',
         icon: Icons.cloud_sync_outlined,
-        color: const Color(0xFF0EA5E9),
+        color: colorScheme.secondary,
       ),
       'About': (
-        label: 'About & Diagnostics',
+        label: 'About & Help',
         icon: Icons.info_outline_rounded,
         color: colorScheme.onSurfaceVariant,
       ),
@@ -570,23 +625,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }).toList();
   }
 
-  void _navigateToSetting(BuildContext context, SettingsIndexItem item, SettingsProvider settings) {
+  Future<void> _navigateToSetting(
+    BuildContext context,
+    SettingsIndexItem item,
+    SettingsProvider settings,
+  ) async {
     AppHaptics.selectionClick();
     switch (item.section.toLowerCase()) {
       case 'appearance':
         if (item.id == 'language') {
           SettingsDialogs.showLanguagePicker(context, settings);
         } else {
-          AppRouter.push(context, const AppearanceSettingsScreen());
+          await AppRouter.push(
+            context,
+            AppearanceSettingsScreen(highlightSettingId: item.id),
+          );
         }
         break;
       case 'features':
         if (item.id == 'manage_tags') {
-          AppRouter.push(context, const ManageTagsScreen());
-        } else if (item.id == 'home_screen_widgets') {
-          AppRouter.push(context, const AppearanceSettingsScreen());
+          await AppRouter.push(context, const ManageTagsScreen());
         } else {
-          AppRouter.push(context, const NotesSettingsScreen());
+          await AppRouter.push(
+            context,
+            NotesSettingsScreen(highlightSettingId: item.id),
+          );
         }
         break;
       case 'finances':
@@ -594,12 +657,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SettingsDialogs.showCurrencyPicker(context, settings);
           break;
         }
-        if (!settings.showFinancialManager) {
-          AppRouter.push(context, const FinancesSettingsScreen());
+        if (item.id == 'period_tracker' ||
+            item.id == 'discreet_health_mode' ||
+            item.id == 'period_alert_schedule') {
+          await AppRouter.push(
+            context,
+            FinancesSettingsScreen(highlightSettingId: item.id),
+          );
           break;
         }
-        if (item.id == 'sms_rules') {
-          AppRouter.push(
+        if (!settings.showFinancialManager) {
+          await AppRouter.push(
+            context,
+            FinancesSettingsScreen(highlightSettingId: item.id),
+          );
+          break;
+        }
+        if (item.id == 'sms_rules' || item.id == 'sms_contacts') {
+          await AppRouter.push(
             context,
             ModuleLockGate(
               moduleKey: 'finances',
@@ -609,8 +684,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: const SmsRulesScreen(),
             ),
           );
-        } else if (item.id == 'categories') {
-          AppRouter.push(
+        } else if (item.id == 'categories' || item.id == 'category_budgets') {
+          await AppRouter.push(
             context,
             ModuleLockGate(
               moduleKey: 'finances',
@@ -620,27 +695,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: const CategoryManagementScreen(),
             ),
           );
+        } else if (item.id == 'recurring_rules') {
+          final ok = await ModuleLockGate.ensureUnlocked(
+            context,
+            settings,
+            moduleKey: 'finances',
+            moduleTitle: 'Finances',
+          );
+          if (!ok || !context.mounted) return;
+          await RecurringRulesSheet.show(
+            context: context,
+            currency: settings.currencySymbol,
+            onRulesUpdated: () {
+              if (context.mounted) {
+                context.read<FinancialManagerProvider>().loadTransactions();
+              }
+            },
+          );
         } else {
-          AppRouter.push(context, const FinancesSettingsScreen());
+          await AppRouter.push(
+            context,
+            FinancesSettingsScreen(highlightSettingId: item.id),
+          );
         }
         break;
       case 'security':
-        AppRouter.push(context, const SecuritySettingsScreen());
+        await AppRouter.push(
+          context,
+          SecuritySettingsScreen(highlightSettingId: item.id),
+        );
         break;
       case 'data':
         if (item.id == 'p2p_sync') {
-          AppRouter.push(context, const P2pSyncScreen());
+          await AppRouter.push(context, const P2pSyncScreen());
         } else {
-          AppRouter.push(context, const SyncBackupSettingsScreen());
+          await AppRouter.push(
+            context,
+            SyncBackupSettingsScreen(highlightSettingId: item.id),
+          );
         }
         break;
       case 'about':
         if (item.id == 'onboarding_replay') {
-          AppRouter.push(context, const OnboardingScreen(isReplay: true));
+          await AppRouter.push(context, const OnboardingScreen(isReplay: true));
         } else if (item.id == 'changelog') {
-          AppRouter.push(context, const ChangelogScreen());
+          await AppRouter.push(context, const ChangelogScreen());
         } else {
-          AppRouter.push(context, const AboutSettingsScreen());
+          await AppRouter.push(
+            context,
+            AboutSettingsScreen(highlightSettingId: item.id),
+          );
         }
         break;
       default:

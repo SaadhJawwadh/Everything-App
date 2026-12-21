@@ -486,7 +486,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           begin: const Offset(0.0, 1.0),
                           end: Offset.zero,
                         ).animate(animation),
-                        child: child,
+                        child: FadeTransition(opacity: animation, child: child),
                       ),
                 child: isSelectionMode
                     ? Center(
@@ -668,7 +668,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     begin: const Offset(0.0, 1.0),
                     end: Offset.zero,
                   ).animate(animation),
-                  child: child,
+                  child: FadeTransition(opacity: animation, child: child),
                 );
               },
               child: isSelectionMode

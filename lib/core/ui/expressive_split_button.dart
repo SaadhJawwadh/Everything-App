@@ -122,6 +122,7 @@ class _ExpressiveSplitButtonState<T> extends State<ExpressiveSplitButton<T>> {
                   color: fg.withValues(alpha: 0.25),
                 ),
                 PopupMenuButton<T>(
+                  popUpAnimationStyle: AppLayout.popupAnimationStyle(context),
                   tooltip:
                       widget.dropdownTooltip ?? l10n?.moreOptions ?? 'More options',
                   padding: const EdgeInsets.symmetric(horizontal: 10),

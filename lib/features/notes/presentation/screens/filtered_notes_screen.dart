@@ -210,10 +210,10 @@ class _FilteredNotesScreenState extends State<FilteredNotesScreen> {
 
   Widget _buildSelectionToolbar(BuildContext context, ColorScheme colorScheme) {
     return SafeArea(
+      key: const ValueKey('filtered_notes_selection_toolbar'),
       top: false,
       child: Center(
         child: ExpressiveFloatingToolbar(
-          key: const ValueKey('filtered_notes_selection_toolbar'),
           isVibrant: true,
           mainAxisSize: MainAxisSize.min,
           margin: EdgeInsets.zero,
@@ -390,7 +390,17 @@ class _FilteredNotesScreenState extends State<FilteredNotesScreen> {
                       ),
                     )
                   else
-                    SliverPadding(
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0.0, end: 1.0),
+                      duration: AppLayout.shouldReduceMotion(context)
+                          ? const Duration(milliseconds: 120)
+                          : AppLayout.animFast,
+                      curve: AppLayout.curveStrongEaseOut,
+                      builder: (context, value, child) => SliverOpacity(
+                        opacity: value,
+                        sliver: child!,
+                      ),
+                      child: SliverPadding(
                       padding: EdgeInsets.fromLTRB(
                         16.0,
                         16.0,
@@ -496,6 +506,7 @@ class _FilteredNotesScreenState extends State<FilteredNotesScreen> {
                         ),
                       ),
                     ),
+                    ),
                 ],
               ),
               PositionedDirectional(
@@ -515,7 +526,7 @@ class _FilteredNotesScreenState extends State<FilteredNotesScreen> {
                         begin: const Offset(0.0, 1.0),
                         end: Offset.zero,
                       ).animate(animation),
-                      child: child,
+                      child: FadeTransition(opacity: animation, child: child),
                     );
                   },
                   child: _isSelectionMode

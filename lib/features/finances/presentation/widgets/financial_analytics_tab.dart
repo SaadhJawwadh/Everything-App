@@ -223,7 +223,7 @@ class _FinancialAnalyticsTabState extends State<FinancialAnalyticsTab> {
               duration: AppLayout.shouldReduceMotion(context)
                   ? Duration.zero
                   : AppLayout.animModal,
-              curve: Curves.easeInOutCubic,
+              curve: AppLayout.curveStrongEaseInOut,
               child: _activeDeckIndex == 0
                   ? AppCard(
                       padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
@@ -355,8 +355,10 @@ class _FinancialAnalyticsTabState extends State<FinancialAnalyticsTab> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         child: AnimatedContainer(
-          duration: AppLayout.animDefault,
-          curve: AppLayout.curveExpressiveSpatial,
+          duration: AppLayout.shouldReduceMotion(context)
+              ? Duration.zero
+              : AppLayout.animFast,
+          curve: AppLayout.curveStrongEaseOut,
           padding: const EdgeInsets.symmetric(vertical: 10),
           alignment: Alignment.center,
           decoration: BoxDecoration(

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
+import '../../../../core/ui/expressive_shape_morph_indicator.dart';
 import '../../../../data/transaction_model.dart';
 import '../../../settings/providers/settings_provider.dart';
 import '../../providers/financial_manager_provider.dart';
@@ -33,6 +34,7 @@ class _AccountTransferSheetState extends State<AccountTransferSheet> {
   String _toAccount = AccountType.savings;
   double _swapTurns = 0.0;
   bool _isSubmitting = false;
+  bool _isSuccess = false;
 
   @override
   void initState() {
@@ -187,7 +189,7 @@ class _AccountTransferSheetState extends State<AccountTransferSheet> {
                               duration: AppLayout.shouldReduceMotion(context)
                                   ? Duration.zero
                                   : AppLayout.animModal,
-                              curve: AppLayout.curveExpressiveBouncy,
+                              curve: AppLayout.curveStrongEaseOut,
                               child: Icon(
                                 Icons.swap_vert_rounded,
                                 size: 20,
@@ -399,7 +401,7 @@ class _AccountTransferSheetState extends State<AccountTransferSheet> {
               ),
             ),
           FilledButton.icon(
-            onPressed: _isSubmitting || amount <= 0 || !settings.enableSavingsVault
+            onPressed: (_isSubmitting || _isSuccess) || amount <= 0 || !settings.enableSavingsVault
                 ? null
                 : () async {
                     if (amount <= 0) {
@@ -410,6 +412,8 @@ class _AccountTransferSheetState extends State<AccountTransferSheet> {
                       return;
                     }
 
+                    final messenger = ScaffoldMessenger.of(context);
+                    final reduceMotion = AppLayout.shouldReduceMotion(context);
                     setState(() => _isSubmitting = true);
                     AppHaptics.mediumImpact();
 
@@ -420,35 +424,78 @@ class _AccountTransferSheetState extends State<AccountTransferSheet> {
                             toAccount: _toAccount,
                             note: _noteController.text,
                           );
-                      if (context.mounted) {
-                        Navigator.pop(context);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Transferred $currency ${amount.toStringAsFixed(2)} to $toName',
-                            ),
+                      if (!mounted) return;
+                      AppHaptics.lightImpact();
+                      setState(() {
+                        _isSubmitting = false;
+                        _isSuccess = true;
+                      });
+                      await Future.delayed(
+                        reduceMotion ? const Duration(milliseconds: 120) : AppLayout.animTrustBeat,
+                      );
+                      if (!context.mounted) return;
+                      Navigator.pop(context);
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Transferred $currency ${amount.toStringAsFixed(2)} to $toName',
                           ),
-                        );
-                      }
+                        ),
+                      );
                     } catch (e) {
                       if (context.mounted) {
                         setState(() => _isSubmitting = false);
-                        ScaffoldMessenger.of(context).showSnackBar(
+                        messenger.showSnackBar(
                           SnackBar(content: Text('Transfer failed: $e')),
                         );
                       }
                     }
                   },
-            icon: _isSubmitting
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                  )
-                : const Icon(Icons.arrow_forward_rounded),
-            label: Text(
-              _isSubmitting ? 'Transferring...' : 'Transfer to $toName',
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            icon: AnimatedSwitcher(
+              duration: AppLayout.shouldReduceMotion(context)
+                  ? Duration.zero
+                  : AppLayout.animFast,
+              transitionBuilder: (child, animation) =>
+                  AppLayout.scaleFadeTransitionBuilder(
+                child,
+                animation,
+                reduceMotion: AppLayout.shouldReduceMotion(context),
+              ),
+              child: _isSuccess
+                  ? Icon(
+                      Icons.check_circle_rounded,
+                      key: const ValueKey('transfer_done'),
+                      color: cs.onPrimary,
+                    )
+                  : _isSubmitting
+                      ? ExpressiveShapeMorphIndicator(
+                          key: const ValueKey('transfer_busy'),
+                          size: 18,
+                          color: cs.onPrimary,
+                          semanticLabel: 'Transferring',
+                        )
+                      : const Icon(
+                          Icons.arrow_forward_rounded,
+                          key: ValueKey('transfer_idle'),
+                        ),
+            ),
+            label: AnimatedSwitcher(
+              duration: AppLayout.shouldReduceMotion(context)
+                  ? Duration.zero
+                  : AppLayout.animFast,
+              transitionBuilder: (child, animation) =>
+                  AppLayout.scaleFadeTransitionBuilder(
+                child,
+                animation,
+                reduceMotion: AppLayout.shouldReduceMotion(context),
+              ),
+              child: Text(
+                _isSuccess
+                    ? 'Transfer Complete'
+                    : (_isSubmitting ? 'Transferring...' : 'Transfer to $toName'),
+                key: ValueKey(_isSuccess ? 'done' : (_isSubmitting ? 'busy' : 'idle')),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
             ),
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 14),

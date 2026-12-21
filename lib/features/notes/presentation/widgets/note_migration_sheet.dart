@@ -8,6 +8,7 @@ import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_snack_bar.dart';
 import '../../../../core/ui/app_chip.dart';
+import '../../../../core/ui/expressive_shape_morph_indicator.dart';
 import '../../../../core/ui/expressive_split_button.dart';
 import '../../../../data/note_model.dart';
 import 'package:note_taking_app/features/notes/providers/note_provider.dart';
@@ -209,22 +210,28 @@ class _NoteMigrationSheetState extends State<NoteMigrationSheet> {
             const SizedBox(height: AppLayout.spaceL),
             ExpressiveSplitButton<String>(
               icon: _isLoading
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  ? ExpressiveShapeMorphIndicator(
+                      size: 18,
+                      color: colorScheme.onPrimaryContainer,
                     )
                   : const Icon(Icons.folder_open_rounded),
               label: _isLoading ? 'Scanning Files...' : 'Select Takeout ZIP or Notes',
-              onPrimaryPressed: _isLoading ? () {} : _pickFiles,
+              onPrimaryPressed: _isLoading ? null : _pickFiles,
               menuItems: const [
                 PopupMenuItem(
                   value: 'takeout',
+                  height: 48,
                   child: Row(
                     children: [
                       Icon(Icons.open_in_browser_rounded, size: 20),
                       SizedBox(width: 10),
-                      Text('Open Google Takeout'),
+                      Expanded(
+                        child: Text(
+                          'Open Google Takeout',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -344,10 +351,9 @@ class _NoteMigrationSheetState extends State<NoteMigrationSheet> {
                   child: FilledButton.icon(
                     onPressed: _isLoading || _parsedNotes!.isEmpty ? null : _performImport,
                     icon: _isLoading
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        ? ExpressiveShapeMorphIndicator(
+                            size: 18,
+                            color: colorScheme.onPrimary,
                           )
                         : const Icon(Icons.download_done_rounded),
                     label: Text(_isLoading ? 'Importing...' : 'Import Notes'),

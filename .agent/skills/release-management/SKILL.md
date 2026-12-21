@@ -102,9 +102,9 @@ flutter analyze && ./deploy.sh <version>
 • விழிப்பூட்டல் மற்றும் சரிபார்ப்பு பட்டியல் பிழைகள் சரி செய்யப்பட்டன.
 </ta-IN>
 ```
-`./deploy.sh` and GitHub Actions will read `PLAY_STORE_NOTES.md` to automatically publish multilingual WhatsNew notes directly to Google Play Console across both tracks in separate edits:
-1. **Internal Testing (`internal`)**: Uploaded first via `r0adkll/upload-google-play@v1` in its own dedicated Play edit so internal testers receive builds within minutes without waiting for store review.
-2. **Open Testing (`beta`)**: Immediately promoted in a separate Play edit via `.github/scripts/promote_play_track.py`, assigning the exact same `versionCode` and localized WhatsNew notes without bundling both tracks into a single review-blocked edit.
+`./deploy.sh` and GitHub Actions provide two separate Play Store workflows so you can trigger each whenever needed:
+1. **Open Testing Release (`.github/workflows/release.yml`)**: Triggered by `./deploy.sh <version>` (on `v*` tags) or manually via `workflow_dispatch`; reads `PLAY_STORE_NOTES.md` and uploads the `.aab` with bilingual WhatsNew notes directly to **Open Testing (`beta`)**.
+2. **Internal App Sharing (`.github/workflows/internal-sharing.yml`)**: Triggered manually via `workflow_dispatch` on any branch without tagging or bumping `versionCode`; builds an `.apk` (default) or `.aab`, uploads to `internalsharing`, and outputs a direct Play Store link in the GitHub Actions job summary.
 
 ---
 

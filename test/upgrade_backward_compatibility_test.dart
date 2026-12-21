@@ -304,14 +304,14 @@ void main() {
       expect(settings.trashAutoPurgeDays, 30);
     });
 
-    testWidgets('WhatsNewSheet renders v4.2.1 cards and records version on dismiss', (tester) async {
+    testWidgets('WhatsNewSheet renders v4.3.0 cards and records version on dismiss', (tester) async {
       tester.view.physicalSize = const Size(1080, 3200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
       SharedPreferences.setMockInitialValues({
-        'lastSeenVersion': '4.2.0',
+        'lastSeenVersion': '4.2.1',
       });
       final settings = SettingsProvider();
       await settings.loadSettings();
@@ -321,7 +321,7 @@ void main() {
           value: settings,
           child: const MaterialApp(
             home: Scaffold(
-              body: WhatsNewSheet(currentVersion: '4.2.1'),
+              body: WhatsNewSheet(currentVersion: '4.3.0'),
             ),
           ),
         ),
@@ -333,12 +333,12 @@ void main() {
       expect(find.text("Improvements"), findsOneWidget);
       expect(find.text("Fixes"), findsOneWidget);
 
-      // Check marquee items for v4.2.1
-      expect(find.text("Streamlined 4-step welcome & Split Bills bar"), findsOneWidget);
-      expect(find.text("Redesigned Note Editor dock & OLED contrast"), findsOneWidget);
-      expect(find.text("Unified card themes, contrast & readability"), findsOneWidget);
-      expect(find.text("Larger touch targets, RTL & safer prompts"), findsOneWidget);
-      expect(find.text("Instant single-tap response & polish"), findsOneWidget);
+      // Check marquee items for v4.3.0
+      expect(find.text("Redesigned Settings & Live Preview"), findsOneWidget);
+      expect(find.text("CSV export & safer recovery tools"), findsOneWidget);
+      expect(find.text("Smoother loading & checkmark feedback"), findsOneWidget);
+      expect(find.text("Crisper menus, wallpaper contrast & motion"), findsOneWidget);
+      expect(find.text("Settings, ripples & layout fixes"), findsOneWidget);
 
       // Tap "Awesome, Got It!" to finish
       await tester.runAsync(() async {
@@ -347,7 +347,7 @@ void main() {
       });
       await tester.pumpAndSettle();
 
-      expect(settings.lastSeenVersion, '4.2.1');
+      expect(settings.lastSeenVersion, '4.3.0');
     });
   });
 }

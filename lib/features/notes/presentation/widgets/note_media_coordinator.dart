@@ -18,57 +18,65 @@ class NoteMediaCoordinator {
     AppBottomSheet.show(
       context: context,
       title: 'Insert Image',
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
-            title: const Text('Gallery'),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppLayout.radiusM),
-            ),
-            onTap: () {
-              Navigator.pop(context);
-              onPickImage(ImageSource.gallery);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.camera_alt_outlined),
-            title: const Text('Camera'),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppLayout.radiusM),
-            ),
-            onTap: () {
-              Navigator.pop(context);
-              onPickImage(ImageSource.camera);
-            },
-          ),
-          if (onScanText != null) ...[
-            const Divider(height: AppLayout.spaceL),
-            ListTile(
-              leading: const Icon(Icons.document_scanner_outlined),
-              title: const Text('Scan Text (Camera OCR)'),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppLayout.radiusM),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.65,
+        ),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text('Gallery'),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  onPickImage(ImageSource.gallery);
+                },
               ),
-              onTap: () {
-                Navigator.pop(context);
-                onScanText(ImageSource.camera);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.image_search_outlined),
-              title: const Text('Extract Text from Photo'),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppLayout.radiusM),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined),
+                title: const Text('Camera'),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  onPickImage(ImageSource.camera);
+                },
               ),
-              onTap: () {
-                Navigator.pop(context);
-                onScanText(ImageSource.gallery);
-              },
-            ),
-          ],
-        ],
+              if (onScanText != null) ...[
+                const Divider(height: AppLayout.spaceL),
+                ListTile(
+                  leading: const Icon(Icons.document_scanner_outlined),
+                  title: const Text('Scan Text (Camera OCR)'),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    onScanText(ImageSource.camera);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.image_search_outlined),
+                  title: const Text('Extract Text from Photo'),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    onScanText(ImageSource.gallery);
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

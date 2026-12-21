@@ -27,6 +27,7 @@ import '../../core/routes/app_router.dart';
 import '../../core/ui/app_card.dart';
 import '../../core/ui/app_snack_bar.dart';
 import '../../core/ui/edge_fade_mask.dart';
+import '../../core/ui/expressive_shape_morph_indicator.dart';
 import '../../core/ui/module_lock_gate.dart';
 import '../../features/settings/data/settings_search_index.dart';
 import '../../utils/app_globals.dart';
@@ -384,10 +385,9 @@ class _UniversalSearchOverlayState extends State<UniversalSearchOverlay> {
       }
       if (item.id == 'sms_auto_sync' && settings.showFinancialManager) {
         return _isTestingSync
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
+            ? const ExpressiveShapeMorphIndicator(
+                size: 18,
+                semanticLabel: 'Testing SMS sync',
               )
             : OutlinedButton(
                 style: OutlinedButton.styleFrom(

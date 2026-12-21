@@ -107,33 +107,36 @@ class OnboardingAiSlide extends StatelessWidget {
               ),
               const SizedBox(height: AppLayout.spaceL),
 
-              // AI Feature Toggle Card
-              AppCard(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppLayout.spaceL,
-                  vertical: AppLayout.spaceS,
+              // AI Feature Toggle Card (strictly hardware-gated per Invariant 3)
+              if (isSupported)
+                AppCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppLayout.spaceL,
+                    vertical: AppLayout.spaceS,
+                  ),
+                  child: SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: Icon(
+                      Icons.psychology_outlined,
+                      color: theme.colorScheme.tertiary,
+                    ),
+                    title: Text(
+                      'On-Device AI Assistance',
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text(
+                      isGenAi
+                          ? 'Enables smart SMS auto-categorization, merchant history learning, note tag suggestions, and AI summaries.'
+                          : 'Enables offline smart SMS categorization, merchant learning, and tag suggestions.',
+                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                    value: settings.useOnDeviceAi,
+                    onChanged: (val) {
+                      AppHaptics.selectionClick();
+                      settings.setUseOnDeviceAi(val);
+                    },
+                  ),
                 ),
-                child: SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary: Icon(
-                    Icons.psychology_outlined,
-                    color: theme.colorScheme.tertiary,
-                  ),
-                  title: Text(
-                    'On-Device AI Assistance',
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text(
-                    'Enables smart SMS auto-categorization, merchant history learning, note tag suggestions, and AI summaries.',
-                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                  ),
-                  value: settings.useOnDeviceAi,
-                  onChanged: (val) {
-                    AppHaptics.selectionClick();
-                    settings.setUseOnDeviceAi(val);
-                  },
-                ),
-              ),
             ],
           ),
         );

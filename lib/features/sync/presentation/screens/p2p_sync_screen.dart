@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +9,7 @@ import 'package:note_taking_app/core/ui/app_card.dart';
 import 'package:note_taking_app/core/ui/app_chip.dart';
 import 'package:note_taking_app/core/ui/app_dialog.dart';
 import 'package:note_taking_app/core/ui/app_snack_bar.dart';
+import 'package:note_taking_app/core/ui/expressive_shape_morph_indicator.dart';
 import 'package:note_taking_app/core/ui/expressive_sliver_app_bar.dart';
 import 'package:note_taking_app/core/ui/module_lock_gate.dart';
 import 'package:note_taking_app/features/settings/providers/settings_provider.dart';
@@ -35,6 +37,25 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
   final TextEditingController _pairCodeController = TextEditingController();
   final TextEditingController _deviceNameController = TextEditingController();
   final TextEditingController _targetIpController = TextEditingController();
+  bool _showSyncSuccess = false;
+  Timer? _syncSuccessTimer;
+
+  void _triggerSyncSuccessBeat() {
+    _syncSuccessTimer?.cancel();
+    if (!mounted) return;
+    if (AppLayout.shouldReduceMotion(context)) {
+      setState(() => _showSyncSuccess = true);
+      _syncSuccessTimer = Timer(const Duration(milliseconds: 220), () {
+        if (mounted) setState(() => _showSyncSuccess = false);
+      });
+      return;
+    }
+    setState(() => _showSyncSuccess = true);
+    AppHaptics.mediumImpact();
+    _syncSuccessTimer = Timer(AppLayout.animTrustBeat, () {
+      if (mounted) setState(() => _showSyncSuccess = false);
+    });
+  }
 
   Future<bool> _ensureSensitiveModulesUnlocked() async {
     final settings = context.read<SettingsProvider>();
@@ -87,6 +108,7 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
 
   @override
   void dispose() {
+    _syncSuccessTimer?.cancel();
     _syncProvider?.releasePairingHostingScope();
     _pairCodeController.dispose();
     _deviceNameController.dispose();
@@ -206,13 +228,9 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                   shape: BoxShape.circle,
                                 ),
                                 child: isSyncing
-                                    ? SizedBox(
-                                        width: 24,
-                                        height: 24,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.5,
-                                          valueColor: AlwaysStoppedAnimation<Color>(colorScheme.primary),
-                                        ),
+                                    ? ExpressiveShapeMorphIndicator(
+                                        size: 24,
+                                        color: colorScheme.primary,
                                       )
                                     : Icon(
                                         isError ? Icons.sync_problem_rounded : Icons.sync_rounded,
@@ -342,6 +360,9 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                                     healthProvider,
                                                   ),
                                                 );
+                                                if (result.success) {
+                                                  _triggerSyncSuccessBeat();
+                                                }
                                                 if (context.mounted) {
                                                   AppSnackBar.show(
                                                     context,
@@ -367,11 +388,38 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                                   );
                                                 }
                                               },
-                                        icon: isSyncing
-                                            ? const SizedBox.shrink()
-                                            : const Icon(Icons.sync_rounded),
+                                        icon: AnimatedSwitcher(
+                                          duration: AppLayout.shouldReduceMotion(context)
+                                              ? Duration.zero
+                                              : AppLayout.animFast,
+                                          transitionBuilder: (child, anim) =>
+                                              AppLayout.scaleFadeTransitionBuilder(
+                                            child,
+                                            anim,
+                                            reduceMotion: AppLayout.shouldReduceMotion(context),
+                                          ),
+                                          child: isSyncing
+                                              ? ExpressiveShapeMorphIndicator(
+                                                  key: const ValueKey('syncing'),
+                                                  size: 18,
+                                                  color: colorScheme.onPrimary,
+                                                )
+                                              : (_showSyncSuccess
+                                                  ? const Icon(
+                                                      Icons.check_circle_rounded,
+                                                      key: ValueKey('synced'),
+                                                    )
+                                                  : const Icon(
+                                                      Icons.sync_rounded,
+                                                      key: ValueKey('idle'),
+                                                    )),
+                                        ),
                                         label: Text(
-                                          isSyncing ? (l10n?.syncingStatus ?? 'Syncing...') : (l10n?.syncAndMergeNow ?? 'Sync & Merge Now'),
+                                          isSyncing
+                                              ? (l10n?.syncingStatus ?? 'Syncing...')
+                                              : (_showSyncSuccess
+                                                  ? 'Synced!'
+                                                  : (l10n?.syncAndMergeNow ?? 'Sync & Merge Now')),
                                           style: const TextStyle(fontWeight: FontWeight.bold),
                                         ),
                                       ),
@@ -837,9 +885,7 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                   ),
                                 PopupMenuButton<String>(
                                   icon: const Icon(Icons.more_vert_rounded),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(AppLayout.radiusM),
-                                  ),
+                                  popUpAnimationStyle: AppLayout.popupAnimationStyle(context),
                                   tooltip: 'Device options',
                                   onSelected: (value) async {
                                     if (value == 'rename') {
@@ -880,42 +926,71 @@ class _P2pSyncScreenState extends State<P2pSyncScreen> {
                                   itemBuilder: (context) => [
                                     PopupMenuItem(
                                       value: 'rename',
+                                      height: 48,
                                       child: Row(
                                         children: [
                                           Icon(Icons.edit_outlined, size: 18, color: colorScheme.onSurface),
                                           const SizedBox(width: AppLayout.spaceS),
-                                          const Text('Rename'),
+                                          const Expanded(
+                                            child: Text(
+                                              'Rename',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
                                         ],
                                       ),
                                     ),
                                     PopupMenuItem(
                                       value: 'scopes',
+                                      height: 48,
                                       child: Row(
                                         children: [
                                           Icon(Icons.tune_rounded, size: 18, color: colorScheme.primary),
                                           const SizedBox(width: AppLayout.spaceS),
-                                          const Text('Sync Scopes'),
+                                          const Expanded(
+                                            child: Text(
+                                              'Sync Scopes',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
                                         ],
                                       ),
                                     ),
                                     if (device.endpoints.length > 1)
                                       PopupMenuItem(
                                         value: 'prune',
+                                        height: 48,
                                         child: Row(
                                           children: [
                                             Icon(Icons.cleaning_services_outlined, size: 18, color: colorScheme.onSurface),
                                             const SizedBox(width: AppLayout.spaceS),
-                                            const Text('Prune Stale IPs'),
+                                            const Expanded(
+                                              child: Text(
+                                                'Prune Stale IPs',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
                                           ],
                                         ),
                                       ),
                                     PopupMenuItem(
                                       value: 'unpair',
+                                      height: 48,
                                       child: Row(
                                         children: [
                                           Icon(Icons.link_off_rounded, size: 18, color: colorScheme.error),
                                           const SizedBox(width: AppLayout.spaceS),
-                                          Text('Unpair', style: TextStyle(color: colorScheme.error)),
+                                          Expanded(
+                                            child: Text(
+                                              'Unpair',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(color: colorScheme.error),
+                                            ),
+                                          ),
                                         ],
                                       ),
                                     ),

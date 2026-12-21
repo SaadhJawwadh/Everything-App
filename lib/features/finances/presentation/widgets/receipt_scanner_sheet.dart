@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -34,48 +33,47 @@ class _ReceiptScannerSheetState extends State<ReceiptScannerSheet> {
   
   String? _imagePath;
   bool _isScanning = false;
-  int _scanPhase = 0;
-  Timer? _tickerTimer;
+  bool _isAiPhase = false;
+  int _scanGeneration = 0;
   ParsedReceiptResult? _scanResult;
   String? _errorMessage;
 
   @override
   void dispose() {
-    _tickerTimer?.cancel();
+    _scanGeneration++;
     _titleController.dispose();
     _totalController.dispose();
     super.dispose();
   }
 
+  void _cancelScan() {
+    AppHaptics.selectionClick();
+    _scanGeneration++;
+    setState(() {
+      _isScanning = false;
+      _isAiPhase = false;
+      _imagePath = null;
+      _errorMessage = null;
+    });
+  }
+
   Future<void> _pickAndScan(ImageSource source) async {
+    final int gen = ++_scanGeneration;
     try {
       final XFile? file = await AppLockScreen.withLockIgnored(() => _picker.pickImage(source: source));
-      if (file == null) return;
+      if (file == null || !mounted || gen != _scanGeneration) return;
 
       final persistentPath =
           await ReceiptScannerService.instance.persistReceiptImage(file.path) ?? file.path;
 
-      if (!mounted) return;
+      if (!mounted || gen != _scanGeneration) return;
       final settings = Provider.of<SettingsProvider>(context, listen: false);
 
       setState(() {
         _imagePath = persistentPath;
         _isScanning = true;
-        _scanPhase = 0;
+        _isAiPhase = false;
         _errorMessage = null;
-      });
-
-      _tickerTimer?.cancel();
-      _tickerTimer = Timer.periodic(const Duration(milliseconds: 380), (timer) {
-        if (!mounted || !_isScanning) {
-          timer.cancel();
-          return;
-        }
-        setState(() {
-          if (_scanPhase < 2) {
-            _scanPhase++;
-          }
-        });
       });
 
       final result = await ReceiptScannerService.instance.processReceiptImage(
@@ -83,12 +81,11 @@ class _ReceiptScannerSheetState extends State<ReceiptScannerSheet> {
         isAiActive: settings.isAiActive,
       );
 
-      _tickerTimer?.cancel();
-
-      if (!mounted) return;
+      if (!mounted || gen != _scanGeneration) return;
 
       setState(() {
         _isScanning = false;
+        _isAiPhase = false;
         _scanResult = result;
         if (result != null) {
           if (result.merchantTitle != null && result.merchantTitle!.isNotEmpty) {
@@ -100,10 +97,10 @@ class _ReceiptScannerSheetState extends State<ReceiptScannerSheet> {
         }
       });
     } catch (e) {
-      _tickerTimer?.cancel();
-      if (!mounted) return;
+      if (!mounted || gen != _scanGeneration) return;
       setState(() {
         _isScanning = false;
+        _isAiPhase = false;
         _errorMessage = 'Failed to process receipt: $e';
       });
     }
@@ -170,36 +167,43 @@ class _ReceiptScannerSheetState extends State<ReceiptScannerSheet> {
                     AnimatedSwitcher(
                       duration: AppLayout.shouldReduceMotion(context)
                           ? Duration.zero
-                          : AppLayout.animModal,
+                          : AppLayout.animFast,
                       switchInCurve: AppLayout.curveStrongEaseOut,
                       switchOutCurve: AppLayout.curveEmphasizedAccelerate,
                       child: Row(
-                        key: ValueKey<int>(_scanPhase),
+                        key: ValueKey<bool>(_isAiPhase),
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            _scanPhase == 0
-                                ? Icons.document_scanner_rounded
-                                : (_scanPhase == 1
-                                    ? Icons.calculate_rounded
-                                    : Icons.storefront_rounded),
+                            _isAiPhase
+                                ? Icons.auto_awesome_rounded
+                                : Icons.document_scanner_rounded,
                             size: 16,
                             color: colorScheme.primary,
                           ),
                           const SizedBox(width: 8),
-                          Text(
-                            _scanPhase == 0
-                                ? 'Extracting text lines locally...'
-                                : (_scanPhase == 1
-                                    ? 'Calculating subtotal, tax & tips...'
-                                    : 'Matching merchant & category...'),
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w500,
+                          Flexible(
+                            child: Text(
+                              _isAiPhase
+                                  ? 'Parsing merchant & totals on-device...'
+                                  : 'Scanning receipt text locally (OCR)...',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ),
                         ],
                       ),
+                    ),
+                    const SizedBox(height: AppLayout.spaceM),
+                    TextButton.icon(
+                      onPressed: _cancelScan,
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      label: const Text('Cancel'),
                     ),
                   ],
                 ),

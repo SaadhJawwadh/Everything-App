@@ -97,67 +97,75 @@ class RoundedImageEmbedBuilder extends EmbedBuilder {
     AppBottomSheet.show(
       context: context,
       title: 'Image Options',
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.fullscreen),
-            title: const Text('View Full Image'),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppLayout.radiusM),
-            ),
-            onTap: () {
-              Navigator.pop(context);
-              AppRouter.push(context, _FullScreenImageViewer(
-                    imageProvider: isUrl
-                        ? NetworkImage(imageUrl)
-                        : FileImage(file!) as ImageProvider,
-                  ));
-            },
-          ),
-          if (!isUrl && file != null)
-            ListTile(
-              leading: const Icon(Icons.document_scanner_outlined),
-              title: const Text('Extract Text (OCR)'),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppLayout.radiusM),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.65,
+        ),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.fullscreen),
+                title: const Text('View Full Image'),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  AppRouter.push(context, _FullScreenImageViewer(
+                        imageProvider: isUrl
+                            ? NetworkImage(imageUrl)
+                            : FileImage(file!) as ImageProvider,
+                      ));
+                },
               ),
-              onTap: () async {
-                final messenger = ScaffoldMessenger.of(context);
-                final emptySnack = AppSnackBar.build(
-                  context,
-                  message: 'No readable text found in image',
-                  type: SnackBarType.warning,
-                );
-                final offset = node.documentOffset + 1;
-                Navigator.pop(context);
-                final extracted = await OcrService.extractTextFromImage(file.path);
-                if (extracted == null || extracted.isEmpty) {
-                  messenger
-                    ..clearSnackBars()
-                    ..showSnackBar(emptySnack);
-                  return;
-                }
-                final insertPos = offset.clamp(0, controller.document.length);
-                controller.replaceText(insertPos, 0, '\n$extracted\n', null);
-              },
-            ),
-          ListTile(
-            leading: Icon(Icons.delete_outline,
-                color: Theme.of(context).colorScheme.error),
-            title: Text('Remove Image',
-                style:
-                    TextStyle(color: Theme.of(context).colorScheme.error)),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppLayout.radiusM),
-            ),
-            onTap: () {
-              final offset = node.documentOffset;
-              controller.replaceText(offset, 1, '', null);
-              Navigator.pop(context);
-            },
+              if (!isUrl && file != null)
+                ListTile(
+                  leading: const Icon(Icons.document_scanner_outlined),
+                  title: const Text('Extract Text (OCR)'),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                  ),
+                  onTap: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    final emptySnack = AppSnackBar.build(
+                      context,
+                      message: 'No readable text found in image',
+                      type: SnackBarType.warning,
+                    );
+                    final offset = node.documentOffset + 1;
+                    Navigator.pop(context);
+                    final extracted = await OcrService.extractTextFromImage(file.path);
+                    if (extracted == null || extracted.isEmpty) {
+                      messenger
+                        ..clearSnackBars()
+                        ..showSnackBar(emptySnack);
+                      return;
+                    }
+                    final insertPos = offset.clamp(0, controller.document.length);
+                    controller.replaceText(insertPos, 0, '\n$extracted\n', null);
+                  },
+                ),
+              ListTile(
+                leading: Icon(Icons.delete_outline,
+                    color: Theme.of(context).colorScheme.error),
+                title: Text('Remove Image',
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.error)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppLayout.radiusM),
+                ),
+                onTap: () {
+                  final offset = node.documentOffset;
+                  controller.replaceText(offset, 1, '', null);
+                  Navigator.pop(context);
+                },
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

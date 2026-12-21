@@ -30,8 +30,8 @@ class AppDialog extends StatelessWidget {
     this.actions,
   });
 
-  /// Displays a dialog using standardized scale (0.94 -> 1.0) + fade motion
-  /// and reduced-motion awareness.
+  /// Displays a dialog using standardized scale (0.92 -> 1.0) + fade motion
+  /// and reduced-motion awareness (gentle 120ms opacity crossfade).
   static Future<T?> show<T>({
     required BuildContext context,
     required WidgetBuilder builder,
@@ -45,23 +45,15 @@ class AppDialog extends StatelessWidget {
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       barrierColor: Colors.black54,
       useRootNavigator: useRootNavigator,
-      transitionDuration: reduceMotion ? Duration.zero : AppLayout.animFast,
+      transitionDuration: reduceMotion
+          ? const Duration(milliseconds: 120)
+          : AppLayout.animFast,
       pageBuilder: (dialogContext, _, __) => Builder(builder: builder),
       transitionBuilder: (dialogContext, animation, secondaryAnimation, child) {
-        if (reduceMotion) {
-          return FadeTransition(opacity: animation, child: child);
-        }
-        final curved = CurvedAnimation(
-          parent: animation,
-          curve: AppLayout.curveStrongEaseOut,
-          reverseCurve: AppLayout.curveEmphasizedAccelerate,
-        );
-        return FadeTransition(
-          opacity: curved,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.94, end: 1.0).animate(curved),
-            child: child,
-          ),
+        return AppLayout.scaleFadeTransitionBuilder(
+          child,
+          animation,
+          reduceMotion: reduceMotion,
         );
       },
     );

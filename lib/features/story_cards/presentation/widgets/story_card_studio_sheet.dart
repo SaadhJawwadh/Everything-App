@@ -12,6 +12,7 @@ import '../../../../core/theme/app_layout.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_snack_bar.dart';
 import '../../../../core/ui/edge_fade_mask.dart';
+import '../../../../core/ui/expressive_shape_morph_indicator.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../services/hybrid_local_ai_service.dart';
 import '../../../../services/local_ai_service.dart';
@@ -600,10 +601,9 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
                       children: [
                         ActionChip(
                           avatar: _isSummarizing
-                              ? const SizedBox(
-                                  width: 14,
-                                  height: 14,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
+                              ? ExpressiveShapeMorphIndicator(
+                                  size: 16,
+                                  color: colorScheme.primary,
                                 )
                               : Icon(
                                   Icons.auto_awesome_rounded,
@@ -1198,10 +1198,9 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
                                   ? null
                                   : (isMultiSlide ? _shareAllSlides : _shareCard),
                               icon: _isExporting
-                                  ? const SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                  ? ExpressiveShapeMorphIndicator(
+                                      size: 18,
+                                      color: colorScheme.onPrimary,
                                     )
                                   : Icon(
                                       isMultiSlide

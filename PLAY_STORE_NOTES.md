@@ -1,18 +1,20 @@
 <en-US>
-🌟 What's New in 4.2.1
-• Streamlined 4-step setup, new Split Bills bar & cleaner Note Editor dock.
-• Upgraded OLED dark contrast, unified card themes & full RTL layout support.
+🌟 What's New in 4.3.0
+• Redesigned Settings with connected cards, quick theme switch, expanded search & live preview.
+• Direct CSV export/import & always-visible Android backup recovery key.
 
-🚀 Fixes & Polish
-• Fixed single-tap responsiveness on floating action buttons, cards & editor toolbar buttons while the keyboard is open.
-• Fixed Finance chart taps, Health pill alignment, calendar overlaps & sheet handles.
+🚀 Improvements & Fixes
+• Smoother loading placeholders, cancellable AI/receipt scans & checkmark feedback.
+• Stronger dynamic wallpaper contrast, unified menus & Reduce Motion support.
+• Fixed Settings save, picker ripples & Finances empty-state overlap.
 </en-US>
 <ta-IN>
-🌟 4.2.1 புதிய அம்சங்கள்
-• 4-படி தொடக்க அமைப்பு, புதிய பகிர்ந்த செலவு பட்டி & சுத்தமான குறிப்புத் திருத்தி.
-• மேம்பட்ட OLED கருப்பு நிறம், சீரான அட்டைகள் & முழு RTL ஆதரவு.
+🌟 4.3.0 புதிய அம்சங்கள்
+• இணைந்த அட்டைகள், விரைவு தீம் மாற்றி, மேம்பட்ட தேடல் & நேரடி முன்னோட்டத்துடன் புதிய அமைப்புகள்.
+• நேரடி CSV ஏற்றுமதி/இறக்குமதி & எப்போதும் தெரியும் Android மீட்பு விசை.
 
-🚀 திருத்தங்கள் & மேம்பாடுகள்
-• மிதக்கும் பொத்தான்கள் மற்றும் விசைப்பலகை திறந்திருக்கும்போது கருவிப்பட்டி ஒற்றை-தட்டல் பிழை சரி செய்யப்பட்டது.
-• நிதி வரைபடம், ஆரோக்கியக் குறிப்புகள் & நாட்காட்டி பிழை திருத்தங்கள்.
+🚀 மேம்பாடுகள் & திருத்தங்கள்
+• மென்மையான ஏற்றம், ரத்து செய்யக்கூடிய AI/ரசீது ஸ்கேன் & தெளிவான உறுதிப்படுத்தல்.
+• சிறந்த நிற மாறுபாடு, சீரான மெனுக்கள் & Reduce Motion ஆதரவு.
+• அமைப்பு சேமிப்பு, ரிப்பிள் & நிதி பொத்தான் மறைப்பு பிழை திருத்தங்கள்.
 </ta-IN>

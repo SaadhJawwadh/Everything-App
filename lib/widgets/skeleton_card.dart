@@ -1,33 +1,43 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_layout.dart';
 
-enum _SkeletonVariant { plain, noteGrid, noteList, searchRow, heroMetric }
+enum _SkeletonVariant { plain, noteGrid, noteList, searchRow, heroMetric, transactionRow }
 
-/// A softly pulsing placeholder card shown while content loads.
-class SkeletonCard extends StatefulWidget {
-  final double height;
-  final _SkeletonVariant _variant;
+class _SkeletonPulseInherited extends InheritedWidget {
+  final Animation<double> opacity;
 
-  const SkeletonCard({super.key, required this.height})
-      : _variant = _SkeletonVariant.plain;
-
-  const SkeletonCard.noteGrid({super.key, this.height = 148})
-      : _variant = _SkeletonVariant.noteGrid;
-
-  const SkeletonCard.noteList({super.key, this.height = 92})
-      : _variant = _SkeletonVariant.noteList;
-
-  const SkeletonCard.searchRow({super.key, this.height = 68})
-      : _variant = _SkeletonVariant.searchRow;
-
-  const SkeletonCard.heroMetric({super.key, this.height = 176})
-      : _variant = _SkeletonVariant.heroMetric;
+  const _SkeletonPulseInherited({
+    required this.opacity,
+    required super.child,
+  });
 
   @override
-  State<SkeletonCard> createState() => _SkeletonCardState();
+  bool updateShouldNotify(_SkeletonPulseInherited oldWidget) =>
+      oldWidget.opacity != opacity;
 }
 
-class _SkeletonCardState extends State<SkeletonCard>
+/// Shares a single pulsing [AnimationController] across multiple [SkeletonCard]
+/// descendants so skeleton lists and grids only allocate one ticker.
+///
+/// Works safely around both box widgets and slivers because [InheritedWidget]
+/// creates no [RenderObject].
+class SkeletonPulseScope extends StatefulWidget {
+  final Widget child;
+
+  const SkeletonPulseScope({super.key, required this.child});
+
+  /// Returns the shared pulse opacity animation, if enclosed in a scope.
+  static Animation<double>? maybeOf(BuildContext context) {
+    return context
+        .dependOnInheritedWidgetOfExactType<_SkeletonPulseInherited>()
+        ?.opacity;
+  }
+
+  @override
+  State<SkeletonPulseScope> createState() => _SkeletonPulseScopeState();
+}
+
+class _SkeletonPulseScopeState extends State<SkeletonPulseScope>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
@@ -55,6 +65,81 @@ class _SkeletonCardState extends State<SkeletonCard>
   void dispose() {
     _curvedOpacity.dispose();
     _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _SkeletonPulseInherited(
+      opacity: _curvedOpacity,
+      child: widget.child,
+    );
+  }
+}
+
+/// A softly pulsing placeholder card shown while content loads.
+class SkeletonCard extends StatefulWidget {
+  final double height;
+  final _SkeletonVariant _variant;
+
+  const SkeletonCard({super.key, required this.height})
+      : _variant = _SkeletonVariant.plain;
+
+  const SkeletonCard.noteGrid({super.key, this.height = 148})
+      : _variant = _SkeletonVariant.noteGrid;
+
+  const SkeletonCard.noteList({super.key, this.height = 92})
+      : _variant = _SkeletonVariant.noteList;
+
+  const SkeletonCard.searchRow({super.key, this.height = 68})
+      : _variant = _SkeletonVariant.searchRow;
+
+  const SkeletonCard.heroMetric({super.key, this.height = 176})
+      : _variant = _SkeletonVariant.heroMetric;
+
+  const SkeletonCard.transactionRow({super.key, this.height = 76})
+      : _variant = _SkeletonVariant.transactionRow;
+
+  @override
+  State<SkeletonCard> createState() => _SkeletonCardState();
+}
+
+class _SkeletonCardState extends State<SkeletonCard>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _controller;
+  CurvedAnimation? _curvedOpacity;
+  Animation<double>? _sharedOpacity;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sharedOpacity = SkeletonPulseScope.maybeOf(context);
+    if (_sharedOpacity != null) {
+      _controller?.stop();
+      return;
+    }
+    _controller ??= AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+      lowerBound: 0.45,
+      upperBound: 1.0,
+    );
+    _curvedOpacity ??= CurvedAnimation(
+      parent: _controller!,
+      curve: Curves.easeInOutSine,
+    );
+    if (AppLayout.shouldReduceMotion(context)) {
+      _controller!.stop();
+      _controller!.value = 0.72;
+    } else if (!_controller!.isAnimating) {
+      _controller!.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _curvedOpacity?.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
@@ -161,12 +246,34 @@ class _SkeletonCardState extends State<SkeletonCard>
           ],
         );
         break;
+      case _SkeletonVariant.transactionRow:
+        content = Row(
+          children: [
+            _bone(boneColor, width: 40, height: 40, radius: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _bone(boneColor, width: 132, height: 13, radius: 6),
+                  const SizedBox(height: 7),
+                  _bone(boneColor, width: 88, height: 10, radius: 5),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            _bone(boneColor, width: 68, height: 14, radius: 7),
+          ],
+        );
+        break;
     }
 
+    final effectiveOpacity = _sharedOpacity ?? _curvedOpacity!;
     return RepaintBoundary(
       child: ExcludeSemantics(
         child: FadeTransition(
-          opacity: _curvedOpacity,
+          opacity: effectiveOpacity,
           child: Container(
             height: widget.height,
             padding: content != null ? AppLayout.paddingAllL : null,

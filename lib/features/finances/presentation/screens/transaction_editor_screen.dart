@@ -19,7 +19,10 @@ import 'package:note_taking_app/services/hybrid_local_ai_service.dart';
 import 'package:note_taking_app/core/routes/app_router.dart';
 import 'package:uuid/uuid.dart';
 import 'package:note_taking_app/core/theme/app_layout.dart';
+import 'package:note_taking_app/core/ui/app_bottom_sheet.dart';
+import 'package:note_taking_app/core/ui/app_dialog.dart';
 import 'package:note_taking_app/core/ui/editor_bottom_action_bar.dart';
+import 'package:note_taking_app/core/ui/expressive_shape_morph_indicator.dart';
 import 'package:note_taking_app/core/ui/expressive_sliver_app_bar.dart';
 import 'package:note_taking_app/utils/app_globals.dart';
 import 'package:note_taking_app/features/finances/providers/financial_manager_provider.dart';
@@ -214,7 +217,7 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
 
   void _openReceiptFullScreen() {
     if (_receiptImagePath == null) return;
-    showDialog<void>(
+    AppDialog.show<void>(
       context: context,
       builder: (ctx) => Dialog.fullscreen(
         backgroundColor: Colors.black,
@@ -621,21 +624,10 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
   Future<void> _openCalculator() async {
     if (!mounted) return;
     final double? currentVal = double.tryParse(_amountController.text);
-    final reduceMotion = AppLayout.shouldReduceMotion(context);
-    final result = await showModalBottomSheet<double>(
+    final result = await AppBottomSheet.show<double>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      sheetAnimationStyle: reduceMotion
-          ? AnimationStyle.noAnimation
-          : const AnimationStyle(
-              duration: AppLayout.animModal,
-              reverseDuration: AppLayout.animFast,
-              curve: AppLayout.curveSheet,
-              reverseCurve: AppLayout.curveEmphasizedAccelerate,
-            ),
-      builder: (context) => CalculatorDialog(initialValue: currentVal),
+      padding: EdgeInsets.zero,
+      child: CalculatorDialog(initialValue: currentVal),
     );
 
     if (result != null) {
@@ -834,10 +826,10 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
                             ? IconButton(
                                 onPressed: _isRefiningAi ? null : _refineDescriptionWithAi,
                                 icon: _isRefiningAi
-                                    ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(strokeWidth: 2),
+                                    ? ExpressiveShapeMorphIndicator(
+                                        size: 18,
+                                        color: colorScheme.primary,
+                                        semanticLabel: 'Refining description',
                                       )
                                     : const Icon(Icons.auto_awesome_rounded),
                                 tooltip: 'Refine Title with AI',
@@ -1226,19 +1218,64 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
             ),
           ],
         ),
-        bottomNavigationBar: EditorBottomActionBar(
-          icon: _isLoading ? Icons.hourglass_empty_rounded : Icons.save_outlined,
-          label: widget.transaction == null ? 'Save Transaction' : 'Update Transaction',
-          onPressed: _isLoading ? null : _saveTransaction,
-          leadingAction: IconButton.filledTonal(
-            tooltip: 'Categories',
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            icon: Icon(Icons.category_outlined, color: colorScheme.onSecondaryContainer, size: 20),
-            onPressed: () {
-              AppRouter.push(context, const CategoryManagementScreen());
-            },
-          ),
-        ),
+        bottomNavigationBar: _isLoading
+            ? Material(
+                color: colorScheme.surfaceContainerLow,
+                child: SafeArea(
+                  top: false,
+                  child: Center(
+                    heightFactor: 1.0,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: AppLayout.maxContentWidth),
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppLayout.spaceM),
+                        child: Row(
+                          children: [
+                            IconButton.filledTonal(
+                              tooltip: 'Categories',
+                              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                              icon: Icon(Icons.category_outlined, color: colorScheme.onSecondaryContainer, size: 20),
+                              onPressed: null,
+                            ),
+                            const SizedBox(width: AppLayout.spaceS),
+                            Expanded(
+                              child: SizedBox(
+                                height: 48,
+                                child: FilledButton.icon(
+                                  onPressed: null,
+                                  icon: ExpressiveShapeMorphIndicator(
+                                    size: 18,
+                                    color: colorScheme.onSurface.withValues(alpha: 0.38),
+                                    semanticLabel: 'Saving transaction',
+                                  ),
+                                  label: Text(
+                                    widget.transaction == null ? 'Saving...' : 'Updating...',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            : EditorBottomActionBar(
+                icon: Icons.save_outlined,
+                label: widget.transaction == null ? 'Save Transaction' : 'Update Transaction',
+                onPressed: _saveTransaction,
+                leadingAction: IconButton.filledTonal(
+                  tooltip: 'Categories',
+                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                  icon: Icon(Icons.category_outlined, color: colorScheme.onSecondaryContainer, size: 20),
+                  onPressed: () {
+                    AppRouter.push(context, const CategoryManagementScreen());
+                  },
+                ),
+              ),
       ),
     );
   }

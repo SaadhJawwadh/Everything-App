@@ -60,7 +60,11 @@ class AppBottomSheet extends StatelessWidget {
       elevation: 0,
       backgroundColor: Colors.transparent,
       sheetAnimationStyle: reduceMotion
-          ? AnimationStyle.noAnimation
+          ? const AnimationStyle(
+              duration: Duration(milliseconds: 120),
+              reverseDuration: Duration(milliseconds: 100),
+              curve: AppLayout.curveStrongEaseOut,
+            )
           : const AnimationStyle(
               duration: AppLayout.animModal,
               reverseDuration: AppLayout.animFast,

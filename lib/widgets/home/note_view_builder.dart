@@ -35,15 +35,17 @@ class NoteViewBuilder extends StatelessWidget {
 
     if (noteProvider.isLoading) {
       // Skeleton cards instead of a bare spinner — mirrors the grid/list the
-      // content will land in.
+      // content will land in. Shared SkeletonPulseScope uses a single ticker.
       if (noteViewMode == NoteViewMode.list) {
-        return SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, AppLayout.spaceXL),
-          sliver: SliverList.builder(
-            itemCount: 6,
-            itemBuilder: (context, index) => const Padding(
-              padding: EdgeInsets.only(bottom: 12),
-              child: SkeletonCard.noteList(),
+        return SkeletonPulseScope(
+          child: SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, AppLayout.spaceXL),
+            sliver: SliverList.builder(
+              itemCount: 6,
+              itemBuilder: (context, index) => const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: SkeletonCard.noteList(),
+              ),
             ),
           ),
         );
@@ -51,15 +53,17 @@ class NoteViewBuilder extends StatelessWidget {
       final skeletonColumns =
           (MediaQuery.sizeOf(context).width / 220).floor().clamp(2, 4);
       const skeletonHeights = [150.0, 190.0, 120.0, 170.0, 140.0, 200.0];
-      return SliverPadding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, AppLayout.spaceXL),
-        sliver: SliverMasonryGrid.count(
-          crossAxisCount: skeletonColumns,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childCount: skeletonHeights.length,
-          itemBuilder: (context, index) =>
-              SkeletonCard.noteGrid(height: skeletonHeights[index]),
+      return SkeletonPulseScope(
+        child: SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, AppLayout.spaceXL),
+          sliver: SliverMasonryGrid.count(
+            crossAxisCount: skeletonColumns,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childCount: skeletonHeights.length,
+            itemBuilder: (context, index) =>
+                SkeletonCard.noteGrid(height: skeletonHeights[index]),
+          ),
         ),
       );
     }
@@ -169,14 +173,24 @@ class NoteViewBuilder extends StatelessWidget {
       );
     }
 
-    return SliverPadding(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        10,
-        16,
-        AppLayout.bottomScrollClearance(context),
+    final reduceMotion = AppLayout.shouldReduceMotion(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: reduceMotion ? const Duration(milliseconds: 120) : AppLayout.animFast,
+      curve: AppLayout.curveStrongEaseOut,
+      builder: (context, value, child) => SliverOpacity(
+        opacity: value,
+        sliver: child!,
       ),
-      sliver: _buildSliverLayout(context, noteViewMode, noteProvider),
+      child: SliverPadding(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          10,
+          16,
+          AppLayout.bottomScrollClearance(context),
+        ),
+        sliver: _buildSliverLayout(context, noteViewMode, noteProvider),
+      ),
     );
   }
 
@@ -217,17 +231,24 @@ class NoteViewBuilder extends StatelessWidget {
       final width = MediaQuery.sizeOf(context).width;
       final columnCount = (width / 220).floor().clamp(2, 4);
       final notes = noteProvider.filteredNotes;
+      final scopeKey = Object.hash(
+        noteProvider.selectedFolder,
+        noteProvider.filterChecklistsOnly,
+        noteProvider.searchQuery,
+        Object.hashAll(noteProvider.selectedTags),
+      );
       final layoutOrderKey = Object.hash(
+        scopeKey,
         columnCount,
         notes.length,
         Object.hashAll(notes.map((n) => n.id)),
       );
-      // Track note IDs already committed to a rendered layout so appending paginated notes
-      // or reordering preserves SliverMasonryGrid's key without re-fading existing cards.
+      // Track note IDs already committed within the active folder/filter scope so
+      // appending paginated notes or reordering preserves child state without re-fading.
       final bucket = PageStorage.maybeOf(context);
-      const settledKey = ValueKey<String>('note_grid_settled_ids');
-      const prevOrderKey = ValueKey<String>('note_grid_prev_order_key');
-      const activeKey = ValueKey<String>('note_grid_active_ids');
+      final settledKey = ValueKey<String>('note_grid_settled_ids_$scopeKey');
+      final prevOrderKey = ValueKey<String>('note_grid_prev_order_key_$scopeKey');
+      final activeKey = ValueKey<String>('note_grid_active_ids_$scopeKey');
       final settledIds =
           bucket?.readState(context, identifier: settledKey) as Set<String>? ?? <String>{};
       final activeIds =
@@ -248,7 +269,7 @@ class NoteViewBuilder extends StatelessWidget {
         bucket.writeState(context, layoutOrderKey, identifier: prevOrderKey);
       }
       return SliverMasonryGrid.count(
-        key: ValueKey<int>(layoutOrderKey),
+        key: ValueKey<int>(columnCount),
         crossAxisCount: columnCount,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
