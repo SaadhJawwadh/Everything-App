@@ -542,122 +542,125 @@ void main() {
         final noteProvider = NoteProvider();
         final p2pProvider = P2pSyncProvider(autoStartServer: false);
 
-        addTearDown(() {
-          settings.dispose();
-          finProvider.dispose();
-          noteProvider.dispose();
-          p2pProvider.dispose();
-        });
+        try {
+          final theme = AppTheme.createTheme(null, Brightness.dark);
 
-        final theme = AppTheme.createTheme(null, Brightness.dark);
-
-        await tester.pumpWidget(
-          MultiProvider(
-            providers: [
-              ChangeNotifierProvider<SettingsProvider>.value(value: settings),
-              ChangeNotifierProvider<NoteProvider>.value(value: noteProvider),
-              ChangeNotifierProvider<FinancialManagerProvider>.value(value: finProvider),
-              ChangeNotifierProvider<P2pSyncProvider>.value(value: p2pProvider),
-            ],
-            child: MaterialApp(
-              theme: theme,
-              home: const MediaQuery(
-                data: MediaQueryData(
-                  size: Size(1200, 2400),
-                  padding: EdgeInsets.only(top: 24),
+          await tester.pumpWidget(
+            MultiProvider(
+              providers: [
+                ChangeNotifierProvider<SettingsProvider>.value(value: settings),
+                ChangeNotifierProvider<NoteProvider>.value(value: noteProvider),
+                ChangeNotifierProvider<FinancialManagerProvider>.value(value: finProvider),
+                ChangeNotifierProvider<P2pSyncProvider>.value(value: p2pProvider),
+              ],
+              child: MaterialApp(
+                theme: theme,
+                home: const MediaQuery(
+                  data: MediaQueryData(
+                    size: Size(1200, 2400),
+                    padding: EdgeInsets.only(top: 24),
+                  ),
+                  child: FinancialManagerScreen(),
                 ),
-                child: FinancialManagerScreen(),
               ),
             ),
-          ),
-        );
-        await tester.pump(const Duration(milliseconds: 300));
+          );
+          await tester.pump(const Duration(milliseconds: 300));
 
-        // Verify RefreshIndicator uses M3 tokens and clears pinned SliverAppBar (24 + 72 = 96).
-        final refreshIndicator = tester.widget<RefreshIndicator>(
-          find.byType(RefreshIndicator),
-        );
-        expect(refreshIndicator.edgeOffset, closeTo(96.0, 0.1));
-        expect(refreshIndicator.color, equals(theme.colorScheme.primary));
-        expect(
-          refreshIndicator.backgroundColor,
-          equals(theme.colorScheme.surfaceContainerHigh),
-        );
+          // Verify RefreshIndicator uses M3 tokens and clears pinned SliverAppBar (24 + 72 = 96).
+          final refreshIndicator = tester.widget<RefreshIndicator>(
+            find.byType(RefreshIndicator),
+          );
+          expect(refreshIndicator.edgeOffset, closeTo(96.0, 0.1));
+          expect(refreshIndicator.color, equals(theme.colorScheme.primary));
+          expect(
+            refreshIndicator.backgroundColor,
+            equals(theme.colorScheme.surfaceContainerHigh),
+          );
 
-        // Start optimistic sync with hold -> top bar morph indicator & banner appear immediately.
-        finProvider.beginSmsSync(holdUntilReleased: true);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 220));
+          // Start optimistic sync with hold -> top bar morph indicator & banner appear immediately.
+          finProvider.beginSmsSync(holdUntilReleased: true);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 220));
 
-        expect(find.byType(FinanceSmsSyncBanner), findsOneWidget);
-        // One morph indicator in FinanceTopBar + one in FinanceSmsSyncBanner.
-        expect(find.byType(ExpressiveShapeMorphIndicator), findsNWidgets(2));
+          expect(find.byType(FinanceSmsSyncBanner), findsOneWidget);
+          // One morph indicator in FinanceTopBar + one in FinanceSmsSyncBanner.
+          expect(find.byType(ExpressiveShapeMorphIndicator), findsNWidgets(2));
 
-        // Fast completion while held buffers until release so animation stays visible.
-        finProvider.handleSmsSyncProgress(
-          const SmsSyncProgress(
-            isSyncing: false,
-            found: 0,
-            message: 'Up to date • No new transactions found',
-          ),
-        );
-        await tester.pump(const Duration(milliseconds: 50));
-        expect(finProvider.isSmsSyncing, isTrue);
-        expect(find.byType(FinanceSmsSyncBanner), findsOneWidget);
+          // Fast completion while held buffers until release so animation stays visible.
+          finProvider.handleSmsSyncProgress(
+            const SmsSyncProgress(
+              isSyncing: false,
+              found: 0,
+              message: 'Up to date • No new transactions found',
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 50));
+          expect(finProvider.isSmsSyncing, isTrue);
+          expect(find.byType(FinanceSmsSyncBanner), findsOneWidget);
 
-        // Release hold -> settles cleanly, hides banner, and surfaces completion SnackBar.
-        finProvider.releaseSmsSyncHold();
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 250));
-        await tester.pump();
+          // Release hold -> settles cleanly, hides banner, and surfaces completion SnackBar.
+          finProvider.releaseSmsSyncHold();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 250));
+          await tester.pump();
 
-        expect(finProvider.isSmsSyncing, isFalse);
-        expect(finProvider.smsSyncStatus, equals(SmsSyncStatus.completed));
-        expect(find.byType(FinanceSmsSyncBanner), findsNothing);
-        expect(find.text('Up to date • No new transactions found'), findsOneWidget);
+          expect(finProvider.isSmsSyncing, isFalse);
+          expect(finProvider.smsSyncStatus, equals(SmsSyncStatus.completed));
+          expect(find.byType(FinanceSmsSyncBanner), findsNothing);
+          expect(find.text('Up to date • No new transactions found'), findsOneWidget);
 
-        // Start again and verify tapping Cancel inside the banner dismisses immediately.
-        finProvider.beginSmsSync(holdUntilReleased: true);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 220));
-        expect(find.byType(FinanceSmsSyncBanner), findsOneWidget);
+          // Start again and verify tapping Cancel inside the banner dismisses immediately.
+          finProvider.beginSmsSync(holdUntilReleased: true);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 220));
+          expect(find.byType(FinanceSmsSyncBanner), findsOneWidget);
 
-        await tester.tap(find.text('Cancel'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.pump(const Duration(milliseconds: 300));
+          await tester.tap(find.text('Cancel'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+          await tester.pump(const Duration(milliseconds: 300));
 
-        expect(finProvider.isSmsSyncing, isFalse);
-        expect(finProvider.smsSyncStatus, equals(SmsSyncStatus.idle));
-        expect(find.byType(FinanceSmsSyncBanner), findsNothing);
-        expect(find.text('Sync cancelled by user'), findsOneWidget);
+          expect(finProvider.isSmsSyncing, isFalse);
+          expect(finProvider.smsSyncStatus, equals(SmsSyncStatus.idle));
+          expect(find.byType(FinanceSmsSyncBanner), findsNothing);
+          expect(find.text('Sync cancelled by user'), findsOneWidget);
 
-        // Safety check: forceIdleIfUnfinished guarantees no stuck spinner when stream stays silent.
-        finProvider.beginSmsSync(holdUntilReleased: true);
-        expect(finProvider.isSmsSyncing, isTrue);
-        finProvider.releaseSmsSyncHold(forceIdleIfUnfinished: true);
-        expect(finProvider.isSmsSyncing, isFalse);
-        expect(finProvider.smsSyncStatus, equals(SmsSyncStatus.idle));
+          // Safety check: forceIdleIfUnfinished guarantees no stuck spinner when stream stays silent.
+          finProvider.beginSmsSync(holdUntilReleased: true);
+          expect(finProvider.isSmsSyncing, isTrue);
+          finProvider.releaseSmsSyncHold(forceIdleIfUnfinished: true);
+          expect(finProvider.isSmsSyncing, isFalse);
+          expect(finProvider.smsSyncStatus, equals(SmsSyncStatus.idle));
 
-        // Verify search pill inside FinancialManagerScreen stays 48dp (not stretched to 60dp).
-        await tester.tap(find.byIcon(Icons.search_rounded));
-        await tester.pump();
-        expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
-        final pillContainers = find.ancestor(
-          of: find.byType(TextField),
-          matching: find.byType(Container),
-        );
-        double? measuredPillHeight;
-        for (final element in pillContainers.evaluate()) {
-          final container = element.widget as Container;
-          final decoration = container.decoration;
-          if (decoration is BoxDecoration &&
-              decoration.borderRadius == BorderRadius.circular(AppLayout.radiusMAX)) {
-            measuredPillHeight = tester.getSize(find.byWidget(container)).height;
-            break;
+          // Verify search pill inside FinancialManagerScreen stays 48dp (not stretched to 60dp).
+          await tester.tap(find.byIcon(Icons.search_rounded));
+          await tester.pump();
+          expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+          final pillContainers = find.ancestor(
+            of: find.byType(TextField),
+            matching: find.byType(Container),
+          );
+          double? measuredPillHeight;
+          for (final element in pillContainers.evaluate()) {
+            final container = element.widget as Container;
+            final decoration = container.decoration;
+            if (decoration is BoxDecoration &&
+                decoration.borderRadius == BorderRadius.circular(AppLayout.radiusMAX)) {
+              measuredPillHeight = tester.getSize(find.byWidget(container)).height;
+              break;
+            }
           }
+          expect(measuredPillHeight, closeTo(48.0, 0.5));
+        } finally {
+          // Dispose before test body returns so P2pSyncProvider's periodic timer
+          // is cancelled prior to AutomatedTestWidgetsFlutterBinding._verifyInvariants.
+          await tester.pumpWidget(const SizedBox.shrink());
+          p2pProvider.dispose();
+          finProvider.dispose();
+          noteProvider.dispose();
+          settings.dispose();
         }
-        expect(measuredPillHeight, closeTo(48.0, 0.5));
       },
     );
 
@@ -678,66 +681,67 @@ void main() {
         final noteProvider = NoteProvider();
         final p2pProvider = P2pSyncProvider(autoStartServer: false);
 
-        addTearDown(() {
-          settings.dispose();
-          finProvider.dispose();
-          noteProvider.dispose();
-          p2pProvider.dispose();
-        });
+        try {
+          Widget buildHost({required bool showFinances}) {
+            return MultiProvider(
+              providers: [
+                ChangeNotifierProvider<SettingsProvider>.value(value: settings),
+                ChangeNotifierProvider<NoteProvider>.value(value: noteProvider),
+                ChangeNotifierProvider<FinancialManagerProvider>.value(value: finProvider),
+                ChangeNotifierProvider<P2pSyncProvider>.value(value: p2pProvider),
+              ],
+              child: MaterialApp(
+                theme: AppTheme.createTheme(null, Brightness.dark),
+                home: showFinances
+                    ? const FinancialManagerScreen()
+                    : const Scaffold(body: SizedBox.shrink()),
+              ),
+            );
+          }
 
-        Widget buildHost({required bool showFinances}) {
-          return MultiProvider(
-            providers: [
-              ChangeNotifierProvider<SettingsProvider>.value(value: settings),
-              ChangeNotifierProvider<NoteProvider>.value(value: noteProvider),
-              ChangeNotifierProvider<FinancialManagerProvider>.value(value: finProvider),
-              ChangeNotifierProvider<P2pSyncProvider>.value(value: p2pProvider),
-            ],
-            child: MaterialApp(
-              theme: AppTheme.createTheme(null, Brightness.dark),
-              home: showFinances
-                  ? const FinancialManagerScreen()
-                  : const Scaffold(body: SizedBox.shrink()),
+          // Case 1: buffered completion arrives while held, then screen unmounts.
+          await tester.pumpWidget(buildHost(showFinances: true));
+          await tester.pump(const Duration(milliseconds: 200));
+
+          finProvider.beginSmsSync(holdUntilReleased: true);
+          finProvider.handleSmsSyncProgress(
+            const SmsSyncProgress(
+              isSyncing: false,
+              found: 0,
+              message: 'Up to date • No new transactions found',
             ),
           );
+          expect(finProvider.isSmsSyncing, isTrue);
+          expect(finProvider.hasPendingSmsSyncHold, isTrue);
+
+          // Unmount FinancialManagerScreen while keeping root finProvider alive.
+          await tester.pumpWidget(buildHost(showFinances: false));
+          await tester.pump();
+
+          expect(finProvider.isSmsSyncing, isFalse);
+          expect(finProvider.hasPendingSmsSyncHold, isFalse);
+          expect(finProvider.smsSyncStatus, equals(SmsSyncStatus.completed));
+
+          // Case 2: hold active with no completion event yet, then screen unmounts.
+          await tester.pumpWidget(buildHost(showFinances: true));
+          await tester.pump(const Duration(milliseconds: 200));
+
+          finProvider.beginSmsSync(holdUntilReleased: true);
+          expect(finProvider.isSmsSyncing, isTrue);
+
+          await tester.pumpWidget(buildHost(showFinances: false));
+          await tester.pump();
+
+          expect(finProvider.isSmsSyncing, isFalse);
+          expect(finProvider.hasPendingSmsSyncHold, isFalse);
+          expect(finProvider.smsSyncStatus, equals(SmsSyncStatus.idle));
+        } finally {
+          await tester.pumpWidget(const SizedBox.shrink());
+          p2pProvider.dispose();
+          finProvider.dispose();
+          noteProvider.dispose();
+          settings.dispose();
         }
-
-        // Case 1: buffered completion arrives while held, then screen unmounts.
-        await tester.pumpWidget(buildHost(showFinances: true));
-        await tester.pump(const Duration(milliseconds: 200));
-
-        finProvider.beginSmsSync(holdUntilReleased: true);
-        finProvider.handleSmsSyncProgress(
-          const SmsSyncProgress(
-            isSyncing: false,
-            found: 0,
-            message: 'Up to date • No new transactions found',
-          ),
-        );
-        expect(finProvider.isSmsSyncing, isTrue);
-        expect(finProvider.hasPendingSmsSyncHold, isTrue);
-
-        // Unmount FinancialManagerScreen while keeping root finProvider alive.
-        await tester.pumpWidget(buildHost(showFinances: false));
-        await tester.pump();
-
-        expect(finProvider.isSmsSyncing, isFalse);
-        expect(finProvider.hasPendingSmsSyncHold, isFalse);
-        expect(finProvider.smsSyncStatus, equals(SmsSyncStatus.completed));
-
-        // Case 2: hold active with no completion event yet, then screen unmounts.
-        await tester.pumpWidget(buildHost(showFinances: true));
-        await tester.pump(const Duration(milliseconds: 200));
-
-        finProvider.beginSmsSync(holdUntilReleased: true);
-        expect(finProvider.isSmsSyncing, isTrue);
-
-        await tester.pumpWidget(buildHost(showFinances: false));
-        await tester.pump();
-
-        expect(finProvider.isSmsSyncing, isFalse);
-        expect(finProvider.hasPendingSmsSyncHold, isFalse);
-        expect(finProvider.smsSyncStatus, equals(SmsSyncStatus.idle));
       },
     );
   });

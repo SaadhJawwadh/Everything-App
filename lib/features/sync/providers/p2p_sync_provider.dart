@@ -198,6 +198,7 @@ class P2pSyncProvider with ChangeNotifier, WidgetsBindingObserver {
       }
     }
 
+    if (_disposed) return;
     _syncResultSubscription ??= _service.syncEvents.listen(_handleSyncEvent);
     _remotePairSubscription ??= _service.remoteDevicePaired.listen((device) async => _upsertDevice(device));
     _discoveredPeersSubscription ??= _service.discoveredPeers.listen(_handleDiscoveredPeer);
