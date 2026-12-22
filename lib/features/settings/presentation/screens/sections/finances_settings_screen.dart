@@ -110,7 +110,6 @@ class _FinancesSettingsScreenState extends State<FinancesSettingsScreen> {
                         SettingsSwitchTile(
                           icon: Icons.account_balance_wallet_outlined,
                           iconColor: financeAccent,
-                          iconBackgroundColor: financeAccent.withValues(alpha: 0.15),
                           title: l10n?.financialManager ?? 'Financial Manager',
                           subtitle: l10n?.financialManagerSubtitle ??
                               'Track spending, bank SMS entries, and monthly budgets',
@@ -121,7 +120,6 @@ class _FinancesSettingsScreenState extends State<FinancesSettingsScreen> {
                         SettingsSwitchTile(
                           icon: Icons.calendar_month_outlined,
                           iconColor: healthAccent,
-                          iconBackgroundColor: healthAccent.withValues(alpha: 0.15),
                           title: l10n?.periodTracker ?? 'Cycle & Health Tracker',
                           subtitle: l10n?.periodTrackerSubtitle ??
                               'Private cycle logging, predictions, and discreet reminders',
@@ -295,7 +293,6 @@ class _FinancesSettingsScreenState extends State<FinancesSettingsScreen> {
                           SettingsSwitchTile(
                             icon: Icons.account_balance_wallet_outlined,
                             iconColor: colorScheme.secondary,
-                            iconBackgroundColor: colorScheme.secondaryContainer.withValues(alpha: 0.5),
                             title: l10n?.savingsVaultDualAccounts ?? 'Savings Vault & Dual Accounts',
                             subtitle: l10n?.savingsVaultDualAccountsSubtitle ??
                                 'Separate everyday spending from long-term savings',
@@ -316,7 +313,6 @@ class _FinancesSettingsScreenState extends State<FinancesSettingsScreen> {
                           SettingsSwitchTile(
                             icon: Icons.call_split_rounded,
                             iconColor: colorScheme.tertiary,
-                            iconBackgroundColor: colorScheme.tertiaryContainer.withValues(alpha: 0.5),
                             title: l10n?.splitBillsAndSharedDebts ?? 'Split Bills & Shared Debts',
                             subtitle: l10n?.splitBillsAndSharedDebtsSubtitle ??
                                 'Split group expenses, scan receipts, and track balances',

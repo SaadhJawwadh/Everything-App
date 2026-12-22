@@ -137,7 +137,7 @@ void main() {
 
         expect(find.byIcon(Icons.lock_outline_rounded), findsNothing);
         expect(find.byIcon(Icons.sync_rounded), findsNothing);
-        expect(find.byIcon(Icons.search), findsOneWidget);
+        expect(find.byIcon(Icons.search_rounded), findsOneWidget);
 
         // Verify search mode omits redundant trailing search icon
         await tester.pumpWidget(
@@ -165,8 +165,8 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byIcon(Icons.search), findsNothing);
-        expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+        expect(find.byIcon(Icons.search_rounded), findsNothing);
+        expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
       },
     );
 

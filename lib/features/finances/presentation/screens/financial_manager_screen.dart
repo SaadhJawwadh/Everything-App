@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
+import 'package:flutter/rendering.dart'; // Required on Flutter 3.44 CI for ScrollCacheExtent.
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/services/app_haptics.dart';
 import '../../../../core/utils/app_formatters.dart';
 import 'package:note_taking_app/features/settings/providers/settings_provider.dart';
 import '../../../../data/transaction_model.dart';
@@ -57,6 +58,10 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
   String? _lastGroupedCurrency;
   String? _lastGroupedLocale;
   List<dynamic> _cachedGroupedTransactions = const [];
+  FinancialManagerProvider? _finProvider;
+  int _lastHandledSmsCompletionSeq = 0;
+  Timer? _smsSyncMinBeatTimer;
+  bool _isCurrentRoute = true;
 
   @override
   void initState() {
@@ -76,6 +81,58 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
         context.read<FinancialManagerProvider>().loadTransactions();
       }
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _isCurrentRoute = ModalRoute.isCurrentOf(context) ?? true;
+    final nextProvider = context.read<FinancialManagerProvider>();
+    if (!identical(nextProvider, _finProvider)) {
+      _finProvider?.removeListener(_onFinancialProviderChanged);
+      _finProvider = nextProvider;
+      _lastHandledSmsCompletionSeq = nextProvider.smsSyncCompletionSeq;
+      nextProvider.addListener(_onFinancialProviderChanged);
+    }
+  }
+
+  void _onFinancialProviderChanged() {
+    if (!mounted || _finProvider == null) return;
+    final seq = _finProvider!.smsSyncCompletionSeq;
+    if (seq == _lastHandledSmsCompletionSeq) return;
+    _lastHandledSmsCompletionSeq = seq;
+    _smsSyncMinBeatTimer?.cancel();
+    _smsSyncMinBeatTimer = null;
+
+    final isActiveTab = TickerMode.getValuesNotifier(context).value.enabled;
+    if (!_isCurrentRoute || !isActiveTab) return;
+
+    final progress = _finProvider!.lastCompletedSmsSyncProgress;
+    final msg = progress?.message;
+    if (msg == null || msg.isEmpty) return;
+
+    final lowerMsg = msg.toLowerCase();
+    if (lowerMsg.startsWith('sync error')) {
+      AppSnackBar.showError(context, message: msg);
+    } else if (lowerMsg.contains('permission not granted')) {
+      AppSnackBar.showWarning(context, message: msg);
+    } else if (lowerMsg.contains('cancelled')) {
+      AppSnackBar.showInfo(
+        context,
+        message: msg,
+        icon: Icons.cancel_outlined,
+        duration: const Duration(seconds: 3),
+      );
+    } else if ((progress?.found ?? 0) > 0) {
+      AppSnackBar.showSuccess(context, message: msg);
+    } else {
+      AppSnackBar.showInfo(
+        context,
+        message: msg,
+        icon: Icons.check_circle_outline_rounded,
+        duration: const Duration(seconds: 3),
+      );
+    }
   }
 
   @override
@@ -115,11 +172,27 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
 
   @override
   void dispose() {
+    final provider = _finProvider;
+    final hadHold = (_smsSyncMinBeatTimer?.isActive ?? false) ||
+        (provider?.hasPendingSmsSyncHold ?? false);
+    _smsSyncMinBeatTimer?.cancel();
+    _smsSyncMinBeatTimer = null;
+    provider?.removeListener(_onFinancialProviderChanged);
+    if (hadHold && provider != null) {
+      Future.microtask(
+        () => provider.releaseSmsSyncHold(forceIdleIfUnfinished: true),
+      );
+    }
     WidgetsBinding.instance.removeObserver(this);
     _scrollController.dispose();
     _searchController.dispose();
     FinancialManagerScreen.tabRedirectNotifier.removeListener(_handleTabRedirect);
     super.dispose();
+  }
+
+  Future<void> _handlePullToRefresh() async {
+    AppHaptics.lightImpact();
+    await _refreshTransactions();
   }
 
   Future<void> _refreshTransactions({bool showLoading = false}) async {
@@ -204,6 +277,9 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
   // ── Dashboard widgets ────────────────────────────────────────────────────
 
   Future<void> _quickImportRecentSms() async {
+    final finProvider = context.read<FinancialManagerProvider>();
+    if (finProvider.isSmsSyncing || SmsService.isSyncing) return;
+
     final granted = await SmsService.hasPermission();
     if (!mounted) return;
 
@@ -218,7 +294,7 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
         cancelLabel: 'Not now',
         confirmLabel: 'Allow',
       );
-      if (proceed != true) return;
+      if (proceed != true || !mounted) return;
 
       final ok = await AppLockScreen.withLockIgnored(
         () => SmsService.requestPermissions(),
@@ -233,14 +309,31 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
       }
     }
 
-    AppSnackBar.showInfo(
-      context,
-      message: 'Scanning messages from the last 24h...',
-      duration: const Duration(seconds: 2),
-    );
+    final reduceMotion = AppLayout.shouldReduceMotion(context);
+    finProvider.beginSmsSync(holdUntilReleased: !reduceMotion);
 
-    // Non-blocking trigger of daily auto-sync pipeline
-    unawaited(SmsService.performDailySyncManualTrigger());
+    var triggerDone = false;
+    _smsSyncMinBeatTimer?.cancel();
+    if (!reduceMotion) {
+      _smsSyncMinBeatTimer = Timer(AppLayout.animTrustBeat, () {
+        _smsSyncMinBeatTimer = null;
+        if (mounted) {
+          context
+              .read<FinancialManagerProvider>()
+              .releaseSmsSyncHold(forceIdleIfUnfinished: triggerDone);
+        }
+      });
+    }
+
+    try {
+      await SmsService.performDailySyncManualTrigger();
+    } finally {
+      triggerDone = true;
+      final beatStillRunning = _smsSyncMinBeatTimer?.isActive ?? false;
+      if (!beatStillRunning) {
+        finProvider.releaseSmsSyncHold(forceIdleIfUnfinished: true);
+      }
+    }
   }
 
   Widget _buildHeroSummaryCard(
@@ -280,6 +373,8 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
     final finProvider = Provider.of<FinancialManagerProvider>(context);
     final splitProvider = Provider.of<SplitBillProvider?>(context);
     final hasSelection = finProvider.isSelectionMode || (splitProvider?.isSelectionMode ?? false);
+    final topBarHeight = MediaQuery.paddingOf(context).top +
+        MediaQuery.textScalerOf(context).scale(72.0).clamp(72.0, 92.0);
 
     return PopScope(
       canPop: !hasSelection && !_isSearching,
@@ -300,12 +395,25 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: RefreshIndicator(
-          onRefresh: _refreshTransactions,
+          onRefresh: _handlePullToRefresh,
+          edgeOffset: topBarHeight,
+          displacement: 28.0,
+          color: colorScheme.primary,
+          backgroundColor: colorScheme.surfaceContainerHigh,
+          strokeWidth: 2.5,
+          elevation: 2.0,
           child: AnimationLimiter(
             child: CustomScrollView(
               controller: _scrollController,
               scrollCacheExtent: const ScrollCacheExtent.pixels(600.0),
-              slivers: _buildSlivers(colorScheme, textTheme, currency, settings, finProvider),
+              slivers: _buildSlivers(
+                colorScheme,
+                textTheme,
+                currency,
+                settings,
+                finProvider,
+                topBarHeight,
+              ),
             ),
           ),
         ),
@@ -319,6 +427,7 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
     String currency,
     SettingsProvider settings,
     FinancialManagerProvider finProvider,
+    double topBarHeight,
   ) {
     final showBudgets = settings.enableBudgetsAndAnalytics;
     final showSplitBills = settings.showSplitBills;
@@ -334,8 +443,7 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
               primary: false,
               backgroundColor: Colors.transparent,
               elevation: 0,
-              toolbarHeight: MediaQuery.paddingOf(context).top +
-                  MediaQuery.textScalerOf(context).scale(72.0).clamp(72.0, 92.0),
+              toolbarHeight: topBarHeight,
               titleSpacing: 0,
               automaticallyImplyLeading: false,
               flexibleSpace: Material(
@@ -382,17 +490,42 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
             ),
 
             SliverToBoxAdapter(
-              child: AnimatedSize(
-                duration: AppLayout.shouldReduceMotion(context)
-                    ? Duration.zero
-                    : AppLayout.animFast,
-                curve: AppLayout.curveStrongEaseOut,
-                alignment: Alignment.topCenter,
-                child: (finProvider.isSmsSyncing &&
-                        settings.enableSmsImport &&
-                        finProvider.smsSyncProgress != null)
-                    ? FinanceSmsSyncBanner(progress: finProvider.smsSyncProgress)
-                    : const SizedBox.shrink(),
+              child: Builder(
+                builder: (context) {
+                  final reduceMotion = AppLayout.shouldReduceMotion(context);
+                  final showBanner =
+                      finProvider.isSmsSyncing && settings.enableSmsImport;
+                  return AnimatedSize(
+                    duration: reduceMotion ? Duration.zero : AppLayout.animFast,
+                    curve: AppLayout.curveStrongEaseOut,
+                    alignment: Alignment.topCenter,
+                    child: AnimatedSwitcher(
+                      duration:
+                          reduceMotion ? Duration.zero : AppLayout.animFast,
+                      switchInCurve: AppLayout.curveStrongEaseOut,
+                      switchOutCurve: AppLayout.curveEmphasizedAccelerate,
+                      transitionBuilder: (child, animation) =>
+                          AppLayout.scaleFadeTransitionBuilder(
+                        child,
+                        animation,
+                        reduceMotion: reduceMotion,
+                      ),
+                      child: showBanner
+                          ? FinanceSmsSyncBanner(
+                              key: const ValueKey('finance_sms_sync_banner'),
+                              progress: finProvider.smsSyncProgress,
+                              onCancel: () {
+                                _smsSyncMinBeatTimer?.cancel();
+                                _smsSyncMinBeatTimer = null;
+                                finProvider.cancelSmsSync();
+                              },
+                            )
+                          : const SizedBox.shrink(
+                              key: ValueKey('finance_sms_sync_banner_empty'),
+                            ),
+                    ),
+                  );
+                },
               ),
             ),
 

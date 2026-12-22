@@ -38,21 +38,33 @@ class AppMorphingFab extends StatelessWidget {
     final bg = backgroundColor ?? colorScheme.primaryContainer;
     final fg = foregroundColor ?? colorScheme.onPrimaryContainer;
     final reduceMotion = AppLayout.shouldReduceMotion(context);
+    final isDark = theme.brightness == Brightness.dark;
     final isOled = colorScheme.surface == Colors.black;
+    final borderColor = isOled
+        ? colorScheme.outlineVariant.withValues(alpha: 0.45)
+        : isDark
+            ? (foregroundColor != null
+                ? fg.withValues(alpha: 0.35)
+                : colorScheme.primary.withValues(alpha: 0.35))
+            : colorScheme.outlineVariant.withValues(alpha: 0.30);
 
     final fabSurface = Material(
-      elevation: isOled ? 0 : AppLayout.floatingElevation,
+      elevation: isOled
+          ? 0
+          : (isDark
+              ? AppLayout.floatingElevation + 2.0
+              : AppLayout.floatingElevation),
       borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
       color: bg,
-      shadowColor: colorScheme.shadow.withValues(alpha: 0.2),
+      shadowColor: colorScheme.shadow.withValues(alpha: isDark ? 0.42 : 0.20),
       clipBehavior: Clip.antiAlias,
       child: Container(
         constraints: const BoxConstraints(minHeight: 56),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
           border: Border.all(
-            color: colorScheme.outlineVariant.withValues(alpha: isOled ? 0.45 : 0.30),
-            width: 1,
+            color: borderColor,
+            width: isDark ? 1.2 : 1.0,
           ),
         ),
         child: AnimatedSize(
@@ -87,42 +99,63 @@ class AppMorphingFab extends StatelessWidget {
                       },
                     ),
                   )
-                : Row(
+                : ConstrainedBox(
                     key: const ValueKey('fab_expanded'),
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextButton.icon(
-                        style: TextButton.styleFrom(
-                          foregroundColor: fg,
-                          shape: const StadiumBorder(),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
+                    constraints: const BoxConstraints(minHeight: 56),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Semantics(
+                            button: true,
+                            child: InkWell(
+                              onTap: () {
+                                AppHaptics.lightImpact();
+                                onPressed();
+                              },
+                              splashColor: fg.withValues(alpha: 0.12),
+                              highlightColor: fg.withValues(alpha: 0.08),
+                              child: Padding(
+                                padding: EdgeInsetsDirectional.only(
+                                  start: 16,
+                                  end: secondaryAction != null ? 14 : 18,
+                                  top: 12,
+                                  bottom: 12,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(icon, color: fg),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.labelLarge?.copyWith(
+                                        color: fg,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                        onPressed: () {
-                          AppHaptics.lightImpact();
-                          onPressed();
-                        },
-                        icon: Icon(icon, color: fg),
-                        label: Text(
-                          label,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: fg,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                          if (secondaryAction != null) ...[
+                            VerticalDivider(
+                              width: 1,
+                              thickness: 1,
+                              indent: 14,
+                              endIndent: 14,
+                              color: fg.withValues(alpha: 0.25),
+                            ),
+                            secondaryAction!,
+                            const SizedBox(width: 4),
+                          ],
+                        ],
                       ),
-                      if (secondaryAction != null) ...[
-                        Container(
-                          height: 24,
-                          width: 1,
-                          color: fg.withValues(alpha: 0.25),
-                        ),
-                        secondaryAction!,
-                        const SizedBox(width: 4),
-                      ],
-                    ],
+                    ),
                   ),
           ),
         ),

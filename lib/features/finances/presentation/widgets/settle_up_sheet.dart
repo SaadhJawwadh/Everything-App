@@ -6,6 +6,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/app_bottom_sheet.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_snack_bar.dart';
+import '../../../../core/ui/expressive_shape_morph_indicator.dart';
 import '../../../../core/utils/app_formatters.dart';
 import '../../../../data/category_constants.dart';
 import '../../../../data/transaction_model.dart';
@@ -265,15 +266,22 @@ class _SettleUpSheetState extends State<SettleUpSheet> {
                 reduceMotion: AppLayout.shouldReduceMotion(context),
               ),
               child: _isSettledSuccess
-                  ? const Icon(Icons.check_circle_rounded, key: ValueKey('settled_icon'), color: Colors.white)
+                  ? Icon(
+                      Icons.check_circle_rounded,
+                      key: const ValueKey('settled_icon'),
+                      color: colorScheme.onPrimary,
+                    )
                   : _isProcessing
-                      ? const SizedBox(
-                          key: ValueKey('processing_icon'),
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      ? ExpressiveShapeMorphIndicator(
+                          key: const ValueKey('processing_icon'),
+                          size: 18,
+                          color: colorScheme.onPrimary,
+                          semanticLabel: 'Settling',
                         )
-                      : const Icon(Icons.check_circle_rounded, key: ValueKey('default_icon')),
+                      : const Icon(
+                          Icons.check_circle_rounded,
+                          key: ValueKey('default_icon'),
+                        ),
             ),
             label: AnimatedSwitcher(
               duration: AppLayout.shouldReduceMotion(context)
@@ -295,7 +303,14 @@ class _SettleUpSheetState extends State<SettleUpSheet> {
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 14),
               backgroundColor: _isSettledSuccess ? successColor : null,
-              foregroundColor: _isSettledSuccess ? Colors.white : null,
+              foregroundColor: _isSettledSuccess ? colorScheme.onPrimary : null,
+              disabledBackgroundColor: _isSettledSuccess
+                  ? successColor
+                  : (_isProcessing
+                      ? colorScheme.primary.withValues(alpha: 0.85)
+                      : null),
+              disabledForegroundColor:
+                  (_isSettledSuccess || _isProcessing) ? colorScheme.onPrimary : null,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppLayout.radiusM)),
             ),
           ),

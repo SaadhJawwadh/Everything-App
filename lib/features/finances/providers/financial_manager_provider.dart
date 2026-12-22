@@ -7,6 +7,9 @@ import '../../../services/p2p_sync_service.dart';
 import '../../../services/sms_service.dart';
 import '../presentation/screens/financial_manager_screen.dart';
 
+/// High-level SMS sync visual status mirroring [SyncStatus] in Notes P2P sync.
+enum SmsSyncStatus { idle, syncing, completed, error }
+
 /// ChangeNotifier managing state and financial metrics for Financial Manager.
 class FinancialManagerProvider extends ChangeNotifier {
   final TransactionRepository _repository = TransactionRepository.instance;
@@ -20,10 +23,21 @@ class FinancialManagerProvider extends ChangeNotifier {
   List<TransactionModel> _trashedTransactions = [];
   List<Map<String, dynamic>> _monthlyData = [];
   bool _isLoading = false;
-  bool _isSmsSyncing = false;
+  bool _isSmsSyncing = SmsService.isSyncing;
+  SmsSyncStatus _smsSyncStatus =
+      SmsService.isSyncing ? SmsSyncStatus.syncing : SmsSyncStatus.idle;
   bool _isAutoRefining = false;
   bool _hasRunSessionMaintenance = false;
-  SmsSyncProgress? _smsSyncProgress;
+  SmsSyncProgress? _smsSyncProgress = SmsService.isSyncing
+      ? const SmsSyncProgress(
+          isSyncing: true,
+          message: 'Scanning messages from the last 24h...',
+        )
+      : null;
+  SmsSyncProgress? _lastCompletedSmsSyncProgress;
+  int _smsSyncCompletionSeq = 0;
+  bool _holdSmsSyncUntilReleased = false;
+  SmsSyncProgress? _bufferedSmsSyncCompletion;
 
   List<TransactionModel> _unmodifiableFiltered = const [];
   List<TransactionModel> _unmodifiableDateFiltered = const [];
@@ -43,23 +57,130 @@ class FinancialManagerProvider extends ChangeNotifier {
 
   FinancialManagerProvider() {
     _syncSubscription = P2pSyncService.instance.syncEvents.listen((result) {
+      if (_isDisposed) return;
       if (result.success && (result.syncedCount > 0 || result.receivedCount > 0)) {
         loadTransactions();
       }
     });
-    _smsSyncSubscription = SmsService.syncProgressStream.listen((progress) {
-      _isSmsSyncing = progress.isSyncing;
-      _smsSyncProgress = progress;
-      if (!progress.isSyncing && progress.found > 0) {
-        loadTransactions();
-      }
-      notifyListeners();
-    });
+    _smsSyncSubscription =
+        SmsService.syncProgressStream.listen(handleSmsSyncProgress);
     FinancialManagerScreen.refreshNotifier.addListener(_onExternalRefreshNotifier);
   }
 
   void _onExternalRefreshNotifier() {
     loadTransactions();
+  }
+
+  /// Processes an incoming [SmsSyncProgress] update from [SmsService].
+  void handleSmsSyncProgress(SmsSyncProgress progress) {
+    if (_isDisposed) return;
+    if (progress.isSyncing) {
+      _isSmsSyncing = true;
+      _smsSyncStatus = SmsSyncStatus.syncing;
+      _smsSyncProgress = progress;
+      _bufferedSmsSyncCompletion = null;
+      notifyListeners();
+      return;
+    }
+
+    final lowerMsg = (progress.message ?? '').toLowerCase();
+    final isCancelled = lowerMsg.contains('cancelled');
+    final isError = lowerMsg.startsWith('sync error') ||
+        lowerMsg.contains('permission not granted');
+
+    if (_holdSmsSyncUntilReleased && !isCancelled && !isError) {
+      _bufferedSmsSyncCompletion = progress;
+      if (progress.found > 0) {
+        unawaited(loadTransactions());
+      }
+      return;
+    }
+
+    _commitSmsSyncCompletion(progress);
+  }
+
+  /// Immediately enters the active syncing visual state when the user triggers
+  /// quick sync so the top-bar morph indicator and progress banner appear on
+  /// frame 1 without waiting for the first async stream emission.
+  void beginSmsSync({bool holdUntilReleased = false}) {
+    if (_isDisposed) return;
+    _isSmsSyncing = true;
+    _smsSyncStatus = SmsSyncStatus.syncing;
+    _holdSmsSyncUntilReleased = holdUntilReleased;
+    _bufferedSmsSyncCompletion = null;
+    _smsSyncProgress = const SmsSyncProgress(
+      isSyncing: true,
+      message: 'Scanning messages from the last 24h...',
+    );
+    notifyListeners();
+  }
+
+  /// Releases any minimum-visibility hold started by [beginSmsSync].
+  ///
+  /// When [forceIdleIfUnfinished] is true and [SmsService.isSyncing] is false
+  /// with no buffered completion, guarantees the spinner cleanly settles back
+  /// to idle so it can never get stuck.
+  void releaseSmsSyncHold({bool forceIdleIfUnfinished = false}) {
+    if (_isDisposed) return;
+    _holdSmsSyncUntilReleased = false;
+    final buffered = _bufferedSmsSyncCompletion;
+    if (buffered != null) {
+      _bufferedSmsSyncCompletion = null;
+      _commitSmsSyncCompletion(buffered, alreadyReloaded: buffered.found > 0);
+      return;
+    }
+    if (forceIdleIfUnfinished && _isSmsSyncing && !SmsService.isSyncing) {
+      _isSmsSyncing = false;
+      _smsSyncStatus = SmsSyncStatus.idle;
+      _smsSyncProgress = null;
+      notifyListeners();
+    }
+  }
+
+  /// Cancels an active SMS sync immediately, clearing any local hold so the
+  /// banner and top-bar morph indicator dismiss on the next frame.
+  void cancelSmsSync() {
+    if (_isDisposed) return;
+    final hadActiveLocalSync = _isSmsSyncing;
+    _holdSmsSyncUntilReleased = false;
+    _bufferedSmsSyncCompletion = null;
+    SmsService.cancelSync();
+    if (hadActiveLocalSync && _isSmsSyncing && !SmsService.isSyncing) {
+      _commitSmsSyncCompletion(
+        const SmsSyncProgress(
+          isSyncing: false,
+          message: 'Sync cancelled by user',
+        ),
+      );
+    }
+  }
+
+  void _commitSmsSyncCompletion(
+    SmsSyncProgress progress, {
+    bool alreadyReloaded = false,
+  }) {
+    _holdSmsSyncUntilReleased = false;
+    _bufferedSmsSyncCompletion = null;
+    _isSmsSyncing = false;
+    _smsSyncProgress = progress;
+
+    final lowerMsg = (progress.message ?? '').toLowerCase();
+    if (lowerMsg.startsWith('sync error') ||
+        lowerMsg.contains('permission not granted')) {
+      _smsSyncStatus = SmsSyncStatus.error;
+    } else if (lowerMsg.contains('cancelled')) {
+      _smsSyncStatus = SmsSyncStatus.idle;
+    } else {
+      _smsSyncStatus = SmsSyncStatus.completed;
+    }
+
+    _lastCompletedSmsSyncProgress = progress;
+    _smsSyncCompletionSeq++;
+
+    if (!alreadyReloaded && progress.found > 0) {
+      unawaited(loadTransactions());
+    }
+    notifyListeners();
   }
 
   @override
@@ -99,7 +220,12 @@ class FinancialManagerProvider extends ChangeNotifier {
   String get selectedAccount => _selectedAccount;
   bool get isLoading => _isLoading;
   bool get isSmsSyncing => _isSmsSyncing;
+  bool get hasPendingSmsSyncHold => _holdSmsSyncUntilReleased;
+  SmsSyncStatus get smsSyncStatus => _smsSyncStatus;
   SmsSyncProgress? get smsSyncProgress => _smsSyncProgress;
+  SmsSyncProgress? get lastCompletedSmsSyncProgress =>
+      _lastCompletedSmsSyncProgress;
+  int get smsSyncCompletionSeq => _smsSyncCompletionSeq;
   String get searchQuery => _searchQuery;
   bool get searchAllTime => _searchAllTime;
   DateTime get selectedMonth => _selectedMonth;

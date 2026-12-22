@@ -8,7 +8,7 @@ import '../../data/note_model.dart';
 import 'package:note_taking_app/features/settings/providers/settings_provider.dart';
 import 'package:note_taking_app/features/notes/providers/note_provider.dart';
 import 'package:note_taking_app/features/notes/presentation/screens/note_editor_screen.dart';
-import '../../screens/home_screen.dart'; // For NoteCard for now, maybe move it too
+import 'package:note_taking_app/features/notes/presentation/widgets/note_card.dart';
 import '../../features/notes/data/note_repository.dart';
 import '../../core/theme/app_layout.dart';
 import '../../core/ui/app_snack_bar.dart';
@@ -237,64 +237,18 @@ class NoteViewBuilder extends StatelessWidget {
         noteProvider.searchQuery,
         Object.hashAll(noteProvider.selectedTags),
       );
-      final layoutOrderKey = Object.hash(
-        scopeKey,
-        columnCount,
-        notes.length,
-        Object.hashAll(notes.map((n) => n.id)),
-      );
-      // Track note IDs already committed within the active folder/filter scope so
-      // appending paginated notes or reordering preserves child state without re-fading.
-      final bucket = PageStorage.maybeOf(context);
-      final settledKey = ValueKey<String>('note_grid_settled_ids_$scopeKey');
-      final prevOrderKey = ValueKey<String>('note_grid_prev_order_key_$scopeKey');
-      final activeKey = ValueKey<String>('note_grid_active_ids_$scopeKey');
-      final settledIds =
-          bucket?.readState(context, identifier: settledKey) as Set<String>? ?? <String>{};
-      final activeIds =
-          bucket?.readState(context, identifier: activeKey) as Set<String>? ?? <String>{};
-      final lastOrder = bucket?.readState(context, identifier: prevOrderKey) as int?;
-      if (bucket != null && lastOrder != layoutOrderKey) {
-        final currentIdSet = notes.map((n) => n.id).toSet();
-        if (lastOrder != null) {
-          settledIds
-            ..addAll(activeIds)
-            ..retainAll(currentIdSet);
-        }
-        activeIds
-          ..clear()
-          ..addAll(currentIdSet);
-        bucket.writeState(context, settledIds, identifier: settledKey);
-        bucket.writeState(context, activeIds, identifier: activeKey);
-        bucket.writeState(context, layoutOrderKey, identifier: prevOrderKey);
-      }
-      return SliverMasonryGrid.count(
-        key: ValueKey<int>(columnCount),
-        crossAxisCount: columnCount,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childCount: notes.length,
-        itemBuilder: (context, index) {
-          final note = notes[index];
-          final card = _buildOpenContainer(context, note, onRefresh, noteProvider);
-          if (reduceMotion || settledIds.contains(note.id)) {
-            return KeyedSubtree(key: ValueKey(note.id), child: card);
-          }
-          return AnimationConfiguration.staggeredGrid(
-            key: ValueKey(note.id),
-            position: (index - settledIds.length).clamp(0, 8),
-            duration: AppLayout.animShort,
-            columnCount: columnCount,
-            child: ScaleAnimation(
-              scale: 0.95,
-              curve: AppLayout.curveStrongEaseOut,
-              child: FadeInAnimation(
-                curve: AppLayout.curveStrongEaseOut,
-                child: card,
-              ),
-            ),
-          );
-        },
+      return _MasonryNotesSliver(
+        notes: notes,
+        columnCount: columnCount,
+        scopeKey: scopeKey,
+        reduceMotion: reduceMotion,
+        cardBuilder: (context, note) => _buildOpenContainer(
+          context,
+          note,
+          onRefresh,
+          noteProvider,
+          isListView: false,
+        ),
       );
     }
   }
@@ -404,11 +358,23 @@ class NoteViewBuilder extends StatelessWidget {
         }
         await refresh(scrollOnModified: true);
       },
-      child: _buildOpenContainer(context, note, refresh, noteProvider),
+      child: _buildOpenContainer(
+        context,
+        note,
+        refresh,
+        noteProvider,
+        isListView: true,
+      ),
     );
   }
 
-  Widget _buildOpenContainer(BuildContext context, Note note, Future<void> Function({bool scrollOnModified}) refresh, NoteProvider noteProvider) {
+  Widget _buildOpenContainer(
+    BuildContext context,
+    Note note,
+    Future<void> Function({bool scrollOnModified}) refresh,
+    NoteProvider noteProvider, {
+    required bool isListView,
+  }) {
     int? targetLineIndex;
     String? targetChecklistText;
     final theme = Theme.of(context);
@@ -436,6 +402,7 @@ class NoteViewBuilder extends StatelessWidget {
       closedBuilder: (context, openContainer) {
         return NoteCard(
           note: note,
+          isListView: isListView,
           onTap: () {
             targetLineIndex = null;
             targetChecklistText = null;
@@ -452,3 +419,148 @@ class NoteViewBuilder extends StatelessWidget {
     );
   }
 }
+
+/// Wraps [SliverMasonryGrid.count] with prefix-stable epoch keying.
+///
+/// `flutter_staggered_grid_view`'s `RenderSliverMasonryGrid` retains
+/// `crossAxisIndex` and `layoutOffset` on existing child `RenderBox`es across
+/// updates. When an earlier index swaps keys while a later child keeps its key
+/// and stale offset (e.g. after editing/toggling a checklist, archiving, or
+/// reordering notes), `performLayout()` seeds that column's `scrollOffset` from
+/// the stale later child and leaves an empty void at the top of that column.
+///
+/// Pure pagination appends (and identical order updates) keep the existing
+/// sliver mounted with zero scroll jump, while any reorder, insertion, deletion,
+/// scope change, or column-count change advances [_gridEpoch] to reset masonry
+/// column offsets cleanly without re-fading already-settled cards.
+class _MasonryNotesSliver extends StatefulWidget {
+  final List<Note> notes;
+  final int columnCount;
+  final int scopeKey;
+  final bool reduceMotion;
+  final Widget Function(BuildContext context, Note note) cardBuilder;
+
+  const _MasonryNotesSliver({
+    required this.notes,
+    required this.columnCount,
+    required this.scopeKey,
+    required this.reduceMotion,
+    required this.cardBuilder,
+  });
+
+  @override
+  State<_MasonryNotesSliver> createState() => _MasonryNotesSliverState();
+}
+
+class _MasonryNotesSliverState extends State<_MasonryNotesSliver> {
+  late int _lastScopeKey;
+  late int _lastColumnCount;
+  late List<String> _lastNoteIds;
+  Set<String> _settledIds = <String>{};
+  int _gridEpoch = 0;
+  bool _loadedFromStorage = false;
+
+  ValueKey<String> _settledStorageKey(int scopeKey) =>
+      ValueKey<String>('note_grid_settled_ids_$scopeKey');
+
+  @override
+  void initState() {
+    super.initState();
+    _lastScopeKey = widget.scopeKey;
+    _lastColumnCount = widget.columnCount;
+    _lastNoteIds = widget.notes.map((n) => n.id).toList(growable: false);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_loadedFromStorage) {
+      _loadedFromStorage = true;
+      final bucket = PageStorage.maybeOf(context);
+      final stored = bucket?.readState(
+        context,
+        identifier: _settledStorageKey(widget.scopeKey),
+      );
+      if (stored is Set<String>) {
+        _settledIds = Set<String>.from(stored);
+      }
+    }
+  }
+
+  bool _isPrefixStableAppend(List<String> nextIds) {
+    if (nextIds.length < _lastNoteIds.length) return false;
+    for (int i = 0; i < _lastNoteIds.length; i++) {
+      if (_lastNoteIds[i] != nextIds[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  void didUpdateWidget(covariant _MasonryNotesSliver oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextIds = widget.notes.map((n) => n.id).toList(growable: false);
+    final sameScope = widget.scopeKey == _lastScopeKey;
+    final sameColumns = widget.columnCount == _lastColumnCount;
+    final prefixStable = sameScope && sameColumns && _isPrefixStableAppend(nextIds);
+
+    if (!prefixStable) {
+      _gridEpoch++;
+    }
+
+    final bucket = PageStorage.maybeOf(context);
+    if (!sameScope) {
+      final stored = bucket?.readState(
+        context,
+        identifier: _settledStorageKey(widget.scopeKey),
+      );
+      _settledIds = stored is Set<String> ? Set<String>.from(stored) : <String>{};
+    } else if (!prefixStable || nextIds.length != _lastNoteIds.length) {
+      final currentIdSet = nextIds.toSet();
+      _settledIds
+        ..addAll(_lastNoteIds)
+        ..retainAll(currentIdSet);
+      bucket?.writeState(
+        context,
+        Set<String>.from(_settledIds),
+        identifier: _settledStorageKey(widget.scopeKey),
+      );
+    }
+
+    _lastScopeKey = widget.scopeKey;
+    _lastColumnCount = widget.columnCount;
+    _lastNoteIds = nextIds;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverMasonryGrid.count(
+      key: ValueKey<(int, int)>((widget.columnCount, _gridEpoch)),
+      crossAxisCount: widget.columnCount,
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 12,
+      childCount: widget.notes.length,
+      itemBuilder: (context, index) {
+        final note = widget.notes[index];
+        final card = widget.cardBuilder(context, note);
+        if (widget.reduceMotion || _settledIds.contains(note.id)) {
+          return KeyedSubtree(key: ValueKey(note.id), child: card);
+        }
+        return AnimationConfiguration.staggeredGrid(
+          key: ValueKey(note.id),
+          position: (index - _settledIds.length).clamp(0, 8),
+          duration: AppLayout.animShort,
+          columnCount: widget.columnCount,
+          child: ScaleAnimation(
+            scale: 0.95,
+            curve: AppLayout.curveStrongEaseOut,
+            child: FadeInAnimation(
+              curve: AppLayout.curveStrongEaseOut,
+              child: card,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+

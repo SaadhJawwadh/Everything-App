@@ -4,15 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/routes/app_router.dart';
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_chip.dart';
+import '../../../../core/ui/app_snack_bar.dart';
+import '../../../../core/ui/edge_fade_mask.dart';
 import '../../../../core/ui/expressive_sliver_app_bar.dart';
 import '../../../../core/ui/module_lock_gate.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../core/routes/app_router.dart';
+import '../../../../screens/app_lock_screen.dart';
+import '../../../../screens/changelog_screen.dart';
 import '../../../../widgets/settings_widgets.dart';
 import '../../../finances/presentation/screens/category_management_screen.dart';
 import '../../../finances/presentation/screens/sms_rules_screen.dart';
@@ -23,7 +26,6 @@ import '../../../sync/presentation/screens/p2p_sync_screen.dart';
 import '../../data/settings_search_index.dart';
 import '../../providers/settings_provider.dart';
 import 'onboarding_screen.dart';
-import '../../../../screens/changelog_screen.dart';
 import 'sections/about_settings_screen.dart';
 import 'sections/appearance_settings_screen.dart';
 import 'sections/finances_settings_screen.dart';
@@ -46,18 +48,30 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   late final TextEditingController _searchController;
+  late final FocusNode _searchFocusNode;
   late String _searchQuery;
   String _selectedSearchCategory = 'All';
   String _appVersion = '';
+  bool _isSearchFocused = false;
 
-  static const List<({String id, String label})> _searchCategories = [
-    (id: 'All', label: 'All'),
-    (id: 'Appearance', label: 'Appearance'),
-    (id: 'Features', label: 'Notes'),
-    (id: 'Finances', label: 'Finances & Health'),
-    (id: 'Security', label: 'Security'),
-    (id: 'Data', label: 'Sync & Backups'),
-    (id: 'About', label: 'About'),
+  static const List<({String id, String label, IconData icon})> _searchCategories = [
+    (id: 'All', label: 'All', icon: Icons.apps_rounded),
+    (id: 'Appearance', label: 'Appearance', icon: Icons.palette_outlined),
+    (id: 'Features', label: 'Notes', icon: Icons.edit_note_rounded),
+    (id: 'Finances', label: 'Finances & Health', icon: Icons.account_balance_wallet_outlined),
+    (id: 'Security', label: 'Security', icon: Icons.security_outlined),
+    (id: 'Data', label: 'Sync & Backups', icon: Icons.cloud_sync_outlined),
+    (id: 'About', label: 'About', icon: Icons.info_outline_rounded),
+  ];
+
+  static const List<String> _quickSuggestions = [
+    'SMS',
+    'Theme',
+    'OLED',
+    'Lock',
+    'Backup',
+    'Currency',
+    'Cycle',
   ];
 
   @override
@@ -65,6 +79,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     _searchQuery = widget.initialQuery ?? '';
     _searchController = TextEditingController(text: _searchQuery);
+    _searchFocusNode = FocusNode()..addListener(_handleSearchFocusChange);
     unawaited(
       SettingsDialogs.getPackageInfo().then((info) {
         if (mounted) {
@@ -76,10 +91,146 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  void _handleSearchFocusChange() {
+    if (!mounted) return;
+    final focused = _searchFocusNode.hasFocus;
+    if (focused != _isSearchFocused) {
+      setState(() => _isSearchFocused = focused);
+    }
+  }
+
   @override
   void dispose() {
+    _searchFocusNode
+      ..removeListener(_handleSearchFocusChange)
+      ..dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _clearSearch() {
+    AppHaptics.selectionClick();
+    _searchController.clear();
+    setState(() {
+      _searchQuery = '';
+      _selectedSearchCategory = 'All';
+    });
+  }
+
+  void _applySuggestion(String term) {
+    AppHaptics.selectionClick();
+    _searchController.value = TextEditingValue(
+      text: term,
+      selection: TextSelection.collapsed(offset: term.length),
+    );
+    setState(() {
+      _searchQuery = term;
+      _selectedSearchCategory = 'All';
+    });
+  }
+
+  Future<void> _handleHeroAppLockTap(
+    BuildContext context,
+    SettingsProvider settings,
+  ) async {
+    if (!settings.appLockEnabled) {
+      AppHaptics.mediumImpact();
+      AppLockScreen.unlockSession();
+      await settings.setAppLockEnabled(true);
+      if (context.mounted) {
+        AppSnackBar.showInfo(
+          context,
+          message: 'App Lock enabled',
+        );
+      }
+      return;
+    }
+    await AppRouter.push(
+      context,
+      const SecuritySettingsScreen(highlightSettingId: 'app_lock'),
+    );
+  }
+
+  Set<String> _excludedSearchIds(SettingsProvider settings) {
+    return settings.isDeviceAiSupported ? const {} : const {'gemini_nano_ai'};
+  }
+
+  String _appearanceSubtitle(SettingsProvider settings) {
+    final baseTheme = settings.themeMode == ThemeMode.system
+        ? 'System theme'
+        : '${SettingsDialogs.getThemeLabel(settings.themeMode)} theme';
+    final oledNote = settings.oledDarkMode ? ' (OLED)' : '';
+    final palette = settings.useDynamicColor ? 'wallpaper colors' : 'classic palette';
+    if (settings.selectedLanguageCode != 'system') {
+      final lang = SettingsDialogs.getLanguageDisplayName(settings.selectedLanguageCode);
+      return '$baseTheme$oledNote, $palette, $lang';
+    }
+    return '$baseTheme$oledNote with $palette';
+  }
+
+  String _appearanceStatusPill(SettingsProvider settings, AppLocalizations? l10n) {
+    switch (settings.themeMode) {
+      case ThemeMode.light:
+        return l10n?.themeLight ?? 'Light';
+      case ThemeMode.dark:
+        return settings.oledDarkMode ? 'OLED' : (l10n?.themeDark ?? 'Dark');
+      case ThemeMode.system:
+        final raw = l10n?.themeSystem ?? 'Auto';
+        return raw.toLowerCase() == 'system default' ? 'Auto' : raw;
+    }
+  }
+
+  String _notesSubtitle(SettingsProvider settings) {
+    final toolbar = settings.minimalEditorMode ? 'Minimal toolbar' : 'Full toolbar';
+    final tagBar = settings.showTagFilterBar ? 'tag bar visible' : 'clean note list';
+    if (settings.isAiActive) {
+      final aiName = settings.isGenAiSupported ? 'Gemini Nano' : 'On-Device AI';
+      return '$toolbar, $tagBar, $aiName active';
+    }
+    return '$toolbar and $tagBar';
+  }
+
+  String _financesHealthSubtitle(SettingsProvider settings) {
+    if (settings.showFinancialManager && settings.isPeriodTrackerEnabled) {
+      return 'Finances (${settings.currencySymbol}) and Cycle Tracker active';
+    }
+    if (settings.showFinancialManager) {
+      return 'Finances active (${settings.currencySymbol}), Cycle Tracker off';
+    }
+    if (settings.isPeriodTrackerEnabled) {
+      return 'Cycle Tracker active, Finances off';
+    }
+    return 'Enable Finances ledger or private Cycle Tracker';
+  }
+
+  String _securitySubtitle(BuildContext context, SettingsProvider settings) {
+    if (settings.appLockEnabled) {
+      final timeout = SettingsDialogs.getTimeoutLabel(context, settings.appLockTimeout);
+      final method = settings.useBiometrics ? 'biometrics' : 'device PIN';
+      final when = timeout.toLowerCase() == 'immediately'
+          ? 'Locks immediately'
+          : 'Locks after $timeout';
+      return '$when with $method';
+    }
+    if (settings.hasAnyModuleLockEnabled) {
+      return 'Module privacy locks active for private tabs';
+    }
+    return 'App Lock, biometrics, and screen protection';
+  }
+
+  String _syncBackupSubtitle(BuildContext context, SettingsProvider settings) {
+    if (settings.autoBackupEnabled) {
+      final freq = SettingsDialogs.getFrequencyLabel(settings.autoBackupFrequency).toLowerCase();
+      if (settings.lastAutoBackupTime != null) {
+        final formatted = SettingsDialogs.formatLastBackupTime(
+          context,
+          settings.lastAutoBackupTime!,
+        );
+        return 'Wi-Fi sync and $freq auto-backups ($formatted)';
+      }
+      return 'Wi-Fi sync and $freq encrypted auto-backups';
+    }
+    return 'Local Wi-Fi sync, encrypted backups, and restore points';
   }
 
   @override
@@ -88,6 +239,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final colorScheme = theme.colorScheme;
     final semanticColors = theme.extension<AppSemanticColors>();
     final isDark = theme.brightness == Brightness.dark;
+    final reduceMotion = AppLayout.shouldReduceMotion(context);
     final isSearching = _searchQuery.trim().isNotEmpty;
     final l10n = AppLocalizations.of(context);
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -102,75 +254,157 @@ class _SettingsScreenState extends State<SettingsScreen> {
       backgroundColor: colorScheme.surface,
       body: Consumer<SettingsProvider>(
         builder: (context, settings, child) {
+          final excludedIds = _excludedSearchIds(settings);
+          final sectionCounts = isSearching
+              ? SettingsSearchIndex.sectionCounts(_searchQuery, excludeIds: excludedIds)
+              : const <String, int>{};
+          final totalMatches = sectionCounts['All'] ?? 0;
+          final filteredMatches = isSearching
+              ? SettingsSearchIndex.search(
+                  _searchQuery,
+                  section: _selectedSearchCategory,
+                  excludeIds: excludedIds,
+                )
+              : const <SettingsIndexItem>[];
           final searchResults = isSearching
-              ? _buildSearchResults(context, settings)
-              : <Widget>[];
+              ? _buildSearchResults(context, settings, filteredMatches)
+              : const <Widget>[];
 
-          final aiLabel = settings.isGenAiSupported ? 'Gemini Nano' : 'Smart AI';
+          final aiLabel = settings.isGenAiSupported ? 'Gemini Nano' : 'On-Device AI';
+          final activeModuleCount =
+              (settings.showFinancialManager ? 1 : 0) +
+              (settings.isPeriodTrackerEnabled ? 1 : 0);
+          final isSecurityProtected =
+              settings.appLockEnabled || settings.hasAnyModuleLockEnabled;
 
-          final hubs = <({
-            String title,
-            String subtitle,
-            IconData icon,
-            Color accentColor,
-            VoidCallback onTap,
-          })>[
-            (
-              title: l10n?.appearance ?? 'Appearance & Language',
-              subtitle: () {
-                final themeLabel = settings.themeMode == ThemeMode.system
-                    ? 'Auto theme'
-                    : '${SettingsDialogs.getThemeLabel(settings.themeMode)} theme';
-                final colorLabel = settings.useDynamicColor ? 'Wallpaper colors' : 'Standard colors';
-                final langLabel = settings.selectedLanguageCode == 'system'
-                    ? 'System language'
-                    : SettingsDialogs.getLanguageDisplayName(settings.selectedLanguageCode);
-                return '$themeLabel • $colorLabel • $langLabel';
-              }(),
-              icon: Icons.palette_outlined,
+          final dashboardGroups = <Widget>[
+            // 0. Calm Control Center Hero Card (Local Vault + App Lock & Backup pills)
+            SettingsHeroCard(
+              isAppLockEnabled: settings.appLockEnabled,
+              isFinancialManagerEnabled: settings.showFinancialManager,
+              isPeriodTrackerEnabled: settings.isPeriodTrackerEnabled,
+              isAiEnabled: settings.isAiActive,
+              aiLabel: aiLabel,
+              autoBackupEnabled: settings.autoBackupEnabled,
+              lastAutoBackupTimeFormatted: settings.lastAutoBackupTime != null
+                  ? SettingsDialogs.formatLastBackupTime(
+                      context,
+                      settings.lastAutoBackupTime!,
+                    )
+                  : null,
+              onAppLockTap: () => _handleHeroAppLockTap(context, settings),
+              onFinancesTap: () => AppRouter.push(
+                context,
+                const FinancesSettingsScreen(highlightSettingId: 'financial_manager'),
+              ),
+              onHealthTap: () => AppRouter.push(
+                context,
+                const FinancesSettingsScreen(highlightSettingId: 'period_tracker'),
+              ),
+              onAiTap: () => AppRouter.push(
+                context,
+                const NotesSettingsScreen(highlightSettingId: 'gemini_nano_ai'),
+              ),
+              onBackupTap: () => AppRouter.push(
+                context,
+                const SyncBackupSettingsScreen(),
+              ),
+            ),
+
+            // 1. Workspace & Appearance Group (2 connected hubs)
+            SettingsHubGroup(
+              title: l10n?.preferencesAndWorkspaces ?? 'Workspace & Appearance',
+              icon: Icons.tune_rounded,
               accentColor: colorScheme.primary,
-              onTap: () => AppRouter.push(context, const AppearanceSettingsScreen()),
+              items: [
+                SettingsHubItem(
+                  title: l10n?.appearance ?? 'Appearance & Language',
+                  subtitle: _appearanceSubtitle(settings),
+                  icon: Icons.palette_outlined,
+                  accentColor: colorScheme.primary,
+                  statusLabel: _appearanceStatusPill(settings, l10n),
+                  onTap: () => AppRouter.push(context, const AppearanceSettingsScreen()),
+                ),
+                SettingsHubItem(
+                  title: l10n?.notesAndEditorWorkspace ?? 'Notes & Writing',
+                  subtitle: _notesSubtitle(settings),
+                  icon: Icons.edit_note_rounded,
+                  accentColor: colorScheme.tertiary,
+                  statusLabel: settings.isAiActive
+                      ? aiLabel
+                      : (settings.trashAutoPurgeDays <= 0
+                          ? 'Keep trash'
+                          : '${settings.trashAutoPurgeDays}d trash'),
+                  statusIsActive: settings.isAiActive,
+                  onTap: () => AppRouter.push(context, const NotesSettingsScreen()),
+                ),
+              ],
             ),
-            (
-              title: l10n?.notesAndEditorWorkspace ?? 'Notes & Writing',
-              subtitle: '${settings.minimalEditorMode ? 'Minimal toolbar' : 'Full toolbar'} • '
-                  '${settings.showTagFilterBar ? 'Tag bar on' : 'Clean list'} • '
-                  '${settings.trashAutoPurgeDays <= 0 ? 'Keep trash' : '${settings.trashAutoPurgeDays}d trash'}',
-              icon: Icons.edit_note_rounded,
-              accentColor: colorScheme.tertiary,
-              onTap: () => AppRouter.push(context, const NotesSettingsScreen()),
-            ),
-            (
-              title: l10n?.financesAndHealthModules ?? 'Finances & Health',
-              subtitle: 'Finances ${settings.showFinancialManager ? 'on (${settings.currencySymbol})' : 'off'} • '
-                  'Cycle Tracker ${settings.isPeriodTrackerEnabled ? 'on' : 'off'}',
+
+            // 2. Modules & Automation Group (1 hub)
+            SettingsHubGroup(
+              title: l10n?.modularEcosystem ?? 'Modules & Automation',
               icon: Icons.apps_rounded,
               accentColor: financeAccent,
-              onTap: () => AppRouter.push(context, const FinancesSettingsScreen()),
+              items: [
+                SettingsHubItem(
+                  title: l10n?.financesAndHealthModules ?? 'Finances & Health',
+                  subtitle: _financesHealthSubtitle(settings),
+                  icon: Icons.account_balance_wallet_outlined,
+                  accentColor: financeAccent,
+                  statusLabel: activeModuleCount > 0 ? '$activeModuleCount on' : 'Off',
+                  statusIsActive: activeModuleCount > 0,
+                  onTap: () => AppRouter.push(context, const FinancesSettingsScreen()),
+                ),
+              ],
             ),
-            (
-              title: l10n?.privacyAndSecurity ?? l10n?.security ?? 'Privacy & Security',
-              subtitle: 'App Lock ${settings.appLockEnabled ? 'on (${SettingsDialogs.getTimeoutLabel(context, settings.appLockTimeout)})' : 'off'} • '
-                  '${settings.useBiometrics ? 'Biometrics' : 'Device PIN'}',
-              icon: Icons.security_outlined,
-              accentColor: colorScheme.primary,
-              onTap: () => AppRouter.push(context, const SecuritySettingsScreen()),
-            ),
-            (
-              title: l10n?.syncAndBackups ?? l10n?.backupRestore ?? 'Sync, Backups & Recovery',
-              subtitle: 'Wi-Fi sync • ${settings.autoBackupEnabled ? 'Auto-backup (${SettingsDialogs.getFrequencyLabel(settings.autoBackupFrequency)})' : 'Manual backups'} • Restore points',
-              icon: Icons.cloud_sync_outlined,
+
+            // 3. Security & Data Group (2 connected hubs)
+            SettingsHubGroup(
+              title: l10n?.security ?? 'Security & Data',
+              icon: Icons.shield_outlined,
               accentColor: colorScheme.secondary,
-              onTap: () => AppRouter.push(context, const SyncBackupSettingsScreen()),
+              items: [
+                SettingsHubItem(
+                  title: l10n?.privacyAndSecurity ?? l10n?.security ?? 'Privacy & Security',
+                  subtitle: _securitySubtitle(context, settings),
+                  icon: settings.appLockEnabled
+                      ? Icons.verified_user_outlined
+                      : Icons.security_outlined,
+                  accentColor: colorScheme.primary,
+                  statusLabel: isSecurityProtected ? 'Protected' : 'Off',
+                  statusIsActive: isSecurityProtected,
+                  onTap: () => AppRouter.push(context, const SecuritySettingsScreen()),
+                ),
+                SettingsHubItem(
+                  title: l10n?.syncAndBackups ?? l10n?.backupRestore ?? 'Sync & Backups',
+                  subtitle: _syncBackupSubtitle(context, settings),
+                  icon: Icons.cloud_sync_outlined,
+                  accentColor: colorScheme.secondary,
+                  statusLabel: settings.autoBackupEnabled ? 'Auto' : 'Manual',
+                  statusIsActive: settings.autoBackupEnabled,
+                  onTap: () => AppRouter.push(context, const SyncBackupSettingsScreen()),
+                ),
+              ],
             ),
-            (
-              title: l10n?.aboutAndDeviceAi ?? l10n?.about ?? 'About & Help',
-              subtitle: _appVersion.isNotEmpty
-                  ? 'Everything App $_appVersion • What\'s new • Widgets & tips'
-                  : 'What\'s new • Widgets, tips & setup guide',
+
+            // 4. App & Info Group (1 hub)
+            SettingsHubGroup(
+              title: l10n?.about ?? 'App & Info',
               icon: Icons.info_outline_rounded,
               accentColor: colorScheme.onSurfaceVariant,
-              onTap: () => AppRouter.push(context, const AboutSettingsScreen()),
+              items: [
+                SettingsHubItem(
+                  title: settings.isDeviceAiSupported
+                      ? (l10n?.aboutAndDeviceAi ?? 'About & Device AI')
+                      : (l10n?.about ?? 'About & Help'),
+                  subtitle: 'Release notes, home screen widgets, shortcuts, and setup guide',
+                  icon: Icons.info_outline_rounded,
+                  accentColor: colorScheme.onSurfaceVariant,
+                  statusLabel: _appVersion.isNotEmpty ? _appVersion : null,
+                  onTap: () => AppRouter.push(context, const AboutSettingsScreen()),
+                ),
+              ],
             ),
           ];
 
@@ -184,125 +418,102 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   showBackButton: true,
                 ),
 
-                // Search Bar inside Header
+                // Seamless Stadium Universal Search Bar
                 SliverToBoxAdapter(
-                  child: Container(
-                    margin: EdgeInsets.symmetric(
-                      horizontal: horizontalPad,
-                      vertical: AppLayout.spaceS,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      horizontalPad,
+                      AppLayout.spaceS,
+                      horizontalPad,
+                      AppLayout.spaceXS,
                     ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppLayout.spaceL,
-                      vertical: 2.0,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(AppLayout.radiusMAX),
-                      border: Border.all(
-                        color: isSearching
-                            ? colorScheme.primary.withValues(alpha: 0.5)
-                            : colorScheme.outlineVariant.withValues(alpha: isDark ? 0.3 : 0.4),
-                        width: 1.0,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.search_rounded,
-                          size: 20,
-                          color: isSearching ? colorScheme.primary : colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: AppLayout.spaceS),
-                        Expanded(
-                          child: TextField(
-                            controller: _searchController,
-                            textInputAction: TextInputAction.search,
-                            onChanged: (val) {
-                              setState(() {
-                                _searchQuery = val;
-                              });
-                            },
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: l10n?.searchSettingsHint ??
-                                  '${l10n?.settingsTitle ?? 'Settings'} / ${l10n?.search ?? 'Search'}...',
-                              hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-                              ),
-                              filled: false,
-                              fillColor: Colors.transparent,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              constraints: const BoxConstraints(minHeight: 48),
-                              contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                            ),
-                          ),
-                        ),
-                        if (_searchQuery.isNotEmpty)
-                          Tooltip(
-                            message: 'Clear search',
-                            child: Semantics(
-                              button: true,
-                              label: 'Clear search',
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () {
-                                  AppHaptics.selectionClick();
-                                  _searchController.clear();
-                                  setState(() {
-                                    _searchQuery = '';
-                                    _selectedSearchCategory = 'All';
-                                  });
-                                },
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    minWidth: 48,
-                                    minHeight: 48,
-                                  ),
-                                  child: const Align(
-                                    alignment: AlignmentDirectional.centerEnd,
-                                    child: Icon(Icons.close_rounded, size: 18),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
+                    child: SettingsSearchBar(
+                      controller: _searchController,
+                      focusNode: _searchFocusNode,
+                      isFocused: _isSearchFocused,
+                      isSearching: isSearching,
+                      matchCount: filteredMatches.length,
+                      hintText: l10n?.searchSettingsHint ??
+                          '${l10n?.settingsTitle ?? 'Settings'} / ${l10n?.search ?? 'Search'}...',
+                      onChanged: (val) {
+                        setState(() {
+                          _searchQuery = val;
+                          if (val.trim().isEmpty) {
+                            _selectedSearchCategory = 'All';
+                          }
+                        });
+                      },
+                      onClear: _clearSearch,
                     ),
                   ),
                 ),
 
-                if (isSearching)
-                  SliverToBoxAdapter(
-                    child: Container(
-                      height: 48,
-                      margin: const EdgeInsets.symmetric(vertical: AppLayout.spaceS),
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        padding: EdgeInsets.symmetric(horizontal: horizontalPad),
-                        itemCount: _searchCategories.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: AppLayout.spaceS),
-                        itemBuilder: (context, index) {
-                          final cat = _searchCategories[index];
-                          final isSelected = _selectedSearchCategory == cat.id;
-                          return AppChip(
-                            label: cat.label,
-                            isSelected: isSelected,
-                            onTap: () {
-                              AppHaptics.selectionClick();
-                              setState(() {
-                                _selectedSearchCategory = cat.id;
-                              });
-                            },
-                          );
-                        },
-                      ),
-                    ),
+                // Smoothly Animated Category Filter Pills in Search Mode
+                SliverToBoxAdapter(
+                  child: AnimatedSize(
+                    duration: reduceMotion ? Duration.zero : AppLayout.animFast,
+                    curve: AppLayout.curveStrongEaseOut,
+                    alignment: Alignment.topCenter,
+                    child: isSearching
+                        ? Padding(
+                            padding: const EdgeInsets.only(
+                              top: AppLayout.spaceS,
+                              bottom: AppLayout.spaceXS,
+                            ),
+                            child: SizedBox(
+                              height: 48,
+                              child: EdgeFadeMask(
+                                fadeColor: colorScheme.surface,
+                                fadeExtent: 24.0,
+                                child: ListView.separated(
+                                  key: const ValueKey('settings_search_category_list'),
+                                  scrollDirection: Axis.horizontal,
+                                  physics: const BouncingScrollPhysics(),
+                                  padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+                                  itemCount: _searchCategories.length,
+                                  separatorBuilder: (_, __) =>
+                                      const SizedBox(width: AppLayout.spaceS),
+                                  itemBuilder: (context, index) {
+                                    final cat = _searchCategories[index];
+                                    final isSelected = _selectedSearchCategory == cat.id;
+                                    final count = sectionCounts[cat.id] ?? 0;
+                                    final label = count > 0
+                                        ? '${cat.label} · $count'
+                                        : cat.label;
+                                    return AppChip(
+                                      isCompact: true,
+                                      icon: cat.icon,
+                                      label: label,
+                                      isSelected: isSelected,
+                                      backgroundColor: colorScheme.surfaceContainerHigh,
+                                      selectedBackgroundColor: colorScheme.primaryContainer,
+                                      textColor: isSelected
+                                          ? colorScheme.onPrimaryContainer
+                                          : colorScheme.onSurfaceVariant,
+                                      border: BorderSide(
+                                        color: isSelected
+                                            ? colorScheme.primary
+                                            : colorScheme.outlineVariant.withValues(
+                                                alpha: isDark ? 0.35 : 0.45,
+                                              ),
+                                        width: isSelected ? 1.2 : 1.0,
+                                      ),
+                                      onTap: () {
+                                        setState(() {
+                                          _selectedSearchCategory = cat.id;
+                                        });
+                                      },
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                          )
+                        : const SizedBox(width: double.infinity, height: 0),
                   ),
+                ),
 
+                // Main Content: Live Search Results OR Grouped Domain Hub Dashboard
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(
                     horizontalPad,
@@ -316,146 +527,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ? (searchResults.isNotEmpty
                               ? searchResults
                               : [
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: 48),
-                                    child: Column(
-                                      children: [
-                                        Icon(
-                                          Icons.search_off_rounded,
-                                          size: 56,
-                                          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
-                                        ),
-                                        const SizedBox(height: AppLayout.spaceL),
-                                        Text(
-                                          l10n?.noSettingsFound(_searchQuery) ??
-                                              'No settings matching "$_searchQuery"',
-                                          style: theme.textTheme.titleMedium?.copyWith(
-                                            color: colorScheme.onSurfaceVariant,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                          textAlign: TextAlign.center,
-                                        ),
-                                        const SizedBox(height: AppLayout.spaceS),
-                                        Text(
-                                          l10n?.quickSuggestions ?? 'Try searching for:',
-                                          style: theme.textTheme.bodySmall?.copyWith(
-                                            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-                                          ),
-                                        ),
-                                        const SizedBox(height: AppLayout.spaceM),
-                                        Wrap(
-                                          spacing: AppLayout.spaceS,
-                                          runSpacing: AppLayout.spaceS,
-                                          alignment: WrapAlignment.center,
-                                          children: ['SMS', 'Theme', 'OLED', 'Lock', 'Backup', 'Currency', 'Cycle'].map((term) {
-                                            return AppChip(
-                                              icon: Icons.search_rounded,
-                                              label: term,
-                                              onTap: () {
-                                                AppHaptics.selectionClick();
-                                                _searchController.text = term;
-                                                setState(() {
-                                                  _searchQuery = term;
-                                                  _selectedSearchCategory = 'All';
-                                                });
-                                              },
-                                            );
-                                          }).toList(),
-                                        ),
-                                      ],
-                                    ),
+                                  SettingsEmptySearchCard(
+                                    query: _searchQuery,
+                                    selectedCategory: _selectedSearchCategory,
+                                    totalMatchesInAll: totalMatches,
+                                    suggestions: _quickSuggestions,
+                                    onShowAllCategories: () =>
+                                        setState(() => _selectedSearchCategory = 'All'),
+                                    onSuggestionTap: _applySuggestion,
                                   ),
                                 ])
-                          : AnimationConfiguration.toStaggeredList(
-                              duration: AppLayout.animShort,
-                              childAnimationBuilder: (widget) => SlideAnimation(
-                                verticalOffset: AppLayout.shouldReduceMotion(context) ? 0.0 : 16.0,
-                                curve: AppLayout.curveStrongEaseOut,
-                                child: FadeInAnimation(
-                                  curve: AppLayout.curveStrongEaseOut,
-                                  child: widget,
-                                ),
-                              ),
-                              children: [
-                                // 0. Top Hero Dashboard Status Card
-                                SettingsHeroCard(
-                                  isAppLockEnabled: settings.appLockEnabled,
-                                  isFinancialManagerEnabled: settings.showFinancialManager,
-                                  isPeriodTrackerEnabled: settings.isPeriodTrackerEnabled,
-                                  isAiEnabled: settings.isAiActive,
-                                  aiLabel: aiLabel,
-                                  autoBackupEnabled: settings.autoBackupEnabled,
-                                  lastAutoBackupTimeFormatted: settings.lastAutoBackupTime != null
-                                      ? SettingsDialogs.formatLastBackupTime(context, settings.lastAutoBackupTime!)
-                                      : null,
-                                  currentThemeMode: settings.themeMode,
-                                  onThemeModeChanged: settings.setThemeMode,
-                                  onAppLockTap: () {
-                                    AppHaptics.selectionClick();
-                                    AppRouter.push(context, const SecuritySettingsScreen());
-                                  },
-                                  onFinancesTap: () {
-                                    AppHaptics.selectionClick();
-                                    AppRouter.push(
-                                      context,
-                                      const FinancesSettingsScreen(highlightSettingId: 'financial_manager'),
-                                    );
-                                  },
-                                  onHealthTap: () {
-                                    AppHaptics.selectionClick();
-                                    AppRouter.push(
-                                      context,
-                                      const FinancesSettingsScreen(highlightSettingId: 'period_tracker'),
-                                    );
-                                  },
-                                  onAiTap: () {
-                                    AppHaptics.selectionClick();
-                                    AppRouter.push(
-                                      context,
-                                      const NotesSettingsScreen(highlightSettingId: 'gemini_nano_ai'),
-                                    );
-                                  },
-                                  onBackupTap: () {
-                                    AppHaptics.selectionClick();
-                                    AppRouter.push(context, const SyncBackupSettingsScreen());
-                                  },
-                                ),
-
-                                // Section Header Label
-                                Padding(
-                                  padding: const EdgeInsetsDirectional.only(
-                                    start: AppLayout.spaceS,
-                                    bottom: AppLayout.spaceS,
-                                  ),
-                                  child: Text(
-                                    l10n?.preferencesAndWorkspaces ?? 'Preferences & Workspaces',
-                                    style: theme.textTheme.labelLarge?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: colorScheme.primary,
-                                      letterSpacing: 0.1,
+                          : reduceMotion
+                              ? dashboardGroups
+                              : AnimationConfiguration.toStaggeredList(
+                                  duration: AppLayout.animShort,
+                                  childAnimationBuilder: (widget) => SlideAnimation(
+                                    verticalOffset: 14.0,
+                                    curve: AppLayout.curveStrongEaseOut,
+                                    child: FadeInAnimation(
+                                      curve: AppLayout.curveStrongEaseOut,
+                                      child: widget,
                                     ),
                                   ),
+                                  children: dashboardGroups,
                                 ),
-
-                                // 6 Connected Domain Hub Cards
-                                for (int i = 0; i < hubs.length; i++) ...[
-                                  if (i > 0) const SizedBox(height: 2.0),
-                                  _buildDomainHubCard(
-                                    context: context,
-                                    title: hubs[i].title,
-                                    subtitle: hubs[i].subtitle,
-                                    icon: hubs[i].icon,
-                                    accentColor: hubs[i].accentColor,
-                                    groupPosition: i == 0
-                                        ? AppCardGroupPosition.first
-                                        : i == hubs.length - 1
-                                            ? AppCardGroupPosition.last
-                                            : AppCardGroupPosition.middle,
-                                    onTap: hubs[i].onTap,
-                                  ),
-                                ],
-                              ],
-                            ),
                     ),
                   ),
                 ),
@@ -467,130 +562,109 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildDomainHubCard({
-    required BuildContext context,
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required Color accentColor,
-    required AppCardGroupPosition groupPosition,
-    required VoidCallback onTap,
-  }) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+  ({bool value, ValueChanged<bool> onChanged})? _resolveInlineToggle(
+    SettingsIndexItem item,
+    SettingsProvider settings,
+  ) =>
+      switch (item.id) {
+        'oled_dark_mode' => (value: settings.oledDarkMode, onChanged: settings.setOledDarkMode),
+        'dynamic_color' => (value: settings.useDynamicColor, onChanged: settings.setUseDynamicColor),
+        'haptics' => (value: settings.enableHaptics, onChanged: settings.setEnableHaptics),
+        'minimal_editor' => (value: settings.minimalEditorMode, onChanged: settings.setMinimalEditorMode),
+        'tag_filter_bar' => (value: settings.showTagFilterBar, onChanged: settings.setShowTagFilterBar),
+        'clarity_mosaic' => (value: settings.showClarityMosaic, onChanged: settings.setShowClarityMosaic),
+        'collapse_completed_checklists' => (
+            value: settings.moveCompletedChecklistsToBottom,
+            onChanged: settings.setMoveCompletedChecklistsToBottom,
+          ),
+        'gemini_nano_ai' when settings.isDeviceAiSupported => (
+            value: settings.useOnDeviceAi,
+            onChanged: settings.setUseOnDeviceAi,
+          ),
+        'financial_manager' => (
+            value: settings.showFinancialManager,
+            onChanged: settings.setShowFinancialManager,
+          ),
+        'sms_import_toggle' => (value: settings.enableSmsImport, onChanged: settings.setEnableSmsImport),
+        'budgets_and_goals_toggle' => (
+            value: settings.enableBudgetsAndAnalytics,
+            onChanged: settings.setEnableBudgetsAndAnalytics,
+          ),
+        'budget_alerts' => (value: settings.budgetAlertsEnabled, onChanged: settings.setBudgetAlertsEnabled),
+        'recurring_rules_toggle' => (
+            value: settings.enableRecurringRules,
+            onChanged: settings.setEnableRecurringRules,
+          ),
+        'bill_reminders' => (value: settings.billRemindersEnabled, onChanged: settings.setBillRemindersEnabled),
+        'weekly_digest' => (value: settings.weeklyDigestEnabled, onChanged: settings.setWeeklyDigestEnabled),
+        'savings_vault' => (value: settings.enableSavingsVault, onChanged: settings.setEnableSavingsVault),
+        'split_bills' => (value: settings.showSplitBills, onChanged: settings.setShowSplitBills),
+        'milestone_delight' => (
+            value: settings.showMilestoneDelight,
+            onChanged: settings.setShowMilestoneDelight,
+          ),
+        'period_tracker' => (
+            value: settings.isPeriodTrackerEnabled,
+            onChanged: settings.setIsPeriodTrackerEnabled,
+          ),
+        'discreet_health_mode' => (
+            value: settings.isDiscreetHealthMode,
+            onChanged: settings.setIsDiscreetHealthMode,
+          ),
+        'private_lock_screen_notifications' => (
+            value: settings.privateLockScreenNotifications,
+            onChanged: settings.setPrivateLockScreenNotifications,
+          ),
+        'screenshot_shield' => (
+            value: settings.screenshotShieldEnabled,
+            onChanged: settings.setScreenshotShieldEnabled,
+          ),
+        'hide_widget_data' => (
+            value: settings.hideWidgetDataWhenLocked,
+            onChanged: settings.setHideWidgetDataWhenLocked,
+          ),
+        'auto_backup' => (value: settings.autoBackupEnabled, onChanged: settings.setAutoBackupEnabled),
+        _ => null,
+      };
 
-    return Semantics(
-      button: true,
-      child: AppCard(
-        backgroundColor: isDark
-            ? colorScheme.surfaceContainerHigh
-            : colorScheme.surfaceContainer,
-        border: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: isDark ? 0.24 : 0.30),
-          width: 1.0,
-        ),
-        groupPosition: groupPosition,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppLayout.spaceL,
-          vertical: AppLayout.spaceM + 2,
-        ),
-        onTap: () {
-          AppHaptics.selectionClick();
-          onTap();
-        },
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: accentColor.withValues(alpha: isDark ? 0.20 : 0.12),
-                borderRadius: BorderRadius.circular(AppLayout.radiusM),
-              ),
-              child: Icon(
-                icon,
-                color: accentColor,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: AppLayout.spaceL),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.2,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      height: 1.25,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppLayout.spaceS),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-              size: 22,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  List<Widget> _buildSearchResults(BuildContext context, SettingsProvider settings) {
-    final results = SettingsSearchIndex.search(
-      _searchQuery,
-      section: _selectedSearchCategory,
-    );
-
+  List<Widget> _buildSearchResults(
+    BuildContext context,
+    SettingsProvider settings,
+    List<SettingsIndexItem> results,
+  ) {
     if (results.isEmpty) return [];
 
     final colorScheme = Theme.of(context).colorScheme;
     final semanticColors = Theme.of(context).extension<AppSemanticColors>();
+    final l10n = AppLocalizations.of(context);
     final sectionMeta = <String, ({String label, IconData icon, Color color})>{
       'Appearance': (
-        label: 'Appearance & Language',
+        label: l10n?.appearance ?? 'Appearance & Language',
         icon: Icons.palette_outlined,
         color: colorScheme.primary,
       ),
       'Features': (
-        label: 'Notes & Writing',
+        label: l10n?.notesAndEditorWorkspace ?? 'Notes & Writing',
         icon: Icons.edit_note_rounded,
         color: colorScheme.tertiary,
       ),
       'Finances': (
-        label: 'Finances & Health',
+        label: l10n?.financesAndHealthModules ?? 'Finances & Health',
         icon: Icons.account_balance_wallet_outlined,
         color: semanticColors?.success ?? colorScheme.secondary,
       ),
       'Security': (
-        label: 'Privacy & Security',
+        label: l10n?.privacyAndSecurity ?? 'Privacy & Security',
         icon: Icons.security_outlined,
         color: colorScheme.primary,
       ),
       'Data': (
-        label: 'Sync, Backups & Recovery',
+        label: l10n?.syncAndBackups ?? 'Sync & Backups',
         icon: Icons.cloud_sync_outlined,
         color: colorScheme.secondary,
       ),
       'About': (
-        label: 'About & Help',
+        label: l10n?.about ?? 'About & Help',
         icon: Icons.info_outline_rounded,
         color: colorScheme.onSurfaceVariant,
       ),
@@ -609,14 +683,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
             color: colorScheme.primary,
           );
       return SettingsSection(
-        title: '${meta.label} (${entry.value.length})',
+        title: meta.label,
         icon: meta.icon,
         accentColor: meta.color,
+        trailingLabel: '${entry.value.length}',
         children: entry.value.map((item) {
+          final toggle = _resolveInlineToggle(item, settings);
+          if (toggle != null) {
+            return SettingsSwitchTile(
+              icon: item.icon,
+              iconColor: meta.color,
+              title: item.title,
+              subtitle: item.subtitle,
+              highlightQuery: _searchQuery,
+              value: toggle.value,
+              onChanged: toggle.onChanged,
+            );
+          }
           return SettingsTile(
             icon: item.icon,
+            iconColor: meta.color,
             title: item.title,
             subtitle: item.subtitle,
+            highlightQuery: _searchQuery,
             showArrow: true,
             onTap: () => _navigateToSetting(context, item, settings),
           );

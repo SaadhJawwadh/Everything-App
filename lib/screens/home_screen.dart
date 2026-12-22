@@ -501,9 +501,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         }
 
         void onSelectDestination(int index) {
-          if (index != safeIndex) {
-            AppHaptics.selectionClick();
+          if (index == safeIndex) {
+            AppHaptics.lightImpact();
+            if (!_isFabExpanded.value) {
+              _isFabExpanded.value = true;
+            }
+            if (safeIndex == 0 &&
+                _scrollController.hasClients &&
+                _scrollController.offset > 0) {
+              if (reduceMotion) {
+                _scrollController.jumpTo(0);
+              } else {
+                unawaited(_scrollController.animateTo(
+                  0,
+                  duration: AppLayout.animDefault,
+                  curve: AppLayout.curveEmphasizedDecelerate,
+                ));
+              }
+            } else {
+              final int trackerIndex = shell.isPeriodTrackerEnabled
+                  ? (shell.showFinancialManager ? 2 : 1)
+                  : -1;
+              if (safeIndex == trackerIndex) {
+                PeriodTrackerScreen.scrollToTopNotifier.value++;
+              }
+            }
+            return;
           }
+          AppHaptics.selectionClick();
           final nProvider = context.read<NoteProvider>();
           if (nProvider.isSelectionMode) nProvider.clearSelection();
           final fProvider = context.read<FinancialManagerProvider>();
@@ -847,19 +872,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return [
       NavigationRailDestination(
         icon: const Icon(Icons.note_alt_outlined),
-        selectedIcon: const Icon(Icons.note_alt),
+        selectedIcon: const Icon(Icons.note_alt_rounded),
         label: Text(l10n?.navNotes ?? 'Notes'),
       ),
       if (settings.showFinancialManager)
         NavigationRailDestination(
           icon: const Icon(Icons.account_balance_wallet_outlined),
-          selectedIcon: const Icon(Icons.account_balance_wallet),
+          selectedIcon: const Icon(Icons.account_balance_wallet_rounded),
           label: Text(l10n?.navFinances ?? 'Finances'),
         ),
       if (settings.isPeriodTrackerEnabled)
         NavigationRailDestination(
           icon: Icon(isDiscreet ? Icons.spa_outlined : Icons.water_drop_outlined),
-          selectedIcon: Icon(isDiscreet ? Icons.spa_rounded : Icons.water_drop),
+          selectedIcon: Icon(isDiscreet ? Icons.spa_rounded : Icons.water_drop_rounded),
           label: Text(
             isDiscreet
                 ? (l10n?.wellnessNavLabel ?? 'Wellness')
@@ -875,19 +900,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return [
       NavigationDestination(
         icon: const Icon(Icons.note_alt_outlined),
-        selectedIcon: const Icon(Icons.note_alt),
+        selectedIcon: const Icon(Icons.note_alt_rounded),
         label: l10n?.navNotes ?? 'Notes',
       ),
       if (settings.showFinancialManager)
         NavigationDestination(
           icon: const Icon(Icons.account_balance_wallet_outlined),
-          selectedIcon: const Icon(Icons.account_balance_wallet),
+          selectedIcon: const Icon(Icons.account_balance_wallet_rounded),
           label: l10n?.navFinances ?? 'Finances',
         ),
       if (settings.isPeriodTrackerEnabled)
         NavigationDestination(
           icon: Icon(isDiscreet ? Icons.spa_outlined : Icons.water_drop_outlined),
-          selectedIcon: Icon(isDiscreet ? Icons.spa_rounded : Icons.water_drop),
+          selectedIcon: Icon(isDiscreet ? Icons.spa_rounded : Icons.water_drop_rounded),
           label: isDiscreet
               ? (l10n?.wellnessNavLabel ?? 'Wellness')
               : (l10n?.navTracker ?? 'Tracker'),
@@ -1014,6 +1039,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       tooltip: l10n?.categories ?? 'Categories',
                       icon: Icon(Icons.category_outlined, color: colorScheme.onPrimaryContainer, size: 20),
                       onPressed: () {
+                        AppHaptics.lightImpact();
                         AppRouter.push(context, const CategoryManagementScreen());
                       },
                     ),
@@ -1052,7 +1078,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           secondaryAction: IconButton(
             tooltip: 'Jump to Today',
             icon: Icon(Icons.today, color: colorScheme.onTertiaryContainer, size: 20),
-            onPressed: () async {
+            onPressed: () {
+              AppHaptics.lightImpact();
               PeriodTrackerScreen.selectTodayNotifier.value++;
             },
           ),
@@ -1080,6 +1107,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             tooltip: AppLocalizations.of(context)?.startFromTemplate ?? 'Templates',
             icon: Icon(Icons.style_outlined, color: colorScheme.onPrimaryContainer, size: 20),
             onPressed: () {
+              AppHaptics.lightImpact();
               _showTemplateSheet();
             },
           ),

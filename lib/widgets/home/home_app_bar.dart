@@ -248,7 +248,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
     return Row(
       children: [
         IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back_rounded),
           tooltip: l10n?.closeSearch ?? 'Close search',
           onPressed: () {
             context.read<NoteProvider>().setSearchQuery('');
@@ -578,7 +578,10 @@ class _HomeAppBarState extends State<HomeAppBar> {
     final displayFolder = noteProvider.selectedFolder ?? 'Notes';
     final count = isChecklistsView
         ? noteProvider.checklistNotesCount
-        : (noteProvider.folderCounts[displayFolder] ?? noteProvider.tagCounts['All'] ?? 0);
+        : (noteProvider.folderCounts[displayFolder] ??
+            (noteProvider.folderCounts.isEmpty
+                ? (noteProvider.tagCounts['All'] ?? 0)
+                : 0));
 
     String getFolderLabel(String folder) {
       if (folder == 'Notes') return l10n?.navNotes ?? 'Notes';
@@ -630,29 +633,30 @@ class _HomeAppBarState extends State<HomeAppBar> {
                             ),
                       ),
                       const SizedBox(height: 3),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
-                          decoration: BoxDecoration(
-                            color: colorScheme.primaryContainer.withValues(alpha: isDark ? 0.35 : 0.45),
-                            borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
-                            border: Border.all(
-                              color: colorScheme.primary.withValues(alpha: 0.28),
-                              width: 1.0,
-                            ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+                        decoration: BoxDecoration(
+                          color: colorScheme.primaryContainer.withValues(alpha: isDark ? 0.35 : 0.45),
+                          borderRadius: BorderRadius.circular(AppLayout.radiusStadium),
+                          border: Border.all(
+                            color: colorScheme.primary.withValues(alpha: 0.28),
+                            width: 1.0,
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                isChecklistsView ? Icons.checklist_rtl_rounded : Icons.folder_outlined,
-                                color: colorScheme.primary,
-                                size: 13,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                '$scopeLabel • $count',
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              isChecklistsView ? Icons.checklist_rtl_rounded : Icons.folder_outlined,
+                              color: colorScheme.primary,
+                              size: 13,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                '$scopeLabel · $count',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.bodySmall?.copyWith(
                                       fontFamily: AppTheme.fontGoogleSansFlex,
                                       fontFamilyFallback: AppTheme.fontFallbacks,
@@ -668,14 +672,14 @@ class _HomeAppBarState extends State<HomeAppBar> {
                                       ),
                                     ),
                               ),
-                              const SizedBox(width: 2),
-                              Icon(
-                                Icons.keyboard_arrow_down_rounded,
-                                color: colorScheme.primary,
-                                size: 14,
-                              ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(width: 2),
+                            Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              color: colorScheme.primary,
+                              size: 14,
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -685,8 +689,9 @@ class _HomeAppBarState extends State<HomeAppBar> {
             ),
           ),
         ),
+        const SizedBox(width: 4),
         IconButton(
-          icon: const Icon(Icons.search),
+          icon: const Icon(Icons.search_rounded),
           tooltip: l10n?.searchNotes ?? 'Search notes',
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: minBtnWidth, minHeight: 48),
@@ -808,13 +813,29 @@ class _HomeAppBarState extends State<HomeAppBar> {
                         width: minBtnWidth,
                         height: 48,
                         child: Center(
-                          child: isSyncing
-                              ? ExpressiveShapeMorphIndicator(
-                                  size: 20,
-                                  color: Theme.of(context).colorScheme.primary,
-                                  semanticLabel: 'Syncing',
-                                )
-                              : Icon(syncIcon, color: iconColor),
+                          child: AnimatedSwitcher(
+                            duration: AppLayout.shouldReduceMotion(context)
+                                ? Duration.zero
+                                : AppLayout.animFast,
+                            transitionBuilder: (child, animation) =>
+                                AppLayout.scaleFadeTransitionBuilder(
+                              child,
+                              animation,
+                              reduceMotion: AppLayout.shouldReduceMotion(context),
+                            ),
+                            child: isSyncing
+                                ? ExpressiveShapeMorphIndicator(
+                                    key: const ValueKey('home_p2p_syncing'),
+                                    size: 20,
+                                    color: Theme.of(context).colorScheme.primary,
+                                    semanticLabel: 'Syncing',
+                                  )
+                                : Icon(
+                                    syncIcon,
+                                    key: ValueKey('home_p2p_icon_${syncProvider.status.name}'),
+                                    color: iconColor,
+                                  ),
+                          ),
                         ),
                       ),
                     ),

@@ -195,7 +195,6 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
                     SettingsTile(
                       icon: Icons.star_outline_rounded,
                       iconColor: colorScheme.tertiary,
-                      iconBackgroundColor: colorScheme.tertiaryContainer.withValues(alpha: 0.6),
                       title: 'Rate & Feedback',
                       subtitle: defaultTargetPlatform == TargetPlatform.iOS
                           ? 'Love the app? Rate us on the App Store'
@@ -236,9 +235,14 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
                 ),
                 // Collapsed Advanced / Troubleshooting disclosure
                 AppCard(
-                  backgroundColor: theme.brightness == Brightness.dark
-                      ? colorScheme.surfaceContainerHigh
-                      : colorScheme.surfaceContainer,
+                  backgroundColor: colorScheme.surfaceContainer,
+                  borderRadius: settingsCardOuterRadius,
+                  border: BorderSide(
+                    color: colorScheme.outlineVariant.withValues(
+                      alpha: theme.brightness == Brightness.dark ? 0.28 : 0.34,
+                    ),
+                    width: 1.0,
+                  ),
                   padding: EdgeInsets.zero,
                   child: Theme(
                     data: theme.copyWith(dividerColor: Colors.transparent),

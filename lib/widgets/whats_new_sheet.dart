@@ -41,13 +41,13 @@ class WhatsNewSheet extends StatelessWidget {
         items: [
           _WhatsNewItem(
             icon: Icons.tune_rounded,
-            title: "Redesigned Settings & Live Preview",
-            desc: "Browse clean connected cards with an instant Auto, Light, and Dark toggle, quick status pills, expanded search with highlight pulses, and a live workspace preview.",
+            title: "Redesigned Settings Dashboard",
+            desc: "Browse cleaner connected groups with a refreshed privacy overview, quick App Lock and Backup actions, category-filtered search, and inline toggles.",
           ),
           _WhatsNewItem(
-            icon: Icons.cloud_done_outlined,
-            title: "CSV export & safer recovery tools",
-            desc: "Export or import spreadsheets directly from Sync & Backups, reset backup folders easily, and reach your Android recovery key anytime.",
+            icon: Icons.checklist_rounded,
+            title: "Upgraded Checklist Previews",
+            desc: "Track progress right on note cards with an animated progress bar, readable 2-line task rows, smooth 1-tap check-offs, and completion badges.",
           ),
         ],
       ),
@@ -58,14 +58,14 @@ class WhatsNewSheet extends StatelessWidget {
         bgColor: theme.colorScheme.tertiaryContainer.withValues(alpha: isDark ? 0.3 : 0.4),
         items: [
           _WhatsNewItem(
-            icon: Icons.motion_photos_on_rounded,
-            title: "Smoother loading & checkmark feedback",
-            desc: "Layout-matched placeholders, cancellable AI and receipt scanning, a calmer lock startup, and clear confirmations for transfers, syncs, and backups.",
+            icon: Icons.sync_rounded,
+            title: "Unified Sync & Pull-to-Refresh",
+            desc: "SMS sync now matches Notes sync with smooth morphing indicators, a 48dp search bar, a cleaner cancelable banner, and aligned pull-to-refresh on all tabs.",
           ),
           _WhatsNewItem(
-            icon: Icons.palette_outlined,
-            title: "Crisper menus, wallpaper contrast & motion",
-            desc: "Unified popup menus, full Reduce Motion support, stronger dynamic wallpaper card contrast in Light and Dark modes, and clearer plain-language copy.",
+            icon: Icons.edit_note_rounded,
+            title: "Trailing AI Button & Filter Polish",
+            desc: "Moved Gemini AI Assist to the end of the note toolbar, added scroll-aware fades, refined filter pills with matching folder counts, and tap-to-scroll-top.",
           ),
         ],
       ),
@@ -76,9 +76,9 @@ class WhatsNewSheet extends StatelessWidget {
         bgColor: theme.colorScheme.secondaryContainer.withValues(alpha: isDark ? 0.3 : 0.4),
         items: [
           _WhatsNewItem(
-            icon: Icons.verified_user_rounded,
-            title: "Settings, ripples & layout fixes",
-            desc: "Fixed account routing save closing Settings, dead search entries, invisible picker ripples, Finances empty-state button overlap, and rapid double-taps on backups.",
+            icon: Icons.grid_view_rounded,
+            title: "Grid Gap, Contrast & Sync Stability",
+            desc: "Fixed the blank right-column grid gap after edits or reorders, improved tag readability and dark-mode FAB contrast, and prevented stuck SMS spinners.",
           ),
         ],
       ),

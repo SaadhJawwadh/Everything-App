@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+// Keep for Flutter 3.44 CI compatibility where ScrollCacheExtent lives in rendering.dart.
 import 'package:flutter/rendering.dart';
 import '../../../../core/services/app_haptics.dart';
 import 'package:provider/provider.dart';
@@ -26,6 +27,7 @@ class PeriodTrackerScreen extends StatefulWidget {
   static final ValueNotifier<int> openWellnessLogNotifier = ValueNotifier<int>(0);
   static final ValueNotifier<int> selectTodayNotifier = ValueNotifier<int>(0);
   static final ValueNotifier<DateTime?> focusDayNotifier = ValueNotifier<DateTime?>(null);
+  static final ValueNotifier<int> scrollToTopNotifier = ValueNotifier<int>(0);
 
   const PeriodTrackerScreen({super.key});
 
@@ -47,6 +49,22 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
     PeriodTrackerScreen.openWellnessLogNotifier.addListener(_handleWellnessLogNotifier);
     PeriodTrackerScreen.selectTodayNotifier.addListener(_handleSelectTodayNotifier);
     PeriodTrackerScreen.focusDayNotifier.addListener(_handleFocusDayNotifier);
+    PeriodTrackerScreen.scrollToTopNotifier.addListener(_handleScrollToTopNotifier);
+  }
+
+  void _handleScrollToTopNotifier() {
+    if (!mounted || !_scrollController.hasClients || _scrollController.offset <= 0) {
+      return;
+    }
+    if (AppLayout.shouldReduceMotion(context)) {
+      _scrollController.jumpTo(0);
+    } else {
+      _scrollController.animateTo(
+        0,
+        duration: AppLayout.animDefault,
+        curve: AppLayout.curveEmphasizedDecelerate,
+      );
+    }
   }
 
   void _handleWellnessLogNotifier() {
@@ -115,6 +133,7 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
     PeriodTrackerScreen.openWellnessLogNotifier.removeListener(_handleWellnessLogNotifier);
     PeriodTrackerScreen.selectTodayNotifier.removeListener(_handleSelectTodayNotifier);
     PeriodTrackerScreen.focusDayNotifier.removeListener(_handleFocusDayNotifier);
+    PeriodTrackerScreen.scrollToTopNotifier.removeListener(_handleScrollToTopNotifier);
     _scrollController.dispose();
     super.dispose();
   }
@@ -343,6 +362,9 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
           key: const ValueKey('period_loaded'),
           backgroundColor: Colors.transparent,
           body: RefreshIndicator(
+            edgeOffset: mediaPadding.top + 72.0,
+            color: colorScheme.primary,
+            backgroundColor: colorScheme.surfaceContainerHigh,
             onRefresh: () => provider.loadData(),
             child: CustomScrollView(
                 controller: _scrollController,

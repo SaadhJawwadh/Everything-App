@@ -1,20 +1,18 @@
 <en-US>
-🌟 What's New in 4.3.0
-• Redesigned Settings with connected cards, quick theme switch, expanded search & live preview.
-• Direct CSV export/import & always-visible Android backup recovery key.
+🌟 What's New in 4.4.0
+• Redesigned Settings with connected groups, quick status pills, richer search & inline toggles.
+• Upgraded checklist previews with progress bars, readable 2-line tasks & completion badges.
 
 🚀 Improvements & Fixes
-• Smoother loading placeholders, cancellable AI/receipt scans & checkmark feedback.
-• Stronger dynamic wallpaper contrast, unified menus & Reduce Motion support.
-• Fixed Settings save, picker ripples & Finances empty-state overlap.
+• SMS sync animation & banner now match Notes sync, with aligned pull-to-refresh on all tabs.
+• Moved AI assist to the end of the note toolbar, refined filter pills & fixed a grid gap bug.
 </en-US>
 <ta-IN>
-🌟 4.3.0 புதிய அம்சங்கள்
-• இணைந்த அட்டைகள், விரைவு தீம் மாற்றி, மேம்பட்ட தேடல் & நேரடி முன்னோட்டத்துடன் புதிய அமைப்புகள்.
-• நேரடி CSV ஏற்றுமதி/இறக்குமதி & எப்போதும் தெரியும் Android மீட்பு விசை.
+🌟 4.4.0 புதிய அம்சங்கள்
+• இணைந்த குழுக்கள், நிலைக் குறிப்புகள் & மேம்பட்ட தேடலுடன் புதிய அமைப்புகள் பக்கம்.
+• முன்னேற்றப் பட்டி & 2-வரி பணிகளுடன் மேம்படுத்தப்பட்ட சரிபார்ப்பு பட்டியல் முன்னோட்டம்.
 
 🚀 மேம்பாடுகள் & திருத்தங்கள்
-• மென்மையான ஏற்றம், ரத்து செய்யக்கூடிய AI/ரசீது ஸ்கேன் & தெளிவான உறுதிப்படுத்தல்.
-• சிறந்த நிற மாறுபாடு, சீரான மெனுக்கள் & Reduce Motion ஆதரவு.
-• அமைப்பு சேமிப்பு, ரிப்பிள் & நிதி பொத்தான் மறைப்பு பிழை திருத்தங்கள்.
+• குறிப்புகள் ஒத்திசைவுடன் பொருந்தும் SMS ஒத்திசைவு அனிமேஷன் & சீரான புதுப்பிப்பு.
+• AI உதவி பொத்தான் கருவிப்பட்டியின் இறுதிக்கு மாற்றப்பட்டது & கட்டமைப்பு இடைவெளி சரிசெய்யப்பட்டது.
 </ta-IN>

@@ -542,8 +542,35 @@ class SettingsSearchIndex {
     ),
   ];
 
-  /// Returns all items matching [query], optionally filtered by [section].
-  static List<SettingsIndexItem> search(String query, {String? section}) {
-    return items.where((item) => item.matches(query, sectionFilter: section)).toList();
+  /// Returns all items matching [query], optionally filtered by [section]
+  /// and excluding any item IDs in [excludeIds].
+  static List<SettingsIndexItem> search(
+    String query, {
+    String? section,
+    Set<String> excludeIds = const {},
+  }) {
+    return items
+        .where(
+          (item) =>
+              !excludeIds.contains(item.id) &&
+              item.matches(query, sectionFilter: section),
+        )
+        .toList();
+  }
+
+  /// Returns per-section match counts for [query], including an `'All'` total.
+  static Map<String, int> sectionCounts(
+    String query, {
+    Set<String> excludeIds = const {},
+  }) {
+    final counts = <String, int>{'All': 0};
+    for (final item in items) {
+      if (excludeIds.contains(item.id)) continue;
+      if (item.matches(query)) {
+        counts['All'] = (counts['All'] ?? 0) + 1;
+        counts[item.section] = (counts[item.section] ?? 0) + 1;
+      }
+    }
+    return counts;
   }
 }

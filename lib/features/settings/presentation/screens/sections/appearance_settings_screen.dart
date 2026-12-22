@@ -79,9 +79,16 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
                     // Live mini workspace preview (strictly avoids duplicate literal 'Light'/'Dark' strings)
-                    AppCard.tonal(
-                      color: colorScheme.primaryContainer.withValues(alpha: isDark ? 0.22 : 0.48),
-                      borderColor: colorScheme.primary.withValues(alpha: 0.30),
+                    AppCard(
+                      backgroundColor: Color.alphaBlend(
+                        colorScheme.primaryContainer.withValues(alpha: isDark ? 0.21 : 0.52),
+                        colorScheme.surface,
+                      ),
+                      border: BorderSide(
+                        color: colorScheme.primary.withValues(alpha: isDark ? 0.35 : 0.45),
+                        width: 1.2,
+                      ),
+                      borderRadius: settingsCardOuterRadius,
                       padding: const EdgeInsets.all(AppLayout.spaceL),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -301,7 +308,8 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
                       accentColor: colorScheme.tertiary,
                       children: [
                         SettingsSegmentedTile<double>(
-                          icon: Icons.text_fields,
+                          icon: Icons.text_fields_rounded,
+                          iconColor: colorScheme.tertiary,
                           title: l10n?.textScale ?? 'Text Size',
                           subtitle: l10n?.textScaleSubtitle ?? 'Adjust interface and reading size',
                           isHighlighted: _activeHighlightId == 'text_size',

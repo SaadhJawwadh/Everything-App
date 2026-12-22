@@ -377,6 +377,10 @@ class VariableFontTextStyle extends TextStyle {
     FontStyle? fontStyle,
     double? height,
     StrutStyle? strutStyle,
+    // Typed as Object? for Flutter 3.44.x (CI) / 3.50+ compatibility: valid
+    // contravariant supertype of ui.Hyphens? on 3.50+ without referencing
+    // ui.Hyphens or forwarding `hyphens:` to super.getParagraphStyle on 3.44.x.
+    Object? hyphens,
   }) {
     final FontWeight? effectivePassWeight =
         _hasExplicitWght && fontWeight == null ? FontWeight.w400 : fontWeight;

@@ -45,6 +45,7 @@ class NotesTabBody extends StatelessWidget {
     final searchQuery = context.select<NoteProvider, String>((p) => p.searchQuery);
     final showTagFilterBar = context.select<SettingsProvider, bool>((s) => s.showTagFilterBar);
     final isSearching = searchQuery.isNotEmpty;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return PopScope(
       canPop: !isSearching,
@@ -54,34 +55,44 @@ class NotesTabBody extends StatelessWidget {
           context.read<NoteProvider>().setSearchQuery('');
         }
       },
-      child: AnimationLimiter(
-        child: CustomScrollView(
-          key: const PageStorageKey<String>('home_notes_scroll_view'),
-          controller: scrollController,
-          scrollCacheExtent: const ScrollCacheExtent.pixels(600.0),
-          slivers: [
-            HomeAppBar(
-              onClearSelection: onClearSelection,
-              onBulkArchive: onBulkArchive,
-              onBulkDelete: onBulkDelete,
-              onBulkTag: onBulkTag,
-              onBulkMoveToFolder: onBulkMoveToFolder,
-              onCycleViewMode: onCycleViewMode,
-              onRefresh: onRefresh,
-            ),
-            if (isSearching)
-              SliverToBoxAdapter(
-                child: UniversalSearchOverlay(query: searchQuery),
-              ),
-            if (showTagFilterBar && !isSearching)
-              SliverToBoxAdapter(child: TagFilterBar(onTagLongPress: onTagLongPress)),
-            if (!isSearching)
-              NoteViewBuilder(
+      child: RefreshIndicator(
+        edgeOffset: MediaQuery.paddingOf(context).top + 72.0,
+        color: colorScheme.primary,
+        backgroundColor: colorScheme.surfaceContainerHigh,
+        notificationPredicate: isSearching
+            ? (_) => false
+            : defaultScrollNotificationPredicate,
+        onRefresh: () => onRefresh(),
+        child: AnimationLimiter(
+          child: CustomScrollView(
+            key: const PageStorageKey<String>('home_notes_scroll_view'),
+            controller: scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            scrollCacheExtent: const ScrollCacheExtent.pixels(600.0),
+            slivers: [
+              HomeAppBar(
+                onClearSelection: onClearSelection,
+                onBulkArchive: onBulkArchive,
+                onBulkDelete: onBulkDelete,
+                onBulkTag: onBulkTag,
+                onBulkMoveToFolder: onBulkMoveToFolder,
+                onCycleViewMode: onCycleViewMode,
                 onRefresh: onRefresh,
-                onNoteTap: onNoteTap,
-                onNoteLongPress: onNoteLongPress,
               ),
-          ],
+              if (isSearching)
+                SliverToBoxAdapter(
+                  child: UniversalSearchOverlay(query: searchQuery),
+                ),
+              if (showTagFilterBar && !isSearching)
+                SliverToBoxAdapter(child: TagFilterBar(onTagLongPress: onTagLongPress)),
+              if (!isSearching)
+                NoteViewBuilder(
+                  onRefresh: onRefresh,
+                  onNoteTap: onNoteTap,
+                  onNoteLongPress: onNoteLongPress,
+                ),
+            ],
+          ),
         ),
       ),
     );

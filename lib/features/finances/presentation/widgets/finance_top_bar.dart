@@ -64,14 +64,35 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
     final textTheme = Theme.of(context).textTheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final finProvider = context.watch<FinancialManagerProvider>();
+    final reduceMotion = AppLayout.shouldReduceMotion(context);
 
+    final Widget modeChild;
     if (finProvider.isSelectionMode) {
-      return _buildSelectionModeHeader(context, colorScheme, textTheme, finProvider);
+      modeChild = KeyedSubtree(
+        key: const ValueKey('finance_selection_mode'),
+        child: _buildSelectionModeHeader(context, colorScheme, textTheme, finProvider),
+      );
+    } else if (widget.isSearching) {
+      modeChild = KeyedSubtree(
+        key: const ValueKey('finance_search_mode'),
+        child: _buildSearchModeHeader(context, colorScheme, textTheme, finProvider),
+      );
+    } else {
+      modeChild = KeyedSubtree(
+        key: const ValueKey('finance_normal_mode'),
+        child: _buildNormalHeader(context, colorScheme, textTheme, isDark, finProvider),
+      );
     }
-    if (widget.isSearching) {
-      return _buildSearchModeHeader(context, colorScheme, textTheme, finProvider);
-    }
-    return _buildNormalHeader(context, colorScheme, textTheme, isDark, finProvider);
+
+    return AnimatedSwitcher(
+      duration: (widget.isSearching || reduceMotion)
+          ? Duration.zero
+          : AppLayout.animFast,
+      reverseDuration: Duration.zero,
+      switchInCurve: AppLayout.curveStrongEaseOut,
+      switchOutCurve: AppLayout.curveEmphasizedAccelerate,
+      child: modeChild,
+    );
   }
 
   Widget _buildSearchModeHeader(
@@ -80,66 +101,81 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
     TextTheme textTheme,
     FinancialManagerProvider finProvider,
   ) {
-    return Row(
-      children: [
-        IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Exit search',
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          onPressed: widget.onExitSearch,
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.3);
+    return Center(
+      child: Container(
+        height: 48.0 * textScale,
+        padding: const EdgeInsets.symmetric(horizontal: AppLayout.spaceXS),
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(AppLayout.radiusMAX),
+          border: Border.all(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+            width: 1.0,
+          ),
         ),
-        Expanded(
-          child: TextField(
-            controller: widget.searchController,
-            autofocus: true,
-            style: textTheme.titleMedium,
-            enableInteractiveSelection: true,
-            textCapitalization: TextCapitalization.sentences,
-            autocorrect: true,
-            decoration: InputDecoration(
-              hintText: 'Search transactions, categories...',
-              hintStyle: textTheme.titleMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-              ),
-              filled: false,
-              fillColor: Colors.transparent,
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Row(
+          children: [
+            IconButton(
+              icon: const Icon(Icons.arrow_back_rounded),
+              tooltip: 'Exit search',
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              onPressed: widget.onExitSearch,
             ),
-            onChanged: (val) {
-              final q = val.trim().toLowerCase();
-              _debounceTimer?.cancel();
-              if (q.isEmpty) {
-                context.read<FinancialManagerProvider>().setSearchQuery('');
-              } else {
-                _debounceTimer = Timer(const Duration(milliseconds: 150), () {
-                  if (mounted) {
-                    context.read<FinancialManagerProvider>().setSearchQuery(q);
+            Expanded(
+              child: TextField(
+                controller: widget.searchController,
+                autofocus: true,
+                style: textTheme.titleMedium,
+                enableInteractiveSelection: true,
+                textCapitalization: TextCapitalization.sentences,
+                autocorrect: true,
+                decoration: InputDecoration(
+                  hintText: 'Search transactions, categories...',
+                  hintStyle: textTheme.titleMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                  ),
+                  filled: false,
+                  fillColor: Colors.transparent,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                ),
+                onChanged: (val) {
+                  final q = val.trim().toLowerCase();
+                  _debounceTimer?.cancel();
+                  if (q.isEmpty) {
+                    context.read<FinancialManagerProvider>().setSearchQuery('');
+                  } else {
+                    _debounceTimer = Timer(const Duration(milliseconds: 150), () {
+                      if (mounted) {
+                        context.read<FinancialManagerProvider>().setSearchQuery(q);
+                      }
+                    });
                   }
-                });
-              }
-            },
-            onSubmitted: (_) {
-              FocusScope.of(context).unfocus();
-            },
-          ),
+                },
+                onSubmitted: (_) {
+                  FocusScope.of(context).unfocus();
+                },
+              ),
+            ),
+            if (finProvider.searchQuery.isNotEmpty)
+              IconButton(
+                icon: const Icon(Icons.close_rounded, size: 20),
+                tooltip: 'Clear query',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                onPressed: () {
+                  _debounceTimer?.cancel();
+                  widget.searchController.clear();
+                  context.read<FinancialManagerProvider>().setSearchQuery('');
+                },
+              ),
+          ],
         ),
-        if (finProvider.searchQuery.isNotEmpty)
-          IconButton(
-            icon: const Icon(Icons.close_rounded, size: 20),
-            tooltip: 'Clear query',
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            onPressed: () {
-              _debounceTimer?.cancel();
-              widget.searchController.clear();
-              context.read<FinancialManagerProvider>().setSearchQuery('');
-            },
-          ),
-      ],
+      ),
     );
   }
 
@@ -236,42 +272,17 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
           ),
         ),
         IconButton(
-          icon: const Icon(Icons.search),
+          icon: const Icon(Icons.search_rounded),
           tooltip: l10n?.searchFinances ?? 'Search transactions',
           padding: EdgeInsets.zero,
           constraints: actionConstraints,
           onPressed: widget.onStartSearch,
         ),
         if (SmsService.isSupported && settings.enableSmsImport)
-          Semantics(
-            button: true,
-            label:
-                'Sync SMS transactions. Tap for quick sync, hold for advanced import options',
-            child: Tooltip(
-              message: 'Quick Sync (Tap) | Advanced Import (Hold)',
-              child: ConstrainedBox(
-                constraints: actionConstraints,
-                child: BouncingWidget(
-                  onTap: widget.onQuickImportRecentSms,
-                  onLongPress: () {
-                    AppHaptics.mediumImpact();
-                    SmsImportSheet.show(context);
-                  },
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(8.0),
-                      child: finProvider.isSmsSyncing
-                          ? ExpressiveShapeMorphIndicator(
-                              size: 20,
-                              color: colorScheme.primary,
-                              semanticLabel: 'Syncing SMS',
-                            )
-                          : const Icon(Icons.sms_outlined),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          _buildSmsSyncAction(
+            context: context,
+            colorScheme: colorScheme,
+            finProvider: finProvider,
           ),
         PopupMenuButton<String>(
           icon: const Icon(Icons.more_vert_rounded),
@@ -488,6 +499,92 @@ class _FinanceTopBarState extends State<FinanceTopBar> {
           },
         ),
       ],
+    );
+  }
+
+  Widget _buildSmsSyncAction({
+    required BuildContext context,
+    required ColorScheme colorScheme,
+    required FinancialManagerProvider finProvider,
+  }) {
+    final isSyncing = finProvider.isSmsSyncing;
+    final syncStatus = finProvider.smsSyncStatus;
+    final isError = !isSyncing && syncStatus == SmsSyncStatus.error;
+    final isCompleted = !isSyncing && syncStatus == SmsSyncStatus.completed;
+    final reduceMotion = AppLayout.shouldReduceMotion(context);
+
+    final String syncTooltip = isSyncing
+        ? 'Syncing SMS...'
+        : isError
+            ? 'SMS sync failed — hold for import options'
+            : 'Quick Sync (Tap) | Advanced Import (Hold)';
+
+    final IconData idleIcon =
+        isError ? Icons.sms_failed_outlined : Icons.sms_outlined;
+    final Color? idleColor = isError
+        ? colorScheme.error
+        : (isCompleted ? colorScheme.primary : null);
+    final String iconKey = isError
+        ? 'sms_sync_error'
+        : (isCompleted ? 'sms_sync_completed' : 'sms_sync_idle');
+
+    return Semantics(
+      button: true,
+      label: syncTooltip,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: syncTooltip,
+        child: BouncingWidget(
+          passive: true,
+          scaleFactor: 0.94,
+          child: Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: isSyncing
+                  ? null
+                  : () {
+                      AppHaptics.lightImpact();
+                      widget.onQuickImportRecentSms();
+                    },
+              onLongPress: () {
+                AppHaptics.mediumImpact();
+                SmsImportSheet.show(context);
+              },
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Center(
+                  child: AnimatedSwitcher(
+                    duration: reduceMotion ? Duration.zero : AppLayout.animFast,
+                    switchInCurve: AppLayout.curveStrongEaseOut,
+                    switchOutCurve: AppLayout.curveEmphasizedAccelerate,
+                    transitionBuilder: (child, animation) =>
+                        AppLayout.scaleFadeTransitionBuilder(
+                      child,
+                      animation,
+                      reduceMotion: reduceMotion,
+                    ),
+                    child: isSyncing
+                        ? ExpressiveShapeMorphIndicator(
+                            key: const ValueKey('sms_sync_active'),
+                            size: 20,
+                            color: colorScheme.primary,
+                            semanticLabel: 'Syncing SMS',
+                          )
+                        : Icon(
+                            idleIcon,
+                            key: ValueKey(iconKey),
+                            color: idleColor,
+                          ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

@@ -105,8 +105,9 @@ class AppChip extends StatelessWidget {
             ? theme.colorScheme.onPrimaryContainer
             : theme.colorScheme.onSurfaceVariant);
 
-    final horizPadding = isCompact ? 10.0 : 14.0;
-    final vertPadding = isCompact ? 4.0 : 7.0;
+    final horizPadding = isCompact ? 12.0 : 14.0;
+    final vertPadding = isCompact ? 6.0 : 8.0;
+    final visualMinHeight = isCompact ? 34.0 : 38.0;
     const fontSize = 13.0;
     final iconSize = isCompact ? 15.0 : 16.0;
 
@@ -117,24 +118,33 @@ class AppChip extends StatelessWidget {
     final reduceMotion = AppLayout.shouldReduceMotion(context);
     final hasMainTap = onTap != null || onLongPress != null;
 
+    final VoidCallback? handleTap = onTap != null
+        ? () {
+            AppHaptics.selectionClick();
+            onTap!();
+          }
+        : null;
+    final VoidCallback? handleLongPress = onLongPress != null
+        ? () {
+            AppHaptics.mediumImpact();
+            onLongPress!();
+          }
+        : null;
+    final VoidCallback? handleDelete = onDelete != null
+        ? () {
+            AppHaptics.lightImpact();
+            onDelete!();
+          }
+        : null;
+
     final Widget mainContent = InkWell(
-      onTap: onTap != null
-          ? () {
-              AppHaptics.selectionClick();
-              onTap!();
-            }
-          : null,
-      onLongPress: onLongPress != null
-          ? () {
-              AppHaptics.mediumImpact();
-              onLongPress!();
-            }
-          : null,
+      onTap: handleTap,
+      onLongPress: handleLongPress,
       borderRadius: resolvedRadius,
       child: Padding(
         padding: EdgeInsetsDirectional.only(
           start: horizPadding,
-          end: onDelete != null ? AppLayout.spaceXS : horizPadding,
+          end: handleDelete != null ? AppLayout.spaceXS : horizPadding,
           top: vertPadding,
           bottom: vertPadding,
         ),
@@ -175,31 +185,10 @@ class AppChip extends StatelessWidget {
       ),
     );
 
-    final Widget bodyNode = hasMainTap
-        ? Semantics(
-            button: true,
-            selected: isSelected,
-            label: label,
-            excludeSemantics: true,
-            onTap: onTap != null
-                ? () {
-                    AppHaptics.selectionClick();
-                    onTap!();
-                  }
-                : null,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: Center(
-                widthFactor: 1.0,
-                child: mainContent,
-              ),
-            ),
-          )
-        : mainContent;
-
     final Widget chipPill = AnimatedContainer(
       duration: reduceMotion ? Duration.zero : AppLayout.animMicro,
       curve: AppLayout.curveStrongEaseOut,
+      constraints: BoxConstraints(minHeight: visualMinHeight),
       decoration: BoxDecoration(
         color: effectiveBg,
         borderRadius: resolvedRadius,
@@ -212,29 +201,23 @@ class AppChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Flexible(child: bodyNode),
-            if (onDelete != null)
-              Semantics(
-                button: true,
-                label: l10n?.deleteItemWithLabel(label) ?? 'Delete $label',
-                excludeSemantics: true,
-                child: IconButton(
-                  onPressed: () {
-                    AppHaptics.lightImpact();
-                    onDelete!();
-                  },
-                  icon: Icon(
+            Flexible(child: mainContent),
+            if (handleDelete != null)
+              InkWell(
+                onTap: handleDelete,
+                customBorder: const CircleBorder(),
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    start: AppLayout.spaceXS,
+                    end: isCompact ? 8.0 : 10.0,
+                    top: vertPadding,
+                    bottom: vertPadding,
+                  ),
+                  child: Icon(
                     Icons.close_rounded,
                     size: iconSize,
                     color: effectiveFg,
                   ),
-                  tooltip: l10n?.deleteItemWithLabel(label) ?? 'Delete $label',
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 48,
-                    minHeight: 48,
-                  ),
-                  visualDensity: VisualDensity.compact,
                 ),
               ),
           ],
@@ -242,14 +225,97 @@ class AppChip extends StatelessWidget {
       ),
     );
 
+    if (!hasMainTap && handleDelete == null) {
+      return chipPill;
+    }
+
+    if (handleDelete == null) {
+      return Semantics(
+        button: true,
+        selected: isSelected,
+        label: label,
+        excludeSemantics: true,
+        onTap: handleTap,
+        onLongPress: handleLongPress,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: handleTap,
+            onLongPress: handleLongPress,
+            child: Align(
+              alignment: Alignment.center,
+              widthFactor: 1.0,
+              heightFactor: 1.0,
+              child: chipPill,
+            ),
+          ),
+        ),
+      );
+    }
+
+    final deleteLabel = l10n?.deleteItemWithLabel(label) ?? 'Delete $label';
     return ConstrainedBox(
-      constraints: hasMainTap || onDelete != null
-          ? const BoxConstraints(minHeight: 48)
-          : const BoxConstraints(),
-      child: Align(
+      constraints: BoxConstraints(
+        minWidth: hasMainTap ? 96 : 48,
+        minHeight: 48,
+      ),
+      child: Stack(
         alignment: Alignment.center,
-        widthFactor: 1.0,
-        child: chipPill,
+        children: [
+          Positioned.fill(
+            child: Row(
+              children: [
+                if (hasMainTap)
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: isSelected,
+                      label: label,
+                      excludeSemantics: true,
+                      onTap: handleTap,
+                      onLongPress: handleLongPress,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: handleTap,
+                        onLongPress: handleLongPress,
+                      ),
+                    ),
+                  )
+                else
+                  Expanded(
+                    child: Semantics(
+                      label: label,
+                      excludeSemantics: true,
+                    ),
+                  ),
+                SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Semantics(
+                    button: true,
+                    label: deleteLabel,
+                    excludeSemantics: true,
+                    onTap: handleDelete,
+                    child: Tooltip(
+                      message: deleteLabel,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: handleDelete,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Align(
+            alignment: Alignment.center,
+            widthFactor: 1.0,
+            heightFactor: 1.0,
+            child: ExcludeSemantics(child: chipPill),
+          ),
+        ],
       ),
     );
   }

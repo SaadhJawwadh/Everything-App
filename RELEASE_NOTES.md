@@ -1,13 +1,13 @@
 
 ### 🌟 What's New
-- **Redesigned Settings & Live Preview**: Explore clean connected setting groups with an inline Auto, Light, and Dark theme switcher, quick status pills, expanded settings search with highlight pulses, and a live preview of your workspace style.
-- **Direct Spreadsheet Export & Recovery Tools**: Export or import financial spreadsheets (CSV) straight from Sync & Backups, reset custom backup folders back to secure app storage, and access your Android backup recovery key anytime.
+- **Redesigned Settings Dashboard**: Browse cleaner connected setting groups with a refreshed privacy overview card, quick App Lock and Backup actions, category-filtered search with inline highlights and safe quick toggles, and a cohesive visual style across every settings page.
+- **Upgraded Checklist Previews**: Track progress right on your note cards with an animated progress bar and completion pill, read up to two lines per task instead of cut-off previews, enjoy smoother 1-tap check-offs, and celebrate finished lists with clean completion badges.
 
 ### 🚀 Improvements
-- **Smoother Loading & Confirmation States**: Added layout-matched loading placeholders across Finances and Health, a subtle monochrome startup screen on App Lock, cancellable receipt scanning and AI options, and satisfying checkmark confirmations for transfers, syncs, and backups.
-- **Refined Menus, Motion & Accessibility**: Unified popup menus with crisp spacing and truncation protection, smoother animations that respect system Reduce Motion settings, stronger dynamic wallpaper card contrast across Light and Dark modes, and plain-language backup and safety messages.
+- **Unified Sync Animations & Pull-to-Refresh**: SMS sync in Finances now matches Notes sync with smooth morphing indicators, a matching 48dp search bar, a cleaner progress banner with a clear Cancel button, and properly aligned pull-to-refresh across Notes, Finances, and Health.
+- **Bottom Bar AI Placement & Filter Polish**: Moved the Gemini AI Assist button to the trailing end of the note editor toolbar for easier thumb reach, added scroll-aware edge fades and an active formatting dot, refined sleek filter pills with matching folder counts, and added tap-to-scroll-top on active bottom navigation tabs.
 
 ### 🐛 Fixes
-- **Settings Sheet & Search Fixes**: Fixed saving account routing closing the entire Settings page, removed dead or duplicate search entries, and stopped backup and snapshot actions from running twice on rapid taps.
-- **Layout, Ripple & Overlap Fixes**: Fixed invisible touch ripples in the date range picker, prevented empty-state buttons in Finances from hiding behind the floating Add button, fixed bottom sheet scrolling on large text sizes, and removed global Health settings from contextual menus.
+- **Fixed Blank Grid Column Gap**: Resolved a layout issue where an empty column space could appear next to the top note card in the masonry grid after editing, toggling, or reordering notes.
+- **Better Readability, Touch Separation & Stability**: Improved tag pill balance and reading width on 2-column note cards, strengthened dark-mode floating button contrast, replaced the last legacy spinner with the expressive morphing indicator, and ensured SMS sync states settle cleanly when leaving the screen.
 

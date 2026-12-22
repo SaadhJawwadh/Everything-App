@@ -77,11 +77,11 @@ class _NotesSettingsScreenState extends State<NotesSettingsScreen> {
                   delegate: SliverChildListDelegate([
                     SettingsSection(
                       title: 'Organization & Tags',
-                      icon: Icons.label_outline,
+                      icon: Icons.label_outline_rounded,
                       accentColor: colorScheme.tertiary,
                       children: [
                         SettingsTile(
-                          icon: Icons.label_outline,
+                          icon: Icons.label_outline_rounded,
                           iconColor: colorScheme.tertiary,
                           title: l10n?.manageTags ?? 'Manage Tags',
                           subtitle: 'Rename, colorize, or delete tags across all notes',
