@@ -650,11 +650,32 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
                     TextField(
                       controller: _titleController,
                       style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Card Title',
                         hintText: 'Enter title...',
                         isDense: true,
-                        border: UnderlineInputBorder(),
+                        filled: false,
+                        fillColor: Colors.transparent,
+                        border: UnderlineInputBorder(
+                          borderSide: BorderSide(color: colorScheme.outlineVariant),
+                        ),
+                        enabledBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(color: colorScheme.outlineVariant),
+                        ),
+                        focusedBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(color: colorScheme.primary, width: 2),
+                        ),
+                        disabledBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(
+                            color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        errorBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(color: colorScheme.error),
+                        ),
+                        focusedErrorBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(color: colorScheme.error, width: 2),
+                        ),
                       ),
                       onChanged: (val) {
                         setState(() {
@@ -670,7 +691,14 @@ class _StoryCardStudioSheetState extends State<StoryCardStudioSheet> {
                       decoration: const InputDecoration(
                         labelText: 'Quote Text',
                         isDense: true,
+                        filled: false,
+                        fillColor: Colors.transparent,
                         border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        focusedErrorBorder: InputBorder.none,
                       ),
                       onChanged: (val) {
                         setState(() {

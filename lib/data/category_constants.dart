@@ -29,34 +29,42 @@ class CategoryConstants {
 
   static const Map<String, List<String>> keywords = {
     transport: [
-      'pickme ride', 'pickme express', 'pickme flash', 'pickme', 'uber', 'ola', 'taxi', 'cab',
-      'bus', 'train', 'tuk', 'fuel', 'petrol', 'toll', 'parking', 'grab', 'highway', 'expressway'
+      'pickme ride', 'pickme express', 'pickme flash', 'pickme', 'uber', 'uber trip', 'ola', 'taxi', 'cab',
+      'kangaroo cabs', 'sltb', 'bus', 'train', 'tuk', 'fuel', 'petrol', 'ceypetco', 'lanka ioc', 'lankaioc',
+      'city oil', 'filling station', 'service station', 'toll', 'parking', 'grab', 'highway', 'expressway'
     ],
     food: [
       'pickme food', 'pickme eats', 'uber eats', 'food delivery', 'kfc',
-      'mcd', 'mcdonalds', 'pizza', 'dominos', 'domino', 'café', 'cafe',
-      'coffee', 'restaurant', 'groceries', 'grocery', 'food', 'keells',
-      'arpico', 'cargills', 'foodcity', 'burger', 'noodles', 'rice', 'bakery', 'pastry',
-      'icecream', 'sushi', 'biryani', 'kottu', 'supermarket', 'laughfs', 'glomark', 'spar',
+      'mcd', 'mcdonalds', 'burger king', 'pizza hut', 'taco bell', 'popeyes',
+      'pizza', 'dominos', 'domino', 'café', 'cafe', 'coffee', 'barista', 'java lounge', 'coffee bean',
+      'baskin robbins', 'perera and sons', 'caravan fresh', 'bakers', 'kitchen', 'catering',
+      'restaurant', 'groceries', 'grocery', 'food', 'keells super', 'keells',
+      'arpico', 'cargills food city', 'cargills', 'food city', 'foodcity', 'burger', 'noodles', 'rice', 'bakery', 'pastry',
+      'icecream', 'sushi', 'biryani', 'kottu', 'supermarket', 'laugfs', 'laughfs', 'glomark', 'spar',
       'dining', 'hotel', 'bites', 'sweet'
     ],
     subscriptions: [
-      'amazon prime', 'netflix', 'spotify', 'youtube', 'apple', 'adobe',
-      'canva', 'hulu', 'disney', 'microsoft', 'office365', 'chatgpt',
+      'amazon prime', 'netflix', 'spotify', 'youtube', 'apple.com', 'apple', 'adobe',
+      'canva', 'hulu', 'disney', 'microsoft', 'office365', 'chatgpt', 'claude', 'anthropic',
+      'cursor', 'figma', 'notion', 'google one', 'google play', 'steam', 'playstation', 'xbox',
       'openai', 'icloud', 'subscription', 'patreon', 'github', 'starlink'
     ],
     shopping: [
       'online shopping', 'amazon', 'daraz', 'kapruka', 'ebay', 'aliexpress',
+      'odel', 'nolimit', 'cool planet', 'fashion bug', 'kelly felder', 'singer', 'abans', 'damro',
+      'softlogic', 'one galle face', 'bookshop', 'sarasavi', 'md gunasena', 'vijitha yapa',
       'fabric', 'clothing', 'fashion', 'shoes', 'apparel', 'mall', 'store',
       'hardware', 'united hardware', 'sns united', 'tools', 'earbuds', 'watch'
     ],
     utilities: [
-      'mobile bill', 'phone bill', 'electricity', 'ceb', 'leco', 'water', 'nwsdb',
+      'mobile bill', 'phone bill', 'bill payment', 'electricity board', 'electricity', 'ceb', 'leco',
+      'water board', 'water', 'nwsdb', 'slt mobitel', 'sltmobitel', 'peo tv', 'dialog tv', 'lanka bell',
       'dialog', 'airtel', 'mobitel', 'slt', 'hutch', 'broadband', 'internet', 'utility', 'recharge', 'topup', 'reload'
     ],
     health: [
-      'lab test', 'pharmacy', 'hospital', 'doctor', 'medical', 'nawaloka',
-      'asiri', 'lanka hospitals', 'durdans', 'hemase', 'channel', 'clinic', 'diagnostic', 'medicine', 'health'
+      'lab test', 'pharmacy', 'healthguard', 'union chemists', 'osusala', 'hospital', 'doctor', 'medical',
+      'nawaloka', 'asiri', 'lanka hospitals', 'durdans', 'hemas', 'hemase', 'dental', 'optical',
+      'vision care', 'echannelling', 'doc990', 'channel', 'clinic', 'diagnostic', 'medicine', 'health'
     ],
     entertainment: [
       'cinema', 'cinemax', 'scope', 'movie', 'concert', 'event', 'ticket', 'pvr', 'savoy', 'majestic'
@@ -64,7 +72,7 @@ class CategoryConstants {
     payments: [
       'koko instalment', 'koko installment', 'instalment', 'installment',
       'emi', 'koko', 'loan', 'repayment', 'credit card', 'card payment',
-      'hire purchase', 'mintpay'
+      'hire purchase', 'mintpay', 'payzy', 'frimi', 'genie', 'helapay'
     ],
     deposit: [
       'crm deposit', 'cash deposit', 'deposit', 'credited', 'salary', 'income', 'inward remittance', 'interest', 'allowance'

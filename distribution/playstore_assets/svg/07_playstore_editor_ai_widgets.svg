@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+
+    <defs>
+      
+    <filter id="sh_soft" x="-20%" y="-20%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#000000" flood-opacity="0.38"/>
+    </filter>
+    <filter id="sh_phone" x="-15%" y="-10%" width="130%" height="125%">
+      <feDropShadow dx="0" dy="26" stdDeviation="34" flood-color="#070402" flood-opacity="0.56"/>
+    </filter>
+    <filter id="sh_card" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000000" flood-opacity="0.22"/>
+    </filter>
+    <filter id="sh_fab" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#000000" flood-opacity="0.46"/>
+    </filter>
+    
+      <linearGradient id="s7_bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#130E0A"/>
+        <stop offset="55%" stop-color="#22170E"/>
+        <stop offset="100%" stop-color="#2A1D12"/>
+      </linearGradient>
+      <radialGradient id="s7_g1" cx="76%" cy="22%" r="44%">
+        <stop offset="0%" stop-color="#F0B87E" stop-opacity="0.28"/>
+        <stop offset="100%" stop-color="#F0B87E" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="s7_g2" cx="20%" cy="80%" r="40%">
+        <stop offset="0%" stop-color="#64D97B" stop-opacity="0.14"/>
+        <stop offset="100%" stop-color="#64D97B" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+
+    <rect width="1080" height="1920" fill="url(#s7_bg)"/>
+    <rect width="1080" height="1920" fill="url(#s7_g1)"/>
+    <rect width="1080" height="1920" fill="url(#s7_g2)"/>
+
+    <g><rect x="369.0" y="82" width="342.0" height="46" rx="23.0" fill="#332314" stroke="#A67649" stroke-width="1.3"/><text x="540.0" y="110.95" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" fill="#F0B87E" text-anchor="middle" letter-spacing="1.8">EDITOR, AI &amp; WIDGETS</text></g>
+    <text x="540" y="214" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="68" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="-1.8">Write Faster With</text>
+    <text x="540" y="290" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="68" font-weight="700" fill="#F0B87E" text-anchor="middle" letter-spacing="-1.8">On-Device AI</text>
+    <text x="540" y="352" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="25.5" font-weight="400" fill="#C4B5A9" text-anchor="middle">Rich editor, trailing Gemini Nano &amp; Material You widgets</text>
+
+    
+    <g>
+      <defs>
+        <clipPath id="scr7">
+          <rect x="150" y="428" width="780" height="1520" rx="48"/>
+        </clipPath>
+      </defs>
+      <rect x="948" y="658" width="6" height="92" rx="3" fill="#524337" opacity="0.8"/>
+      <rect x="948" y="778" width="6" height="148" rx="3" fill="#524337" opacity="0.8"/>
+      <rect x="130" y="408" width="820" height="1560" rx="64"
+            fill="#1C1714" stroke="#524337" stroke-width="2.5" filter="url(#sh_phone)"/>
+      <rect x="150" y="428" width="780" height="1520" rx="48" fill="#19120C"/>
+      <g clip-path="url(#scr7)">
+        
+    <rect x="150" y="428" width="780" height="132" fill="#211A14"/>
+    <g transform="translate(180.00,508.00) scale(1.1667)"><path d="M19 12H5.5M11.5 6L5 12l6.5 6" fill="none" stroke="#F5EBE3" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g><rect x="224" y="500" width="116" height="38" rx="19.0" fill="#33261A" stroke="#59422C" stroke-width="1.0"/><g transform="translate(238.00,509.00) scale(0.7917)"><path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" fill="#F0B87E"/></g><text x="263" y="524.25" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15" font-weight="600" fill="#F0B87E" text-anchor="start">Work</text></g>
+    <g transform="translate(760.00,506.00) scale(1.0417)"><path d="M9 4h6l-1 6 3 3H7l3-3-1-6zM12 13v7" fill="none" stroke="#C4B5A9" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g transform="translate(814.00,506.00) scale(1.0417)"><circle cx="18" cy="5.5" r="2.5" fill="none" stroke="#C4B5A9" stroke-width="2.0"/><circle cx="6" cy="12" r="2.5" fill="none" stroke="#C4B5A9" stroke-width="2.0"/><circle cx="18" cy="18.5" r="2.5" fill="none" stroke="#C4B5A9" stroke-width="2.0"/><line x1="8.2" y1="10.8" x2="15.8" y2="6.7" stroke="#C4B5A9" stroke-width="2.0"/><line x1="8.2" y1="13.2" x2="15.8" y2="17.3" stroke="#C4B5A9" stroke-width="2.0"/></g>
+    <g transform="translate(868.00,506.00) scale(1.0417)"><circle cx="12" cy="5.5" r="1.7" fill="#C4B5A9"/><circle cx="12" cy="12" r="1.7" fill="#C4B5A9"/><circle cx="12" cy="18.5" r="1.7" fill="#C4B5A9"/></g>
+
+    <!-- Borderless title -->
+    <text x="186" y="616" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="40" font-weight="700" fill="#F5EBE3" text-anchor="start" letter-spacing="-0.9">Q4 Design Sprint</text>
+    <text x="186" y="648" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15" font-weight="500" fill="#98897E" text-anchor="start">Updated 2 min ago · Encrypted locally</text>
+
+    <text x="186" y="702" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="20.5" font-weight="400" fill="#E8DDD3" text-anchor="start">Refine the mobile onboarding experience and ship</text>
+    <text x="186" y="734" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="20.5" font-weight="400" fill="#E8DDD3" text-anchor="start">accessible checklists with instant offline sync.</text>
+
+    <!-- Native table -->
+    <rect x="186" y="768" width="708" height="162" rx="18" fill="#261E18" stroke="#463A31" stroke-width="1.2"/>
+    <rect x="186" y="768" width="708" height="48" rx="18" fill="#33281F"/>
+    <rect x="186" y="796" width="708" height="20" fill="#33281F"/>
+    <line x1="560" y1="768" x2="560" y2="930" stroke="#463A31" stroke-width="1"/>
+    <line x1="186" y1="872" x2="894" y2="872" stroke="#382E26" stroke-width="1"/>
+    <text x="214" y="798" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="700" fill="#FFE3BF" text-anchor="start">Deliverable</text>
+    <text x="588" y="798" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="700" fill="#FFE3BF" text-anchor="start">Status</text>
+    <text x="214" y="850" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17.5" font-weight="500" fill="#F5EBE3" text-anchor="start">Checklist preview redesign</text>
+    <g><rect x="588" y="828" width="128" height="30" rx="15.0" fill="#21381F"/><text x="652.0" y="847.725" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="700" fill="#9CF0AC" text-anchor="middle">Complete</text></g>
+    <text x="214" y="906" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17.5" font-weight="500" fill="#F5EBE3" text-anchor="start">Smart SMS catch-up engine</text>
+    <g><rect x="588" y="884" width="128" height="30" rx="15.0" fill="#4A351E"/><text x="652.0" y="903.725" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="700" fill="#FAD7B2" text-anchor="middle">In Review</text></g>
+
+    <!-- Checkboxes -->
+    <rect x="186" y="960" width="26" height="26" rx="7" fill="none" stroke="#F0B87E" stroke-width="2.4"/>
+    <text x="228" y="980" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="19.5" font-weight="500" fill="#F5EBE3" text-anchor="start">Export Story Card carousel for launch post</text>
+    <rect x="186" y="1006" width="26" height="26" rx="7" fill="#64D97B"/>
+    <g transform="translate(190.00,1010.00) scale(0.7500)"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#112A14" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <text x="228" y="1026" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="19.5" font-weight="400" fill="#98897E" text-anchor="start">Verify OLED pitch-black contrast across cards</text>
+
+    <!-- On-Device Gemini Nano Assist Card -->
+    <g filter="url(#sh_card)">
+      <rect x="186" y="1070" width="708" height="162" rx="24" fill="#291B0C" stroke="#6E4E2E" stroke-width="1.4"/>
+      <circle cx="228" cy="1116" r="21" fill="#4D351C"/>
+      <g transform="translate(215.00,1103.00) scale(1.0833)"><path d="M10 3c.6 3.7 3.3 6.4 7 7-3.7.6-6.4 3.3-7 7-.6-3.7-3.3-6.4-7-7 3.7-.6 6.4-3.3 7-7z" fill="#F0B87E"/><path d="M18.2 13.5c.3 1.7 1.6 3 3.3 3.3-1.7.3-3 1.6-3.3 3.3-.3-1.7-1.6-3-3.3-3.3 1.7-.3 3-1.6 3.3-3.3z" fill="#F0B87E"/></g>
+      <text x="262" y="1112" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="20" font-weight="700" fill="#F5EBE3" text-anchor="start">Gemini Nano · On-Device AI</text>
+      <text x="262" y="1136" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="400" fill="#CBB8A5" text-anchor="start">Runs locally on supported devices</text>
+      <g><rect x="736" y="1098" width="134" height="32" rx="16.0" fill="#21381F" stroke="#64D97B" stroke-width="0.9"/><text x="803.0" y="1118.55" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="#9CF0AC" text-anchor="middle">100% Private</text></g>
+
+      <g><rect x="212" y="1164" width="162" height="42" rx="21.0" fill="#5E3E1D" stroke="#C99252" stroke-width="1.0"/><text x="293.0" y="1190.425" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="600" fill="#FFF0DC" text-anchor="middle">Summarize</text></g>
+      <g><rect x="388" y="1164" width="178" height="42" rx="21.0" fill="#3D2B1B" stroke="#6E5136" stroke-width="1.0"/><text x="477.0" y="1190.425" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="600" fill="#F3DEC6" text-anchor="middle">Suggest Tags</text></g>
+      <g><rect x="580" y="1164" width="168" height="42" rx="21.0" fill="#3D2B1B" stroke="#6E5136" stroke-width="1.0"/><text x="664.0" y="1190.425" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="600" fill="#F3DEC6" text-anchor="middle">Refine Tone</text></g>
+      <g><rect x="762" y="1164" width="108" height="42" rx="21.0" fill="#3D2B1B" stroke="#6E5136" stroke-width="1.0"/><text x="816.0" y="1190.425" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="600" fill="#F3DEC6" text-anchor="middle">Expand</text></g>
+    </g>
+
+    <!-- Floating Editor Toolbar with trailing warm-amber AI Assist button -->
+    <g filter="url(#sh_fab)">
+      <rect x="186" y="1264" width="708" height="76" rx="38" fill="#2A2018" stroke="#524031" stroke-width="1.3"/>
+      <rect x="206" y="1276" width="58" height="52" rx="26" fill="#5A4028"/>
+      <text x="235" y="1310" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="20" font-weight="700" fill="#FFF0DC" text-anchor="middle">Aa</text>
+      <circle cx="235" cy="1321" r="3" fill="#F0B87E"/>
+      <g transform="translate(296.00,1288.00) scale(1.1667)"><rect x="4" y="5" width="4.5" height="4.5" rx="1" fill="none" stroke="#DBCBC0" stroke-width="2.1"/><line x1="11.5" y1="7.2" x2="20" y2="7.2" stroke="#DBCBC0" stroke-width="2.1" stroke-linecap="round"/><path d="M4.2 15.8l1.6 1.6 3-3.2" fill="none" stroke="#DBCBC0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><line x1="11.5" y1="16.2" x2="20" y2="16.2" stroke="#DBCBC0" stroke-width="2.1" stroke-linecap="round"/></g>
+      <g transform="translate(364.00,1288.00) scale(1.1667)"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="#DBCBC0" stroke-width="2.1"/><line x1="3.5" y1="9.5" x2="20.5" y2="9.5" stroke="#DBCBC0" stroke-width="2.1"/><line x1="10" y1="9.5" x2="10" y2="19.5" stroke="#DBCBC0" stroke-width="2.1"/><line x1="3.5" y1="14.5" x2="20.5" y2="14.5" stroke="#DBCBC0" stroke-width="2.1"/></g>
+      <g transform="translate(432.00,1288.00) scale(1.1667)"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="#DBCBC0" stroke-width="2.1"/><circle cx="9" cy="9.5" r="1.6" fill="#DBCBC0"/><path d="M4 17l5-4.5 3.5 3.5 3-2.5 4.5 4" fill="none" stroke="#DBCBC0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <g transform="translate(500.00,1288.00) scale(1.1667)"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" fill="none" stroke="#DBCBC0" stroke-width="2.1" stroke-linecap="round"/><line x1="7" y1="12" x2="17" y2="12" stroke="#DBCBC0" stroke-width="2.1" stroke-linecap="round"/></g>
+      <line x1="572" y1="1282" x2="572" y2="1322" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.4"/>
+      <rect x="614" y="1274" width="266" height="56" rx="28" fill="#F0B87E"/>
+      <g transform="translate(676.00,1289.00) scale(1.0833)"><path d="M10 3c.6 3.7 3.3 6.4 7 7-3.7.6-6.4 3.3-7 7-.6-3.7-3.3-6.4-7-7 3.7-.6 6.4-3.3 7-7z" fill="#2E1904"/><path d="M18.2 13.5c.3 1.7 1.6 3 3.3 3.3-1.7.3-3 1.6-3.3 3.3-.3-1.7-1.6-3-3.3-3.3 1.7-.3 3-1.6 3.3-3.3z" fill="#2E1904"/></g>
+      <text x="714" y="1310" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="20" font-weight="700" fill="#2E1904" text-anchor="start">AI Assist</text>
+    </g>
+
+    <!-- Material You Home Widgets Preview (Warm Espresso-Amber) -->
+    <rect x="176" y="1384" width="728" height="476" rx="30" fill="#211A14" stroke="#463A31" stroke-width="1.2"/>
+    <text x="208" y="1430" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="700" fill="#F0B87E" text-anchor="start" letter-spacing="1.3">MATERIAL YOU HOME WIDGETS</text>
+    <g><rect x="710" y="1404" width="166" height="32" rx="16.0" fill="#36281C"/><text x="793.0" y="1424.55" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="600" fill="#FAD7B2" text-anchor="middle">Privacy Masking</text></g>
+
+    <g filter="url(#sh_card)">
+      <rect x="206" y="1456" width="328" height="232" rx="28" fill="#2E231B" stroke="#574333" stroke-width="1.2"/>
+      <text x="232" y="1496" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="19" font-weight="700" fill="#F5EBE3" text-anchor="start">Tasks &amp; Notes</text>
+      <circle cx="496" cy="1488" r="19" fill="#F0B87E"/>
+      <g transform="translate(485.00,1477.00) scale(0.9167)"><line x1="12" y1="5" x2="12" y2="19" stroke="#2E1904" stroke-width="2.6" stroke-linecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke="#2E1904" stroke-width="2.6" stroke-linecap="round"/></g>
+      <rect x="232" y="1518" width="276" height="44" rx="14" fill="#221913"/>
+      <rect x="246" y="1530" width="18" height="18" rx="5" fill="none" stroke="#F0B87E" stroke-width="2"/>
+      <text x="274" y="1546" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="500" fill="#F5EBE3" text-anchor="start">Fresh Ginger &amp; Garlic</text>
+      <rect x="232" y="1572" width="276" height="44" rx="14" fill="#221913"/>
+      <rect x="246" y="1584" width="18" height="18" rx="5" fill="none" stroke="#F0B87E" stroke-width="2"/>
+      <text x="274" y="1600" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="500" fill="#F5EBE3" text-anchor="start">Biscuits and Snacks</text>
+      <rect x="232" y="1626" width="276" height="44" rx="14" fill="#221913"/>
+      <rect x="246" y="1638" width="18" height="18" rx="5" fill="none" stroke="#F0B87E" stroke-width="2"/>
+      <text x="274" y="1654" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="500" fill="#F5EBE3" text-anchor="start">Call dentist at 4 PM</text>
+    </g>
+
+    <g filter="url(#sh_card)">
+      <rect x="550" y="1456" width="324" height="232" rx="28" fill="#231E0E" stroke="#4E4826" stroke-width="1.2"/>
+      <text x="576" y="1496" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="19" font-weight="700" fill="#F5EBE3" text-anchor="start">Finances</text>
+      <circle cx="836" cy="1488" r="19" fill="#64D97B"/>
+      <g transform="translate(825.00,1477.00) scale(0.9167)"><line x1="12" y1="5" x2="12" y2="19" stroke="#112A14" stroke-width="2.6" stroke-linecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke="#112A14" stroke-width="2.6" stroke-linecap="round"/></g>
+      <text x="576" y="1546" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="500" fill="#B8AF91" text-anchor="start">This Month Net</text>
+      <text x="576" y="1592" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="35" font-weight="700" fill="#64D97B" text-anchor="start" letter-spacing="-0.7" style="font-variant-numeric: tabular-nums;">+Rs. 92,482</text>
+      <g><rect x="576" y="1614" width="134" height="30" rx="15.0" fill="#302916"/><text x="643.0" y="1633.375" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.5" font-weight="600" fill="#EFE4C4" text-anchor="middle">Daily Rs. 142k</text></g>
+      <g><rect x="720" y="1614" width="130" height="30" rx="15.0" fill="#21381F"/><text x="785.0" y="1633.375" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.5" font-weight="600" fill="#9CF0AC" text-anchor="middle">Safe · Locked</text></g>
+    </g>
+
+    <rect x="206" y="1712" width="668" height="118" rx="22" fill="#2A2018" stroke="#463A31" stroke-width="1"/>
+    <g transform="translate(232.00,1742.00) scale(1.0000)"><circle cx="12" cy="12" r="8.5" fill="none" stroke="#F0B87E" stroke-width="2.1"/><ellipse cx="12" cy="12" rx="3.8" ry="8.5" fill="none" stroke="#F0B87E" stroke-width="2.1"/><line x1="3.8" y1="9" x2="20.2" y2="9" stroke="#F0B87E" stroke-width="1.6"/><line x1="3.8" y1="15" x2="20.2" y2="15" stroke="#F0B87E" stroke-width="1.6"/></g>
+    <text x="268" y="1761" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18" font-weight="700" fill="#F5EBE3" text-anchor="start">Built for Everyone · 8 Languages</text>
+    <text x="232" y="1802" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="500" fill="#C4B5A9" text-anchor="start">English · Tamil · Russian · Chinese · Portuguese · Spanish · French · German</text>
+    
+        <text x="198" y="466" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18" font-weight="600" fill="#F5EBE3" text-anchor="start" style="font-variant-numeric: tabular-nums;">9:41</text>
+        <circle cx="540.0" cy="459" r="12" fill="#0B0806" stroke="#302720" stroke-width="1.5"/>
+        <circle cx="538.0" cy="457" r="3.2" fill="#4A3E36" opacity="0.7"/>
+        <g transform="translate(808,450)">
+          <rect x="0" y="12" width="4" height="7" rx="1.2" fill="#F5EBE3"/>
+          <rect x="6" y="9" width="4" height="10" rx="1.2" fill="#F5EBE3"/>
+          <rect x="12" y="5" width="4" height="14" rx="1.2" fill="#F5EBE3"/>
+          <rect x="18" y="2" width="4" height="17" rx="1.2" fill="#F5EBE3" opacity="0.35"/>
+          <path d="M31 7.5a12 12 0 0 1 16 0" fill="none" stroke="#F5EBE3" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M34 11.2a7.5 7.5 0 0 1 10 0" fill="none" stroke="#F5EBE3" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="39" cy="15.8" r="2" fill="#F5EBE3"/>
+          <rect x="56" y="4" width="26" height="14" rx="3.5" fill="none" stroke="#F5EBE3" stroke-width="1.8" opacity="0.75"/>
+          <rect x="59" y="7" width="18" height="8" rx="1.8" fill="#F5EBE3"/>
+          <rect x="83" y="8" width="2.5" height="6" rx="1" fill="#F5EBE3" opacity="0.75"/>
+        </g>
+        <rect x="456.0" y="1892" width="168" height="6" rx="3" fill="#F5EBE3" opacity="0.38"/>
+      </g>
+      <rect x="150" y="428" width="780" height="1520" rx="48" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1.5"/>
+    </g>
+    
+    
+</svg>

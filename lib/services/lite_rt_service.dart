@@ -106,22 +106,29 @@ class LiteRtService {
     }
   }
 
-  /// Strips SMS/POS noise (phone numbers, city/country codes, corporate suffixes,
-  /// trailing prepositions) so both personal-history lookup and semantic embeddings
-  /// operate on clean merchant names.
+  /// Strips SMS/POS noise (payment-gateway prefixes, phone numbers, trailing
+  /// city/country codes, corporate suffixes, trailing prepositions/separators)
+  /// so both personal-history lookup and semantic embeddings operate on clean
+  /// merchant names.
   static String normalizeMerchantText(String raw) {
     var cleaned = raw.trim();
     if (cleaned.isEmpty) return '';
 
-    // Strip corporate suffixes like (PVT) LTD, PVT LTD, PLC, INC
-    cleaned = cleaned.replaceAll(
-      RegExp(r'\(?\s*PVT\s*\)?\s*LTD\.?|\bPVT\s+LTD\b|\bPLC\b|\bINC\b', caseSensitive: false),
-      ' ',
+    // Strip payment-gateway prefixes (e.g. PAYHERE*KEELLS, WEBXPAY*DIALOG)
+    cleaned = cleaned.replaceFirst(
+      RegExp(
+        r'^(?:PAYHERE|WEBXPAY|DIRECTPAY|PAYCORP|IPG|RAZORPAY|SQ|TST|PP)\s*\*\s*',
+        caseSensitive: false,
+      ),
+      '',
     );
 
-    // Strip Sri Lankan / POS location tokens like COLOMBO-3, COLOMBO, RATMALANA, LK, LKA
+    // Strip corporate suffixes like (PVT) LTD, PVT LTD, LIMITED, PLC, INC, LLC, CORP
     cleaned = cleaned.replaceAll(
-      RegExp(r'\bCOLOMBO(?:-\d+)?\b|\bRATMALANA\b|\bLKA?\b', caseSensitive: false),
+      RegExp(
+        r'\(?\s*PVT\s*\)?\s*(?:LTD\.?|LIMITED)|\bPVT\s+LTD\.?|\bLIMITED\b|\bPLC\b|\bINC\.?|\bLLC\b|\bCORP\.?\b',
+        caseSensitive: false,
+      ),
       ' ',
     );
 
@@ -133,6 +140,28 @@ class LiteRtService {
       RegExp(r'\b(?:for|at|via|to|from)\s*$', caseSensitive: false),
       '',
     );
+
+    // Collapse whitespace before suffix-only location cleanup
+    cleaned = cleaned.replaceAll(RegExp(r'\s+'), ' ').trim();
+
+    // Strip trailing Sri Lankan location/country tokens and mall/branch codes
+    // only while keeping a non-empty merchant name (e.g. preserves "COLOMBO COFFEE HOUSE"
+    // while cleaning "MR BAKERS COLOMBO-3 LK" -> "MR BAKERS" and
+    // "CARGILLS FOOD CITY- MC COLOMBO 04 LK" -> "CARGILLS FOOD CITY").
+    final trailingLocationRegex = RegExp(
+      r'(?:[\s\-/,*]+(?:COLOMBO(?:[-\s]*\d{1,2})?|RATMALANA|DEHIWALA|NUGEGODA|MAHARAGAMA|RAJAGIRIYA|BATTARAMULLA|MORATUWA|KANDY|GALLE|NEGOMBO|JAFFNA|KURUNEGALA|WELLAWATTA|BAMBALAPITIYA|KOLLUPITIYA|WATTALA|MALABE|KOTTAWA|MOUNT\s+LAVINIA|SRI\s+LANKA|LKA?|MC))+$',
+      caseSensitive: false,
+    );
+    final strippedTrailing = cleaned.replaceFirst(trailingLocationRegex, '').trim();
+    if (strippedTrailing.length >= 2) {
+      cleaned = strippedTrailing;
+    }
+
+    // Also strip trailing standalone separators / terminal suffixes like "*01", "- ", "/"
+    cleaned = cleaned
+        .replaceAll(RegExp(r'[\s\-/*]+\d{1,3}$'), '')
+        .replaceAll(RegExp(r'[\s\-/*,:;]+$'), '')
+        .replaceAll(RegExp(r'^[\s\-/*,:;]+'), '');
 
     // Collapse whitespace
     cleaned = cleaned.replaceAll(RegExp(r'\s+'), ' ').trim();

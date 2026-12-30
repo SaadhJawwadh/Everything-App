@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+
+    <defs>
+      
+    <filter id="sh_soft" x="-20%" y="-20%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#000000" flood-opacity="0.38"/>
+    </filter>
+    <filter id="sh_phone" x="-15%" y="-10%" width="130%" height="125%">
+      <feDropShadow dx="0" dy="26" stdDeviation="34" flood-color="#070402" flood-opacity="0.56"/>
+    </filter>
+    <filter id="sh_card" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000000" flood-opacity="0.22"/>
+    </filter>
+    <filter id="sh_fab" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#000000" flood-opacity="0.46"/>
+    </filter>
+    
+      <linearGradient id="s5_bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#120D09"/>
+        <stop offset="55%" stop-color="#21170E"/>
+        <stop offset="100%" stop-color="#2B1E10"/>
+      </linearGradient>
+      <linearGradient id="s5_gold" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#AD783B"/>
+        <stop offset="55%" stop-color="#7B4E1E"/>
+        <stop offset="100%" stop-color="#5A3712"/>
+      </linearGradient>
+      <radialGradient id="s5_g1" cx="82%" cy="22%" r="44%">
+        <stop offset="0%" stop-color="#F0B87E" stop-opacity="0.26"/>
+        <stop offset="100%" stop-color="#F0B87E" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="s5_g2" cx="16%" cy="78%" r="42%">
+        <stop offset="0%" stop-color="#64D97B" stop-opacity="0.14"/>
+        <stop offset="100%" stop-color="#64D97B" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+
+    <rect width="1080" height="1920" fill="url(#s5_bg)"/>
+    <rect width="1080" height="1920" fill="url(#s5_g1)"/>
+    <rect width="1080" height="1920" fill="url(#s5_g2)"/>
+
+    <g><rect x="354.5" y="82" width="371.0" height="46" rx="23.0" fill="#312214" stroke="#A67649" stroke-width="1.3"/><text x="540.0" y="110.95" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" fill="#F0B87E" text-anchor="middle" letter-spacing="1.8">LOCAL VAULT &amp; SETTINGS</text></g>
+    <text x="540" y="214" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="70" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="-1.8">Zero Cloud.</text>
+    <text x="540" y="290" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="70" font-weight="700" fill="#F0B87E" text-anchor="middle" letter-spacing="-1.8">Total Control.</text>
+    <text x="540" y="352" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="26.5" font-weight="400" fill="#C4B5A9" text-anchor="middle">AES-256 local vault, biometric lock &amp; Wi-Fi P2P sync</text>
+
+    
+    <g>
+      <defs>
+        <clipPath id="scr5">
+          <rect x="150" y="428" width="780" height="1520" rx="48"/>
+        </clipPath>
+      </defs>
+      <rect x="948" y="658" width="6" height="92" rx="3" fill="#524337" opacity="0.8"/>
+      <rect x="948" y="778" width="6" height="148" rx="3" fill="#524337" opacity="0.8"/>
+      <rect x="130" y="408" width="820" height="1560" rx="64"
+            fill="#1C1714" stroke="#524337" stroke-width="2.5" filter="url(#sh_phone)"/>
+      <rect x="150" y="428" width="780" height="1520" rx="48" fill="#19120C"/>
+      <g clip-path="url(#scr5)">
+        
+    <rect x="150" y="428" width="780" height="132" fill="#211A14"/>
+    <g transform="translate(180.00,508.00) scale(1.1667)"><path d="M19 12H5.5M11.5 6L5 12l6.5 6" fill="none" stroke="#F5EBE3" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <text x="228" y="530" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="31" font-weight="700" fill="#F5EBE3" text-anchor="start" letter-spacing="-0.5">Settings</text>
+
+    <!-- Stadium search bar -->
+    <rect x="176" y="572" width="728" height="60" rx="30" fill="#251D17" stroke="#463A31" stroke-width="1.2"/>
+    <g transform="translate(204.00,590.00) scale(1.0000)"><circle cx="11" cy="11" r="6.5" fill="none" stroke="#C4B5A9" stroke-width="2.1"/><line x1="16" y1="16" x2="20.5" y2="20.5" stroke="#C4B5A9" stroke-width="2.1" stroke-linecap="round"/></g>
+    <text x="244" y="609" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18" font-weight="400" fill="#98897E" text-anchor="start">Search settings, modules, or tools...</text>
+
+    <!-- Real Local Vault Hero Card (#291B0C + warm amber border + 2 big buttons) -->
+    <g filter="url(#sh_card)">
+      <rect x="176" y="654" width="728" height="300" rx="30" fill="#291B0C" stroke="#6E4E2E" stroke-width="1.5"/>
+      <rect x="206" y="680" width="60" height="60" rx="18" fill="#F0B87E"/>
+      <g transform="translate(219.00,693.00) scale(1.4167)"><path d="M12 2L4 5.5v6c0 5 3.4 9.5 8 10.5 4.6-1 8-5.5 8-10.5v-6L12 2z" fill="#2E1904"/><path d="M8.5 12.2l2.3 2.3 4.7-5" fill="none" stroke="#2E1904" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <text x="284" y="706" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="24.5" font-weight="700" fill="#F5EBE3" text-anchor="start" letter-spacing="-0.4">Local Vault</text>
+      <text x="284" y="733" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="500" fill="#CBB8A5" text-anchor="start">AES-256 Encrypted · Zero Cloud</text>
+
+      <!-- Two prominent rounded action buttons matching real screenshot -->
+      <rect x="206" y="758" width="326" height="88" rx="22" fill="#F0B87E"/>
+      <g transform="translate(232.00,788.00) scale(1.0833)"><path d="M8 11V7.5a4 4 0 0 1 8 0V11" fill="none" stroke="#2E1904" stroke-width="2.2" stroke-linecap="round"/><rect x="5" y="10.5" width="14" height="10.5" rx="2.5" fill="#2E1904"/></g>
+      <text x="274" y="796" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="20" font-weight="700" fill="#2E1904" text-anchor="start">App Lock</text>
+      <text x="274" y="822" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15" font-weight="500" fill="#57330A" text-anchor="start">Protected</text>
+
+      <rect x="548" y="758" width="326" height="88" rx="22" fill="#493626" stroke="#785A3F" stroke-width="1.2"/>
+      <g transform="translate(574.00,788.00) scale(1.1667)"><path d="M6.5 18h11a3.8 3.8 0 0 0 .9-7.5A5.5 5.5 0 0 0 7.7 8.9a3.5 3.5 0 0 0-1.2 9.1z" fill="none" stroke="#F3E2D0" stroke-width="2.1" stroke-linejoin="round"/><path d="M9.5 13.8l1.9 1.9 3.6-3.7" fill="none" stroke="#F3E2D0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <text x="618" y="796" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="20" font-weight="700" fill="#F5EBE3" text-anchor="start">Backup</text>
+      <text x="618" y="822" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15" font-weight="500" fill="#C4B5A9" text-anchor="start">2h ago</text>
+
+      <!-- Bottom 3 status pills matching real screenshot -->
+      <g><rect x="206" y="868" width="174" height="48" rx="24.0" fill="#3E2D1D" stroke="#6E5238" stroke-width="1.0"/><g transform="translate(228.00,881.00) scale(0.9167)"><rect x="3" y="6" width="18" height="13" rx="2.8" fill="none" stroke="#F5E4D3" stroke-width="2.0"/><circle cx="16.5" cy="12.5" r="1.5" fill="#F5E4D3"/><path d="M6 6l8-2.5V6" fill="none" stroke="#F5E4D3" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/></g><text x="262" y="897.775" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="600" fill="#F5E4D3" text-anchor="start">Finances</text></g>
+      <g><rect x="394" y="868" width="148" height="48" rx="24.0" fill="#261E18" stroke="#463A31" stroke-width="1.0"/><g transform="translate(418.00,881.00) scale(0.9167)"><path d="M12 20s-7.5-4.7-7.5-10.2A4.4 4.4 0 0 1 12 6.8a4.4 4.4 0 0 1 7.5 3c0 5.5-7.5 10.2-7.5 10.2z" fill="none" stroke="#C4B5A9" stroke-width="2.0" stroke-linejoin="round"/></g><text x="450" y="897.775" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="500" fill="#C4B5A9" text-anchor="start">Cycle</text></g>
+      <rect x="556" y="868" width="318" height="48" rx="24" fill="url(#s5_gold)" stroke="#D9A16B" stroke-opacity="0.72" stroke-width="1.2"/>
+      <g transform="translate(626.00,879.00) scale(1.0833)"><path d="M10 3c.6 3.7 3.3 6.4 7 7-3.7.6-6.4 3.3-7 7-.6-3.7-3.3-6.4-7-7 3.7-.6 6.4-3.3 7-7z" fill="#FFF0DC"/><path d="M18.2 13.5c.3 1.7 1.6 3 3.3 3.3-1.7.3-3 1.6-3.3 3.3-.3-1.7-1.6-3-3.3-3.3 1.7-.3 3-1.6 3.3-3.3z" fill="#FFF0DC"/></g>
+      <text x="662" y="898.5" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17.5" font-weight="700" fill="#FFF4E6" text-anchor="start">Gemini Nano</text>
+    </g>
+
+    <!-- Group 1: Preferences & Workspaces -->
+    <rect x="180" y="980" width="32" height="32" rx="10" fill="#33271E"/><g transform="translate(187.00,987.00) scale(0.7500)"><line x1="4" y1="7" x2="20" y2="7" stroke="#F0B87E" stroke-width="2.1" stroke-linecap="round"/><circle cx="9" cy="7" r="2.2" fill="#F0B87E"/><line x1="4" y1="12" x2="20" y2="12" stroke="#F0B87E" stroke-width="2.1" stroke-linecap="round"/><circle cx="15" cy="12" r="2.2" fill="#F0B87E"/><line x1="4" y1="17" x2="20" y2="17" stroke="#F0B87E" stroke-width="2.1" stroke-linecap="round"/><circle cx="10.5" cy="17" r="2.2" fill="#F0B87E"/></g><text x="224" y="1003" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="19.5" font-weight="700" fill="#F0B87E" text-anchor="start">Preferences &amp; Workspaces</text>
+    <path d="M 198.00 1022.00 H 882.00 A 22.00 22.00 0 0 1 904.00 1044.00 V 1114.00 A 6.00 6.00 0 0 1 898.00 1120.00 H 182.00 A 6.00 6.00 0 0 1 176.00 1114.00 V 1044.00 A 22.00 22.00 0 0 1 198.00 1022.00 Z" fill="#261E18" stroke="#382E26" stroke-width="1"/><rect x="200" y="1045.0" width="52" height="52" rx="16" fill="#3D2B1D"/><g transform="translate(213.00,1058.00) scale(1.0833)"><path d="M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 1.8-4.2 1.8 1.8 0 0 1 1.3-3H18a3 3 0 0 0 3-3A8 8 0 0 0 12 3z" fill="none" stroke="#F0BE90" stroke-width="2.1" stroke-linejoin="round"/><circle cx="8" cy="11" r="1.3" fill="#F0BE90"/><circle cx="10.5" cy="7.5" r="1.3" fill="#F0BE90"/><circle cx="14.8" cy="8.2" r="1.3" fill="#F0BE90"/></g><text x="274" y="1058" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="19.5" font-weight="600" fill="#F5EBE3" text-anchor="start">Appearance &amp; UI</text><text x="274" y="1084" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="400" fill="#98897E" text-anchor="start">System theme with wallpaper</text><text x="274" y="1105" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="400" fill="#98897E" text-anchor="start">colors</text><g><rect x="736" y="1052" width="104" height="36" rx="18.0" fill="#3D3229" stroke="#594A3E" stroke-width="1.0"/><text x="788.0" y="1075.075" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="600" fill="#F5EBE3" text-anchor="middle">Auto</text></g><g transform="translate(856.00,1060.00) scale(0.9167)"><path d="M9.5 6.5L15 12l-5.5 5.5" fill="none" stroke="#C4B5A9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <path d="M 182.00 1124.00 H 898.00 A 6.00 6.00 0 0 1 904.00 1130.00 V 1200.00 A 22.00 22.00 0 0 1 882.00 1222.00 H 198.00 A 22.00 22.00 0 0 1 176.00 1200.00 V 1130.00 A 6.00 6.00 0 0 1 182.00 1124.00 Z" fill="#261E18" stroke="#382E26" stroke-width="1"/><rect x="200" y="1147.0" width="52" height="52" rx="16" fill="#333322"/><g transform="translate(213.00,1160.00) scale(1.0833)"><line x1="4" y1="7" x2="14" y2="7" stroke="#D4D1A5" stroke-width="2.1" stroke-linecap="round"/><line x1="4" y1="12" x2="12" y2="12" stroke="#D4D1A5" stroke-width="2.1" stroke-linecap="round"/><line x1="4" y1="17" x2="9" y2="17" stroke="#D4D1A5" stroke-width="2.1" stroke-linecap="round"/><path d="M12.5 18.5l6.5-6.5 2 2-6.5 6.5-2.5.5.5-2.5z" fill="none" stroke="#D4D1A5" stroke-width="1.8" stroke-linejoin="round"/></g><text x="274" y="1160" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="19.5" font-weight="600" fill="#F5EBE3" text-anchor="start">Notes &amp; Editor</text><text x="274" y="1186" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="400" fill="#98897E" text-anchor="start">Full toolbar, tag bar visible,</text><text x="274" y="1207" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="400" fill="#98897E" text-anchor="start">Gemini Nano active</text><g><rect x="724" y="1154" width="116" height="36" rx="18.0" fill="#825624" stroke="#C99252" stroke-width="1.0"/><text x="782.0" y="1177.075" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="700" fill="#FFF0DC" text-anchor="middle">AI On</text></g><g transform="translate(856.00,1162.00) scale(0.9167)"><path d="M9.5 6.5L15 12l-5.5 5.5" fill="none" stroke="#C4B5A9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+    <!-- Group 2: Modular Ecosystem -->
+    <rect x="180" y="1250" width="32" height="32" rx="10" fill="#1F331E"/><g transform="translate(187.00,1257.00) scale(0.7500)"><rect x="4" y="4" width="6.2" height="6.2" rx="1.4" fill="none" stroke="#64D97B" stroke-width="2.1"/><rect x="13.8" y="4" width="6.2" height="6.2" rx="1.4" fill="none" stroke="#64D97B" stroke-width="2.1"/><rect x="4" y="13.8" width="6.2" height="6.2" rx="1.4" fill="none" stroke="#64D97B" stroke-width="2.1"/><rect x="13.8" y="13.8" width="6.2" height="6.2" rx="1.4" fill="none" stroke="#64D97B" stroke-width="2.1"/></g><text x="224" y="1273" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="19.5" font-weight="700" fill="#64D97B" text-anchor="start">Modular Ecosystem</text>
+    <path d="M 198.00 1292.00 H 882.00 A 22.00 22.00 0 0 1 904.00 1314.00 V 1368.00 A 22.00 22.00 0 0 1 882.00 1390.00 H 198.00 A 22.00 22.00 0 0 1 176.00 1368.00 V 1314.00 A 22.00 22.00 0 0 1 198.00 1292.00 Z" fill="#261E18" stroke="#382E26" stroke-width="1"/><rect x="200" y="1315.0" width="52" height="52" rx="16" fill="#253B24"/><g transform="translate(213.00,1328.00) scale(1.0833)"><rect x="3" y="6" width="18" height="13" rx="2.8" fill="none" stroke="#64D97B" stroke-width="2.1"/><circle cx="16.5" cy="12.5" r="1.5" fill="#64D97B"/><path d="M6 6l8-2.5V6" fill="none" stroke="#64D97B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g><text x="274" y="1328" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="19.5" font-weight="600" fill="#F5EBE3" text-anchor="start">Finances &amp; Health Modules</text><text x="274" y="1354" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="400" fill="#98897E" text-anchor="start">Finances active (Rs.),</text><text x="274" y="1375" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="400" fill="#98897E" text-anchor="start">Cycle Tracker ready</text><g><rect x="742" y="1322" width="98" height="36" rx="18.0" fill="#7D5321" stroke="#C78F52" stroke-width="1.0"/><text x="791.0" y="1345.075" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="700" fill="#FFEAD0" text-anchor="middle">1 on</text></g><g transform="translate(856.00,1330.00) scale(0.9167)"><path d="M9.5 6.5L15 12l-5.5 5.5" fill="none" stroke="#C4B5A9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+    <!-- Group 3: Security & Privacy -->
+    <rect x="180" y="1418" width="32" height="32" rx="10" fill="#33271E"/><g transform="translate(187.00,1425.00) scale(0.7500)"><path d="M12 2L4 5.5v6c0 5 3.4 9.5 8 10.5 4.6-1 8-5.5 8-10.5v-6L12 2z" fill="none" stroke="#F0B87E" stroke-width="2.1" stroke-linejoin="round"/><path d="M8.5 12.2l2.3 2.3 4.7-5" fill="none" stroke="#F0B87E" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g><text x="224" y="1441" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="19.5" font-weight="700" fill="#F0B87E" text-anchor="start">Security &amp; Privacy</text>
+    <path d="M 198.00 1460.00 H 882.00 A 22.00 22.00 0 0 1 904.00 1482.00 V 1536.00 A 22.00 22.00 0 0 1 882.00 1558.00 H 198.00 A 22.00 22.00 0 0 1 176.00 1536.00 V 1482.00 A 22.00 22.00 0 0 1 198.00 1460.00 Z" fill="#261E18" stroke="#382E26" stroke-width="1"/><rect x="200" y="1483.0" width="52" height="52" rx="16" fill="#3B2816"/><g transform="translate(213.00,1496.00) scale(1.0833)"><path d="M12 2L4 5.5v6c0 5 3.4 9.5 8 10.5 4.6-1 8-5.5 8-10.5v-6L12 2z" fill="none" stroke="#F0B87E" stroke-width="2.1" stroke-linejoin="round"/><path d="M8.5 12.2l2.3 2.3 4.7-5" fill="none" stroke="#F0B87E" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g><text x="274" y="1496" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="19.5" font-weight="600" fill="#F5EBE3" text-anchor="start">Privacy &amp; Security</text><text x="274" y="1522" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="400" fill="#98897E" text-anchor="start">Locks after 15 Minutes with</text><text x="274" y="1543" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="400" fill="#98897E" text-anchor="start">biometrics</text><g><rect x="700" y="1490" width="140" height="36" rx="18.0" fill="#825624" stroke="#C99252" stroke-width="1.0"/><text x="770.0" y="1513.075" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="700" fill="#FFF0DC" text-anchor="middle">Protected</text></g><g transform="translate(856.00,1498.00) scale(0.9167)"><path d="M9.5 6.5L15 12l-5.5 5.5" fill="none" stroke="#C4B5A9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+    <!-- Group 4: Sync & Backups -->
+    <rect x="180" y="1586" width="32" height="32" rx="10" fill="#262933"/><g transform="translate(187.00,1593.00) scale(0.7500)"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5" fill="none" stroke="#B6CBF0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 4v4.5h-4.5" fill="none" stroke="#B6CBF0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5" fill="none" stroke="#B6CBF0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 20v-4.5h4.5" fill="none" stroke="#B6CBF0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g><text x="224" y="1609" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="19.5" font-weight="700" fill="#B6CBF0" text-anchor="start">Sync &amp; Backups</text>
+    <path d="M 198.00 1628.00 H 882.00 A 22.00 22.00 0 0 1 904.00 1650.00 V 1718.00 A 6.00 6.00 0 0 1 898.00 1724.00 H 182.00 A 6.00 6.00 0 0 1 176.00 1718.00 V 1650.00 A 22.00 22.00 0 0 1 198.00 1628.00 Z" fill="#261E18" stroke="#382E26" stroke-width="1"/><rect x="200" y="1650.0" width="52" height="52" rx="16" fill="#232B38"/><g transform="translate(213.00,1663.00) scale(1.0833)"><path d="M2.5 9a13.5 13.5 0 0 1 19 0" fill="none" stroke="#9EC1F5" stroke-width="2.1" stroke-linecap="round"/><path d="M6 12.8a9 9 0 0 1 12 0" fill="none" stroke="#9EC1F5" stroke-width="2.1" stroke-linecap="round"/><path d="M9.5 16.5a4.5 4.5 0 0 1 5 0" fill="none" stroke="#9EC1F5" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="19.6" r="1.4" fill="#9EC1F5"/></g><text x="274" y="1669" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="19.5" font-weight="600" fill="#F5EBE3" text-anchor="start">Local Wi-Fi P2P Sync</text><text x="274" y="1695" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="400" fill="#98897E" text-anchor="start">Direct device sync &amp; Web Companion</text><g><rect x="732" y="1658" width="108" height="36" rx="18.0" fill="#263B20" stroke="#3B6336" stroke-width="1.0"/><text x="786.0" y="1681.075" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="600" fill="#9CF0AC" text-anchor="middle">Ready</text></g><g transform="translate(856.00,1665.00) scale(0.9167)"><path d="M9.5 6.5L15 12l-5.5 5.5" fill="none" stroke="#C4B5A9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <path d="M 182.00 1728.00 H 898.00 A 6.00 6.00 0 0 1 904.00 1734.00 V 1802.00 A 22.00 22.00 0 0 1 882.00 1824.00 H 198.00 A 22.00 22.00 0 0 1 176.00 1802.00 V 1734.00 A 6.00 6.00 0 0 1 182.00 1728.00 Z" fill="#261E18" stroke="#382E26" stroke-width="1"/><rect x="200" y="1750.0" width="52" height="52" rx="16" fill="#25382A"/><g transform="translate(213.00,1763.00) scale(1.0833)"><path d="M6.5 17.5h11a3.8 3.8 0 0 0 .9-7.5A5.5 5.5 0 0 0 7.7 8.4a3.5 3.5 0 0 0-1.2 9.1z" fill="none" stroke="#64D97B" stroke-width="2.1" stroke-linejoin="round"/><path d="M12 10.5v5.5M9.5 13.5l2.5 2.5 2.5-2.5" fill="none" stroke="#64D97B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g><text x="274" y="1769" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="19.5" font-weight="600" fill="#F5EBE3" text-anchor="start">Encrypted Backups</text><text x="274" y="1795" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="400" fill="#98897E" text-anchor="start">Daily AES-256 archive &amp; restore points</text><g><rect x="738" y="1758" width="102" height="36" rx="18.0" fill="#3D3229" stroke="#594A3E" stroke-width="1.0"/><text x="789.0" y="1781.075" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="600" fill="#F5EBE3" text-anchor="middle">Daily</text></g><g transform="translate(856.00,1765.00) scale(0.9167)"><path d="M9.5 6.5L15 12l-5.5 5.5" fill="none" stroke="#C4B5A9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+    
+        <text x="198" y="466" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18" font-weight="600" fill="#F5EBE3" text-anchor="start" style="font-variant-numeric: tabular-nums;">9:41</text>
+        <circle cx="540.0" cy="459" r="12" fill="#0B0806" stroke="#302720" stroke-width="1.5"/>
+        <circle cx="538.0" cy="457" r="3.2" fill="#4A3E36" opacity="0.7"/>
+        <g transform="translate(808,450)">
+          <rect x="0" y="12" width="4" height="7" rx="1.2" fill="#F5EBE3"/>
+          <rect x="6" y="9" width="4" height="10" rx="1.2" fill="#F5EBE3"/>
+          <rect x="12" y="5" width="4" height="14" rx="1.2" fill="#F5EBE3"/>
+          <rect x="18" y="2" width="4" height="17" rx="1.2" fill="#F5EBE3" opacity="0.35"/>
+          <path d="M31 7.5a12 12 0 0 1 16 0" fill="none" stroke="#F5EBE3" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M34 11.2a7.5 7.5 0 0 1 10 0" fill="none" stroke="#F5EBE3" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="39" cy="15.8" r="2" fill="#F5EBE3"/>
+          <rect x="56" y="4" width="26" height="14" rx="3.5" fill="none" stroke="#F5EBE3" stroke-width="1.8" opacity="0.75"/>
+          <rect x="59" y="7" width="18" height="8" rx="1.8" fill="#F5EBE3"/>
+          <rect x="83" y="8" width="2.5" height="6" rx="1" fill="#F5EBE3" opacity="0.75"/>
+        </g>
+        <rect x="456.0" y="1892" width="168" height="6" rx="3" fill="#F5EBE3" opacity="0.38"/>
+      </g>
+      <rect x="150" y="428" width="780" height="1520" rx="48" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1.5"/>
+    </g>
+    
+    
+</svg>

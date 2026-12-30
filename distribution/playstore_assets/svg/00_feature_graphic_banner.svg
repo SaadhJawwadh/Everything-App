@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+
+    <defs>
+      
+    <filter id="sh_soft" x="-20%" y="-20%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#000000" flood-opacity="0.38"/>
+    </filter>
+    <filter id="sh_phone" x="-15%" y="-10%" width="130%" height="125%">
+      <feDropShadow dx="0" dy="26" stdDeviation="34" flood-color="#070402" flood-opacity="0.56"/>
+    </filter>
+    <filter id="sh_card" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000000" flood-opacity="0.22"/>
+    </filter>
+    <filter id="sh_fab" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#000000" flood-opacity="0.46"/>
+    </filter>
+    
+      <linearGradient id="fg_bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#120D09"/>
+        <stop offset="52%" stop-color="#1C150F"/>
+        <stop offset="100%" stop-color="#271B10"/>
+      </linearGradient>
+      <radialGradient id="fg_glow1" cx="76%" cy="46%" r="48%">
+        <stop offset="0%" stop-color="#E2A76F" stop-opacity="0.28"/>
+        <stop offset="100%" stop-color="#E2A76F" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="fg_glow2" cx="18%" cy="88%" r="42%">
+        <stop offset="0%" stop-color="#64D97B" stop-opacity="0.14"/>
+        <stop offset="100%" stop-color="#64D97B" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="fg_spark" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#64D97B" stop-opacity="0.30"/>
+        <stop offset="100%" stop-color="#64D97B" stop-opacity="0.0"/>
+      </linearGradient>
+      <linearGradient id="fg_gold_pill" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#A87439"/>
+        <stop offset="100%" stop-color="#69431A"/>
+      </linearGradient>
+    </defs>
+
+    <rect width="1024" height="500" fill="url(#fg_bg)"/>
+    <rect width="1024" height="500" fill="url(#fg_glow1)"/>
+    <rect width="1024" height="500" fill="url(#fg_glow2)"/>
+    <line x1="0" y1="0" x2="0" y2="500" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="64" y1="0" x2="64" y2="500" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="128" y1="0" x2="128" y2="500" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="192" y1="0" x2="192" y2="500" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="256" y1="0" x2="256" y2="500" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="320" y1="0" x2="320" y2="500" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="384" y1="0" x2="384" y2="500" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="448" y1="0" x2="448" y2="500" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="512" y1="0" x2="512" y2="500" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="576" y1="0" x2="576" y2="500" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="640" y1="0" x2="640" y2="500" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="704" y1="0" x2="704" y2="500" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="768" y1="0" x2="768" y2="500" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="832" y1="0" x2="832" y2="500" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="896" y1="0" x2="896" y2="500" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="960" y1="0" x2="960" y2="500" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="1024" y1="0" x2="1024" y2="500" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="0" y1="0" x2="1024" y2="0" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="0" y1="64" x2="1024" y2="64" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="0" y1="128" x2="1024" y2="128" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="0" y1="192" x2="1024" y2="192" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="0" y1="256" x2="1024" y2="256" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="0" y1="320" x2="1024" y2="320" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="0" y1="384" x2="1024" y2="384" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/><line x1="0" y1="448" x2="1024" y2="448" stroke="#F0B87E" stroke-opacity="0.032" stroke-width="1"/>
+
+    <!-- LEFT COLUMN -->
+    
+    <g transform="translate(52.00,72.00) scale(0.5800)">
+      <defs>
+        <linearGradient id="fg_icon_a" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#D06EFF"/>
+          <stop offset="52%" stop-color="#9055FF"/>
+          <stop offset="100%" stop-color="#5B5CE6"/>
+        </linearGradient>
+        <linearGradient id="fg_icon_b" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="#6F56F8"/>
+          <stop offset="100%" stop-color="#D67BFF"/>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="100" height="100" rx="26" fill="#18171F" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="2"/>
+      <path d="M72 24 H44 C31 24 23 32 23 43 C23 47.5 25 50 28 50 C25 50 23 52.5 23 57 C23 68 31 76 44 76 H72"
+            fill="none" stroke="url(#fg_icon_a)" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M40 28 C33 34 31 44 37 50 C31 56 33 66 40 72"
+            fill="none" stroke="#5349C9" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+      <path d="M28 50 L49 41 L67 50 L49 59 Z" fill="url(#fg_icon_a)"/>
+      <circle cx="48.5" cy="50" r="3.1" fill="#18171F"/>
+      <line x1="51.6" y1="50" x2="66" y2="50" stroke="#18171F" stroke-width="2.1" stroke-linecap="round"/>
+      <path d="M35 79 L49 62 L57 69 L72 52" fill="none" stroke="url(#fg_icon_b)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon points="75,48.5 64.5,51.2 72.2,59" fill="#C973FF"/>
+    </g>
+    
+    <text x="124" y="110" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="26" font-weight="700" fill="#F5EBE3" text-anchor="start" letter-spacing="-0.4">Everything App</text>
+
+    <text x="52" y="214" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="49" font-weight="700" fill="#FFFFFF" text-anchor="start" letter-spacing="-1.2">Notes, Finances</text>
+    <text x="52" y="270" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="42" font-weight="700" fill="#F0B87E" text-anchor="start" letter-spacing="-0.9">&amp; Health — All Offline.</text>
+    <text x="52" y="322" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18.5" font-weight="400" fill="#C4B5A9" text-anchor="start">Encrypted on your device. Zero cloud accounts.</text>
+
+    <g><rect x="52" y="366" width="134" height="38" rx="19.0" fill="#21381F" stroke="#64D97B" stroke-width="1.0"/><g transform="translate(64.00,376.00) scale(0.7083)"><path d="M6.8 18H17a4 4 0 0 0 1.4-7.7A5.5 5.5 0 0 0 8.5 8.1" fill="none" stroke="#9CF0AC" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.3 12.3A3.5 3.5 0 0 0 6.8 18" fill="none" stroke="#9CF0AC" stroke-width="2.1" stroke-linecap="round"/><line x1="3" y1="3" x2="21" y2="21" stroke="#9CF0AC" stroke-width="2.1" stroke-linecap="round"/></g><text x="86" y="389.725" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="600" fill="#9CF0AC" text-anchor="start">100% Offline</text></g>
+    <g><rect x="196" y="366" width="168" height="38" rx="19.0" fill="#332314" stroke="#E2A76F" stroke-width="1.0"/><g transform="translate(208.00,376.00) scale(0.7083)"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="none" stroke="#F0B87E" stroke-width="2.1"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11" fill="none" stroke="#F0B87E" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="16" r="1.4" fill="#F0B87E"/></g><text x="229" y="389.725" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="600" fill="#FAD7B2" text-anchor="start">AES-256 Encrypted</text></g>
+    <g><rect x="374" y="366" width="140" height="38" rx="19.0" fill="#261F18" stroke="#9D7D60" stroke-width="1.0"/><g transform="translate(386.00,376.00) scale(0.7083)"><path d="M2.5 9a13.5 13.5 0 0 1 19 0" fill="none" stroke="#F0B87E" stroke-width="2.1" stroke-linecap="round"/><path d="M6 12.8a9 9 0 0 1 12 0" fill="none" stroke="#F0B87E" stroke-width="2.1" stroke-linecap="round"/><path d="M9.5 16.5a4.5 4.5 0 0 1 5 0" fill="none" stroke="#F0B87E" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="19.6" r="1.4" fill="#F0B87E"/></g><text x="408" y="389.725" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="600" fill="#F3DCC3" text-anchor="start">Wi-Fi P2P Sync</text></g>
+
+    <!-- RIGHT COLUMN: Real App Bento Showcase -->
+    <!-- Top-left: Real Shopping List card -->
+    <g filter="url(#sh_soft)">
+      <rect x="546" y="42" width="234" height="106" rx="20" fill="#2E2221" stroke="#57423E" stroke-width="1.2"/>
+      <text x="566" y="71" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="700" fill="#F5EBE3" text-anchor="start">Shopping List</text>
+      <g><rect x="694" y="53" width="68" height="24" rx="12.0" fill="#5A3D34"/><text x="728.0" y="69.2" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="700" fill="#FFD9CC" text-anchor="middle">6/8</text></g>
+      <rect x="566" y="84" width="194" height="6" rx="3" fill="#473634"/>
+      <rect x="566" y="84" width="146" height="6" rx="3" fill="#F4B09A"/>
+      <rect x="566" y="102" width="194" height="16" rx="5" fill="#241B1A"/>
+      <rect x="572" y="105" width="10" height="10" rx="3" fill="none" stroke="#C4B5A9" stroke-width="1.4"/>
+      <text x="590" y="115" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="500" fill="#F5EBE3" text-anchor="start">Fresh Ginger</text>
+      <rect x="566" y="123" width="194" height="16" rx="5" fill="#241B1A"/>
+      <rect x="572" y="126" width="10" height="10" rx="3" fill="none" stroke="#C4B5A9" stroke-width="1.4"/>
+      <text x="590" y="136" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="500" fill="#F5EBE3" text-anchor="start">Biscuits and Snacks</text>
+    </g>
+
+    <!-- Top-right: Real Local Vault mini card -->
+    <g filter="url(#sh_soft)">
+      <rect x="794" y="42" width="178" height="106" rx="20" fill="#291B0C" stroke="#6E4E2E" stroke-width="1.2"/>
+      <rect x="812" y="58" width="38" height="38" rx="12" fill="#F0B87E"/>
+      <g transform="translate(820.00,66.00) scale(0.9167)"><path d="M12 2L4 5.5v6c0 5 3.4 9.5 8 10.5 4.6-1 8-5.5 8-10.5v-6L12 2z" fill="#2E1904"/><path d="M8.5 12.2l2.3 2.3 4.7-5" fill="none" stroke="#2E1904" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <text x="860" y="74" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="700" fill="#F5EBE3" text-anchor="start">Local Vault</text>
+      <text x="860" y="92" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="500" fill="#C4B5A9" text-anchor="start">App Lock On</text>
+      <rect x="812" y="108" width="142" height="26" rx="13" fill="url(#fg_gold_pill)" stroke="#D9A16B" stroke-opacity="0.6" stroke-width="0.9"/>
+      <g transform="translate(824.00,113.00) scale(0.6250)"><path d="M10 3c.6 3.7 3.3 6.4 7 7-3.7.6-6.4 3.3-7 7-.6-3.7-3.3-6.4-7-7 3.7-.6 6.4-3.3 7-7z" fill="#FFE3BF"/><path d="M18.2 13.5c.3 1.7 1.6 3 3.3 3.3-1.7.3-3 1.6-3.3 3.3-.3-1.7-1.6-3-3.3-3.3 1.7-.3 3-1.6 3.3-3.3z" fill="#FFE3BF"/></g>
+      <text x="844" y="125.5" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="700" fill="#FFF1DE" text-anchor="start">Gemini Nano</text>
+    </g>
+
+    <!-- Center hero: Real Finances Net Cash Flow card -->
+    <g filter="url(#sh_soft)">
+      <rect x="546" y="160" width="426" height="208" rx="24" fill="#231E0E" stroke="#4E4826" stroke-width="1.4"/>
+      <text x="572" y="190" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="500" fill="#C4B5A9" text-anchor="start">Net cash flow</text>
+      <g><rect x="850" y="171" width="98" height="26" rx="13.0" fill="#21381F" stroke="#3B6336" stroke-width="0.9"/><text x="899.0" y="188.025" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="600" fill="#9CF0AC" text-anchor="middle">SMS Synced</text></g>
+      <text x="572" y="231" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="35" font-weight="700" fill="#F3E6B8" text-anchor="start" letter-spacing="-0.7" style="font-variant-numeric: tabular-nums;">+Rs. 92,482.70</text>
+      <g><rect x="572" y="245" width="166" height="28" rx="14.0" fill="#302916" stroke="#4E4826" stroke-width="0.9"/><text x="655.0" y="263.2" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="600" fill="#EFE4C4" text-anchor="middle">Daily · Rs. 142k</text></g>
+      <circle cx="759" cy="259" r="14" fill="#3D361C" stroke="#5E5630" stroke-width="1"/>
+      <g transform="translate(750.00,250.00) scale(0.7500)"><path d="M6 9h12l-3.5-3.5" fill="none" stroke="#EFE4C4" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 15H6l3.5 3.5" fill="none" stroke="#EFE4C4" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <g><rect x="780" y="245" width="170" height="28" rx="14.0" fill="#262F1A" stroke="#415C31" stroke-width="0.9"/><text x="865.0" y="263.2" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="600" fill="#C9F2CE" text-anchor="middle">Savings · Rs. 120k</text></g>
+      <path d="M 574.00 344.00 C 589.50 340.50, 605.00 331.50, 636.00 330.00 C 667.00 328.50, 667.00 342.00, 698.00 338.00 C 729.00 334.00, 729.00 318.00, 760.00 314.00 C 791.00 310.00, 791.00 325.50, 822.00 322.00 C 853.00 318.50, 853.50 307.00, 884.00 300.00 C 914.50 293.00, 929.00 295.50, 944.00 294.00 L 944 358 L 574 358 Z" fill="url(#fg_spark)"/>
+      <path d="M 574.00 344.00 C 589.50 340.50, 605.00 331.50, 636.00 330.00 C 667.00 328.50, 667.00 342.00, 698.00 338.00 C 729.00 334.00, 729.00 318.00, 760.00 314.00 C 791.00 310.00, 791.00 325.50, 822.00 322.00 C 853.00 318.50, 853.50 307.00, 884.00 300.00 C 914.50 293.00, 929.00 295.50, 944.00 294.00" fill="none" stroke="#64D97B" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="944" cy="294" r="5.5" fill="#64D97B" stroke="#231E0E" stroke-width="2.5"/>
+      <circle cx="822" cy="322" r="3.5" fill="#B6F5C2"/>
+      <circle cx="698" cy="338" r="3.5" fill="#B6F5C2"/>
+    </g>
+
+    <!-- Bottom row: 2 compact Bento cards -->
+    <g filter="url(#sh_soft)">
+      <rect x="546" y="382" width="206" height="76" rx="18" fill="#261E18" stroke="#463A31" stroke-width="1.2"/>
+      <circle cx="584" cy="420" r="20" fill="#382A1C"/>
+      <g transform="translate(573.00,409.00) scale(0.9167)"><path d="M2.5 9a13.5 13.5 0 0 1 19 0" fill="none" stroke="#F0B87E" stroke-width="2.1" stroke-linecap="round"/><path d="M6 12.8a9 9 0 0 1 12 0" fill="none" stroke="#F0B87E" stroke-width="2.1" stroke-linecap="round"/><path d="M9.5 16.5a4.5 4.5 0 0 1 5 0" fill="none" stroke="#F0B87E" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="19.6" r="1.4" fill="#F0B87E"/></g>
+      <text x="616" y="414" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="700" fill="#F5EBE3" text-anchor="start">P2P Device Sync</text>
+      <text x="616" y="434" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="400" fill="#C4B5A9" text-anchor="start">Local Wi-Fi · No cloud</text>
+    </g>
+    <g filter="url(#sh_soft)">
+      <rect x="766" y="382" width="206" height="76" rx="18" fill="#2A1C24" stroke="#593B4E" stroke-width="1.2"/>
+      <circle cx="804" cy="420" r="20" fill="#422638"/>
+      <g transform="translate(793.00,409.00) scale(0.9167)"><path d="M12 20s-7.5-4.7-7.5-10.2A4.4 4.4 0 0 1 12 6.8a4.4 4.4 0 0 1 7.5 3c0 5.5-7.5 10.2-7.5 10.2z" fill="none" stroke="#EF9A9A" stroke-width="2.1" stroke-linejoin="round"/></g>
+      <text x="836" y="414" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="700" fill="#F5EBE3" text-anchor="start">Private Health</text>
+      <text x="836" y="434" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="400" fill="#D5BCC9" text-anchor="start">Cycle · Mood · Alerts</text>
+    </g>
+    
+</svg>

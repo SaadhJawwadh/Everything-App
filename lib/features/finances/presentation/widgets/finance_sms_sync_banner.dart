@@ -32,7 +32,9 @@ class FinanceSmsSyncBanner extends StatelessWidget {
     final progressVal = total > 0 ? (scanned / total).clamp(0.0, 1.0) : null;
     final statusText = total > 0
         ? 'Scanning $scanned / $total messages • $found found'
-        : 'Scanning messages from the last 24h...';
+        : (progress?.message != null && progress!.message!.trim().isNotEmpty
+            ? progress!.message!
+            : 'Scanning messages from the last 24h...');
 
     final tonalSurface = Color.alphaBlend(
       colorScheme.primaryContainer.withValues(alpha: isDark ? 0.24 : 0.45),

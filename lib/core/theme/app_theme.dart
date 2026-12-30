@@ -499,26 +499,26 @@ class AppTheme {
         filled: true,
         fillColor: scheme.surfaceContainerHighest,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppLayout.radiusMAX),
+          borderRadius: BorderRadius.circular(AppLayout.radiusL),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppLayout.radiusMAX),
+          borderRadius: BorderRadius.circular(AppLayout.radiusL),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppLayout.radiusMAX),
+          borderRadius: BorderRadius.circular(AppLayout.radiusL),
           borderSide: BorderSide(color: scheme.primary, width: 2.0),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppLayout.radiusMAX),
+          borderRadius: BorderRadius.circular(AppLayout.radiusL),
           borderSide: BorderSide(color: scheme.error, width: 1.5),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppLayout.radiusMAX),
+          borderRadius: BorderRadius.circular(AppLayout.radiusL),
           borderSide: BorderSide(color: scheme.error, width: 2.0),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         hintStyle:
             textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
       ),

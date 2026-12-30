@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../data/transaction_model.dart';
 import '../data/transaction_repository.dart';
 import '../../../data/repositories/recurring_rule_repository.dart';
+import '../../../services/hybrid_local_ai_service.dart';
 import '../../../services/p2p_sync_service.dart';
 import '../../../services/sms_service.dart';
 import '../presentation/screens/financial_manager_screen.dart';
@@ -15,6 +16,7 @@ class FinancialManagerProvider extends ChangeNotifier {
   final TransactionRepository _repository = TransactionRepository.instance;
   StreamSubscription? _syncSubscription;
   StreamSubscription? _smsSyncSubscription;
+  StreamSubscription<TransactionModel>? _incomingSmsSubscription;
   bool _isDisposed = false;
 
   List<TransactionModel> _allTransactions = [];
@@ -64,6 +66,10 @@ class FinancialManagerProvider extends ChangeNotifier {
     });
     _smsSyncSubscription =
         SmsService.syncProgressStream.listen(handleSmsSyncProgress);
+    _incomingSmsSubscription = SmsService.incomingTransactions.listen((_) {
+      if (_isDisposed) return;
+      unawaited(loadTransactions());
+    });
     FinancialManagerScreen.refreshNotifier.addListener(_onExternalRefreshNotifier);
   }
 
@@ -188,6 +194,7 @@ class FinancialManagerProvider extends ChangeNotifier {
     _isDisposed = true;
     _syncSubscription?.cancel();
     _smsSyncSubscription?.cancel();
+    _incomingSmsSubscription?.cancel();
     FinancialManagerScreen.refreshNotifier.removeListener(_onExternalRefreshNotifier);
     super.dispose();
   }
@@ -658,6 +665,7 @@ class FinancialManagerProvider extends ChangeNotifier {
     _applyFilters();
     clearSelection();
     await _repository.bulkUpdateCategory(ids, category);
+    HybridLocalAiService().invalidateHistoryCache();
     await loadTransactions();
   }
 

@@ -9,6 +9,8 @@ class SmsConstants {
     'SEYLAN', 'Seybank', 'SEYLNBK',
     'AMANABNK', 'AMANA', 'AMANABK',
     'NTB', 'NTBBANK',
+    'DFCC', 'NSB', 'PABC', 'PANASIA', 'UNIONBANK', 'UBC',
+    'CARGILLSBK', 'CARGILLSBANK', 'FRIMI', 'GENIE', 'PAYHERE', 'KOKO', 'MINTPAY',
     'LOLC',
     'HSBC', 'SCB', 'CITI', 'AXIS', 'ICICI', 'SBI', 'HDFC', 'KOTAK',
     'ENBD', 'DBS', 'CHASE', 'BOA', 'BARCLAYS', 'BANK', 'ALERTS', 'CARD',
@@ -44,6 +46,19 @@ class SmsConstants {
     'AMANABK': 'Amana Bank',
     'NTB': 'Nations Trust Bank',
     'NTBBANK': 'Nations Trust Bank',
+    'DFCC': 'DFCC Bank',
+    'NSB': 'NSB',
+    'PABC': 'Pan Asia Bank',
+    'PANASIA': 'Pan Asia Bank',
+    'UNIONBANK': 'Union Bank',
+    'UBC': 'Union Bank',
+    'CARGILLSBK': 'Cargills Bank',
+    'CARGILLSBANK': 'Cargills Bank',
+    'FRIMI': 'FriMi',
+    'GENIE': 'Genie',
+    'PAYHERE': 'PayHere',
+    'KOKO': 'KOKO',
+    'MINTPAY': 'Mintpay',
     'LOLC': 'LOLC Finance',
     '900': 'Sberbank',
     'SBERBANK': 'Sberbank',
@@ -112,7 +127,9 @@ class SmsConstants {
   static final piiBalanceRegex = RegExp(r'avl\s*bal[^\d]*[\d,]+(?:\.\d{1,2})?|avail?(?:able)?\s*bal(?:ance)?\s*:?\s*(?:lkr|rs\.?)?\s*[\d,]+(?:\.\d{1,2})?|\bbal\s*:?\s*(?:lkr|rs\.?)?\s*[\d,]+(?:\.\d{1,2})?|(?:баланс|остаток)\s*:?\s*[\d\s,]+(?:\.\d{1,2})?\s*(?:р\.?|руб\.?|rub|₽)?', caseSensitive: false);
   static final piiDateTimePhoneRegex = RegExp(r'\b\d{1,2}[-/]\d{1,2}[-/]\d{2,4}\b|\b\d{1,2}:\d{2}\s*(?:[ap]m)?\b|\b0\d{9}\b|\b\d{10,11}\b', caseSensitive: false);
   static final urlRegex = RegExp(r'https?://\S+', caseSensitive: false);
-  static final noiseWordsRegex = RegExp(r'\b(?:your|has\s+before|has\s+been|dear|valued|customer|card|account|transaction|bank|balance|available|avl|bal|via|the|please|contact|call|if\s+not\s+you|do\s+not\s+share|cardholder|attempted|use\s+code|to\s+approve|within)\b', caseSensitive: false);
+  static final noiseWordsRegex = RegExp(
+      r'\b(?:your|has\s+before|has\s+been|dear|valued|customer|card|account|transaction|bank|balance|available|avl|bal|via|the|please|contact|call|if\s+not\s+you|do\s+not\s+share|cardholder|attempted|use\s+code|to\s+approve|within|for\s+inquiries|thank\s+you\s+for\s+banking|if\s+unauthorized|report\s+immediately|to\s+block|hotline|helpdesk|sms\s+alert|not\s+you)\b',
+      caseSensitive: false);
 
   static const reversalSentinel = '__reversal__';
 }

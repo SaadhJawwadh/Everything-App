@@ -79,6 +79,7 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         context.read<FinancialManagerProvider>().loadTransactions();
+        unawaited(SmsService.performSmartCatchUpIfStale());
       }
     });
   }
@@ -108,6 +109,7 @@ class _FinancialManagerScreenState extends State<FinancialManagerScreen> with Wi
     if (!_isCurrentRoute || !isActiveTab) return;
 
     final progress = _finProvider!.lastCompletedSmsSyncProgress;
+    if (progress != null && progress.isSilent && progress.found == 0) return;
     final msg = progress?.message;
     if (msg == null || msg.isEmpty) return;
 

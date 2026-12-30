@@ -40,14 +40,14 @@ class WhatsNewSheet extends StatelessWidget {
         bgColor: theme.colorScheme.primaryContainer.withValues(alpha: isDark ? 0.3 : 0.4),
         items: [
           _WhatsNewItem(
-            icon: Icons.tune_rounded,
-            title: "Redesigned Settings Dashboard",
-            desc: "Browse cleaner connected groups with a refreshed privacy overview, quick App Lock and Backup actions, category-filtered search, and inline toggles.",
+            icon: Icons.mark_chat_read_rounded,
+            title: "Smart Automatic SMS Catch-Up",
+            desc: "Automatically bridges missed bank SMS alerts with live updates, cleaner merchant-first titles, and smarter learned categories.",
           ),
           _WhatsNewItem(
-            icon: Icons.checklist_rounded,
-            title: "Upgraded Checklist Previews",
-            desc: "Track progress right on note cards with an animated progress bar, readable 2-line task rows, smooth 1-tap check-offs, and completion badges.",
+            icon: Icons.tune_rounded,
+            title: "Redesigned Settings & Checklists",
+            desc: "Browse connected setting groups with a refreshed Local Vault card, plus upgraded checklist previews with progress bars and completion badges.",
           ),
         ],
       ),
@@ -59,13 +59,8 @@ class WhatsNewSheet extends StatelessWidget {
         items: [
           _WhatsNewItem(
             icon: Icons.sync_rounded,
-            title: "Unified Sync & Pull-to-Refresh",
-            desc: "SMS sync now matches Notes sync with smooth morphing indicators, a 48dp search bar, a cleaner cancelable banner, and aligned pull-to-refresh on all tabs.",
-          ),
-          _WhatsNewItem(
-            icon: Icons.edit_note_rounded,
-            title: "Trailing AI Button & Filter Polish",
-            desc: "Moved Gemini AI Assist to the end of the note toolbar, added scroll-aware fades, refined filter pills with matching folder counts, and tap-to-scroll-top.",
+            title: "Unified Sync & Trailing AI Button",
+            desc: "Matched SMS and Notes sync animations, added wider bank and fintech recognition, and moved Gemini AI Assist to the end of the editor toolbar.",
           ),
         ],
       ),
@@ -76,9 +71,9 @@ class WhatsNewSheet extends StatelessWidget {
         bgColor: theme.colorScheme.secondaryContainer.withValues(alpha: isDark ? 0.3 : 0.4),
         items: [
           _WhatsNewItem(
-            icon: Icons.grid_view_rounded,
-            title: "Grid Gap, Contrast & Sync Stability",
-            desc: "Fixed the blank right-column grid gap after edits or reorders, improved tag readability and dark-mode FAB contrast, and prevented stuck SMS spinners.",
+            icon: Icons.edit_note_rounded,
+            title: "Borderless Titles & Input Polish",
+            desc: "Fixed stray pill focus outlines in note titles, transfer amounts, and Story Cards, and resolved the masonry grid column gap and SMS classification edge cases.",
           ),
         ],
       ),

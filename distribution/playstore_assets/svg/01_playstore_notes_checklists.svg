@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+
+    <defs>
+      
+    <filter id="sh_soft" x="-20%" y="-20%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#000000" flood-opacity="0.38"/>
+    </filter>
+    <filter id="sh_phone" x="-15%" y="-10%" width="130%" height="125%">
+      <feDropShadow dx="0" dy="26" stdDeviation="34" flood-color="#070402" flood-opacity="0.56"/>
+    </filter>
+    <filter id="sh_card" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000000" flood-opacity="0.22"/>
+    </filter>
+    <filter id="sh_fab" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#000000" flood-opacity="0.46"/>
+    </filter>
+    
+      <linearGradient id="s1_bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#120D09"/>
+        <stop offset="55%" stop-color="#1E160F"/>
+        <stop offset="100%" stop-color="#291B11"/>
+      </linearGradient>
+      <radialGradient id="s1_g1" cx="84%" cy="16%" r="44%">
+        <stop offset="0%" stop-color="#E2A76F" stop-opacity="0.26"/>
+        <stop offset="100%" stop-color="#E2A76F" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="s1_g2" cx="14%" cy="68%" r="40%">
+        <stop offset="0%" stop-color="#64D97B" stop-opacity="0.14"/>
+        <stop offset="100%" stop-color="#64D97B" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+
+    <rect width="1080" height="1920" fill="url(#s1_bg)"/>
+    <rect width="1080" height="1920" fill="url(#s1_g1)"/>
+    <rect width="1080" height="1920" fill="url(#s1_g2)"/>
+
+    <g><rect x="383.5" y="82" width="313.0" height="46" rx="23.0" fill="#312214" stroke="#A67649" stroke-width="1.3"/><text x="540.0" y="110.95" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" fill="#F0B87E" text-anchor="middle" letter-spacing="1.8">NOTES &amp; CHECKLISTS</text></g>
+    <text x="540" y="214" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="70" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="-1.8">Capture Ideas &amp;</text>
+    <text x="540" y="290" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="70" font-weight="700" fill="#F0B87E" text-anchor="middle" letter-spacing="-1.8">Crush Every List</text>
+    <text x="540" y="352" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="26.5" font-weight="400" fill="#C4B5A9" text-anchor="middle">Live checklist progress, color cards &amp; instant folders</text>
+
+    
+    <g>
+      <defs>
+        <clipPath id="scr1">
+          <rect x="150" y="428" width="780" height="1520" rx="48"/>
+        </clipPath>
+      </defs>
+      <rect x="948" y="658" width="6" height="92" rx="3" fill="#524337" opacity="0.8"/>
+      <rect x="948" y="778" width="6" height="148" rx="3" fill="#524337" opacity="0.8"/>
+      <rect x="130" y="408" width="820" height="1560" rx="64"
+            fill="#1C1714" stroke="#524337" stroke-width="2.5" filter="url(#sh_phone)"/>
+      <rect x="150" y="428" width="780" height="1520" rx="48" fill="#19120C"/>
+      <g clip-path="url(#scr1)">
+        
+    <!-- Expressive borderless top header -->
+    <rect x="150" y="428" width="780" height="162" fill="#211A14"/>
+    <text x="180" y="526" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="34" font-weight="700" fill="#F5EBE3" text-anchor="start" letter-spacing="-0.6">Notes</text>
+    <!-- Sub-header interactive folder pill -->
+    <g><rect x="180" y="540" width="178" height="36" rx="18.0" fill="#33261A" stroke="#59422C" stroke-width="1.0"/><g transform="translate(194.00,548.00) scale(0.7500)"><path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" fill="none" stroke="#F0B87E" stroke-width="2.0" stroke-linejoin="round"/></g><text x="220" y="563.075" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="600" fill="#F0B87E" text-anchor="start">Notes · 122</text></g>
+    <g transform="translate(326.00,549.00) scale(0.7500)"><path d="M6.5 9.5L12 15l5.5-5.5" fill="none" stroke="#F0B87E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+    <g transform="translate(666.00,526.00) scale(1.0417)"><circle cx="11" cy="11" r="6.5" fill="none" stroke="#F5EBE3" stroke-width="2.0"/><line x1="16" y1="16" x2="20.5" y2="20.5" stroke="#F5EBE3" stroke-width="2.0" stroke-linecap="round"/></g>
+    <g transform="translate(716.00,526.00) scale(1.0417)"><line x1="4" y1="6.5" x2="20" y2="6.5" stroke="#F5EBE3" stroke-width="2.0" stroke-linecap="round"/><line x1="4" y1="12" x2="15" y2="12" stroke="#F5EBE3" stroke-width="2.0" stroke-linecap="round"/><line x1="4" y1="17.5" x2="10" y2="17.5" stroke="#F5EBE3" stroke-width="2.0" stroke-linecap="round"/></g>
+    <g transform="translate(766.00,526.00) scale(1.0417)"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5" fill="none" stroke="#F5EBE3" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 4v4.5h-4.5" fill="none" stroke="#F5EBE3" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5" fill="none" stroke="#F5EBE3" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 20v-4.5h4.5" fill="none" stroke="#F5EBE3" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g transform="translate(816.00,526.00) scale(1.0417)"><circle cx="12" cy="5.5" r="1.7" fill="#F5EBE3"/><circle cx="12" cy="12" r="1.7" fill="#F5EBE3"/><circle cx="12" cy="18.5" r="1.7" fill="#F5EBE3"/></g>
+    <g transform="translate(866.00,526.00) scale(1.0417)"><circle cx="12" cy="12" r="3" fill="none" stroke="#F5EBE3" stroke-width="2.0"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z" fill="none" stroke="#F5EBE3" stroke-width="1.8" stroke-linejoin="round"/></g>
+
+    <!-- Real stadium filter pills -->
+    <g><rect x="176" y="608" width="128" height="44" rx="22.0" fill="#6B481F" stroke="#E2A76F" stroke-width="1.4"/><text x="240.0" y="635.425" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="700" fill="#FFE3BF" text-anchor="middle">All · 122</text></g>
+    <g><rect x="316" y="608" width="198" height="44" rx="22.0" fill="#261E18" stroke="#463A31" stroke-width="1.1"/><g transform="translate(332.00,619.00) scale(0.8333)"><rect x="4" y="5" width="4.5" height="4.5" rx="1" fill="none" stroke="#C4B5A9" stroke-width="2.0"/><line x1="11.5" y1="7.2" x2="20" y2="7.2" stroke="#C4B5A9" stroke-width="2.0" stroke-linecap="round"/><path d="M4.2 15.8l1.6 1.6 3-3.2" fill="none" stroke="#C4B5A9" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/><line x1="11.5" y1="16.2" x2="20" y2="16.2" stroke="#C4B5A9" stroke-width="2.0" stroke-linecap="round"/></g><text x="357" y="635.425" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="600" fill="#C4B5A9" text-anchor="start">Checklists · 5</text></g>
+    <g><rect x="526" y="608" width="198" height="44" rx="22.0" fill="#202E1C" stroke="#4E7342" stroke-width="1.1"/><text x="625.0" y="635.425" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="600" fill="#B6E6A8" text-anchor="middle">App features · 2</text></g>
+    <g><rect x="736" y="608" width="146" height="44" rx="22.0" fill="#272130" stroke="#4E4266" stroke-width="1.1"/><text x="809.0" y="635.425" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="600" fill="#D5C4EB" text-anchor="middle">Books · 4</text></g>
+
+    <!-- LEFT MASONRY COLUMN (x=176, w=354) -->
+    <!-- Card 1: Shopping List (real 6/8 Done 75% progress preview!) -->
+    <g filter="url(#sh_card)">
+      <rect x="176" y="672" width="354" height="332" rx="24" fill="#2E2221" stroke="#4C3A39" stroke-width="1.3"/>
+      <text x="200" y="714" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="22.5" font-weight="700" fill="#F5EBE3" text-anchor="start" letter-spacing="-0.3">Shopping List</text>
+      <g><rect x="200" y="730" width="152" height="30" rx="15.0" fill="#5A3D34"/><g transform="translate(214.00,736.00) scale(0.7083)"><rect x="4" y="5" width="4.5" height="4.5" rx="1" fill="none" stroke="#FFD9CC" stroke-width="2.1"/><line x1="11.5" y1="7.2" x2="20" y2="7.2" stroke="#FFD9CC" stroke-width="2.1" stroke-linecap="round"/><path d="M4.2 15.8l1.6 1.6 3-3.2" fill="none" stroke="#FFD9CC" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><line x1="11.5" y1="16.2" x2="20" y2="16.2" stroke="#FFD9CC" stroke-width="2.1" stroke-linecap="round"/></g><text x="238" y="749.9" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="700" fill="#FFD9CC" text-anchor="start">6/8 Done</text></g>
+      <text x="368" y="751" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15" font-weight="700" fill="#F4B09A" text-anchor="start" style="font-variant-numeric: tabular-nums;">75%</text>
+      <rect x="200" y="774" width="306" height="8" rx="4" fill="#473634"/>
+      <rect x="200" y="774" width="230" height="8" rx="4" fill="#F4B09A"/>
+
+      <!-- Connected task rows -->
+      <path d="M 216.00 800.00 H 490.00 A 16.00 16.00 0 0 1 506.00 816.00 V 880.00 A 6.00 6.00 0 0 1 500.00 886.00 H 206.00 A 6.00 6.00 0 0 1 200.00 880.00 V 816.00 A 16.00 16.00 0 0 1 216.00 800.00 Z" fill="#251C1B" stroke="#3D2F2E" stroke-width="1"/>
+      <rect x="220" y="831" width="24" height="24" rx="7" fill="none" stroke="#C4B5A9" stroke-width="2.1"/>
+      <text x="258" y="849" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17.5" font-weight="500" fill="#F5EBE3" text-anchor="start">Fresh Ginger &amp; Garlic</text>
+
+      <path d="M 206.00 890.00 H 500.00 A 6.00 6.00 0 0 1 506.00 896.00 V 966.00 A 16.00 16.00 0 0 1 490.00 982.00 H 216.00 A 16.00 16.00 0 0 1 200.00 966.00 V 896.00 A 6.00 6.00 0 0 1 206.00 890.00 Z" fill="#251C1B" stroke="#3D2F2E" stroke-width="1"/>
+      <rect x="220" y="924" width="24" height="24" rx="7" fill="none" stroke="#C4B5A9" stroke-width="2.1"/>
+      <text x="258" y="932" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17.5" font-weight="500" fill="#F5EBE3" text-anchor="start">Biscuits and</text>
+      <text x="258" y="956" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17.5" font-weight="500" fill="#F5EBE3" text-anchor="start">Snacks</text>
+    </g>
+
+    <!-- Card 2: Weekly Goals (real green completed banner!) -->
+    <g filter="url(#sh_card)">
+      <rect x="176" y="1022" width="354" height="222" rx="24" fill="#2B2120" stroke="#473837" stroke-width="1.3"/>
+      <text x="200" y="1064" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="22.5" font-weight="700" fill="#F5EBE3" text-anchor="start" letter-spacing="-0.3">Weekly Goals</text>
+      <rect x="200" y="1084" width="306" height="84" rx="18" fill="#21381F" stroke="#3B6336" stroke-width="1.2"/>
+      <circle cx="236" cy="1126" r="15" fill="#64D97B"/>
+      <g transform="translate(226.00,1116.00) scale(0.8333)"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#122B15" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <text x="268" y="1119" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18.5" font-weight="700" fill="#64D97B" text-anchor="start">All 12 tasks</text>
+      <text x="268" y="1145" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18.5" font-weight="700" fill="#64D97B" text-anchor="start">completed</text>
+      <g><rect x="200" y="1188" width="134" height="30" rx="15.0" fill="#263B20" stroke="#3F6636" stroke-width="0.9"/><text x="267.0" y="1207.725" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="600" fill="#A7E89A" text-anchor="middle">App features</text></g>
+      <g><rect x="346" y="1188" width="88" height="30" rx="15.0" fill="#4A302B" stroke="#6E4740" stroke-width="0.9"/><text x="390.0" y="1207.725" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="600" fill="#F5C0B5" text-anchor="middle">To-do</text></g>
+    </g>
+
+    <!-- Card 3: Weekend Trip (completed banner) -->
+    <g filter="url(#sh_card)">
+      <rect x="176" y="1262" width="354" height="212" rx="24" fill="#2B2120" stroke="#473837" stroke-width="1.3"/>
+      <text x="200" y="1304" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="22.5" font-weight="700" fill="#F5EBE3" text-anchor="start" letter-spacing="-0.3">Weekend Trip</text>
+      <rect x="200" y="1324" width="306" height="82" rx="18" fill="#21381F" stroke="#3B6336" stroke-width="1.2"/>
+      <circle cx="236" cy="1365" r="15" fill="#64D97B"/>
+      <g transform="translate(226.00,1355.00) scale(0.8333)"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#122B15" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <text x="268" y="1358" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18.5" font-weight="700" fill="#64D97B" text-anchor="start">All 4 tasks</text>
+      <text x="268" y="1384" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18.5" font-weight="700" fill="#64D97B" text-anchor="start">completed</text>
+      <g><rect x="200" y="1424" width="96" height="30" rx="15.0" fill="#332E24" stroke="#574B37" stroke-width="0.9"/><text x="248.0" y="1443.725" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="600" fill="#E6CFAF" text-anchor="middle">Travel</text></g>
+    </g>
+
+    <!-- Card 4: Quick Ideas -->
+    <g filter="url(#sh_card)">
+      <rect x="176" y="1492" width="354" height="196" rx="24" fill="#261E18" stroke="#463A31" stroke-width="1.3"/>
+      <text x="200" y="1536" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="21.5" font-weight="700" fill="#F5EBE3" text-anchor="start" letter-spacing="-0.3">Calm Workspace</text>
+      <text x="200" y="1572" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="400" fill="#C4B5A9" text-anchor="start">Design tools that stay fast,</text>
+      <text x="200" y="1598" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="400" fill="#C4B5A9" text-anchor="start">distraction-free &amp; private</text>
+      <text x="200" y="1624" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="400" fill="#C4B5A9" text-anchor="start">even without internet.</text>
+      <g><rect x="200" y="1644" width="86" height="28" rx="14.0" fill="#33281D" stroke="#59422C" stroke-width="0.9"/><text x="243.0" y="1662.55" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="600" fill="#F0B87E" text-anchor="middle">Ideas</text></g>
+    </g>
+
+    <!-- RIGHT MASONRY COLUMN (x=548, w=354) -->
+    <!-- Card 5: Education & Life (cool twilight accent matching screenshot) -->
+    <g filter="url(#sh_card)">
+      <rect x="548" y="672" width="354" height="304" rx="24" fill="#23202A" stroke="#3F384D" stroke-width="1.3"/>
+      <text x="572" y="714" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="22.5" font-weight="700" fill="#F5EBE3" text-anchor="start" letter-spacing="-0.3">Education and</text>
+      <text x="572" y="744" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="22.5" font-weight="700" fill="#F5EBE3" text-anchor="start" letter-spacing="-0.3">significance of life</text>
+      <text x="572" y="782" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="400" fill="#C4B9D1" text-anchor="start">In seeking comfort, we often</text>
+      <text x="572" y="810" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="400" fill="#C4B9D1" text-anchor="start">find a quiet corner where</text>
+      <text x="572" y="838" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="400" fill="#C4B9D1" text-anchor="start">there is little change — and</text>
+      <text x="572" y="866" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="400" fill="#C4B9D1" text-anchor="start">real growth begins when we</text>
+      <text x="572" y="894" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="400" fill="#C4B9D1" text-anchor="start">stay curious and step out...</text>
+      <g><rect x="572" y="922" width="96" height="32" rx="16.0" fill="#4A3866"/><text x="620.0" y="942.9" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="600" fill="#E6D8FA" text-anchor="middle">Books</text></g>
+    </g>
+
+    <!-- Card 6: Pour-Over Ratios (table embed) -->
+    <g filter="url(#sh_card)">
+      <rect x="548" y="994" width="354" height="248" rx="24" fill="#23241B" stroke="#3E402F" stroke-width="1.3"/>
+      <text x="572" y="1036" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="21.5" font-weight="700" fill="#F5EBE3" text-anchor="start" letter-spacing="-0.3">Pour-Over Ratios</text>
+      <rect x="572" y="1056" width="306" height="118" rx="14" fill="#1C1D15" stroke="#3A3C2C" stroke-width="1"/>
+      <rect x="572" y="1056" width="306" height="38" rx="14" fill="#2D2F22"/>
+      <rect x="572" y="1080" width="306" height="14" fill="#2D2F22"/>
+      <line x1="726" y1="1056" x2="726" y2="1174" stroke="#3A3C2C" stroke-width="1"/>
+      <line x1="572" y1="1134" x2="878" y2="1134" stroke="#323426" stroke-width="1"/>
+      <text x="590" y="1081" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="700" fill="#E3DEBD" text-anchor="start">Origin</text>
+      <text x="744" y="1081" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="700" fill="#E3DEBD" text-anchor="start">Ratio</text>
+      <text x="590" y="1120" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="500" fill="#F5EBE3" text-anchor="start">Ethiopia</text>
+      <text x="744" y="1120" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="600" fill="#F0B87E" text-anchor="start" style="font-variant-numeric: tabular-nums;">1 : 16</text>
+      <text x="590" y="1159" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="500" fill="#F5EBE3" text-anchor="start">Colombia</text>
+      <text x="744" y="1159" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="600" fill="#F0B87E" text-anchor="start" style="font-variant-numeric: tabular-nums;">1 : 15</text>
+      <g><rect x="572" y="1192" width="92" height="30" rx="15.0" fill="#3D3D24"/><text x="618.0" y="1211.725" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="600" fill="#E6E1A8" text-anchor="middle">Coffee</text></g>
+    </g>
+
+    <!-- Card 7: Daily Reflections -->
+    <g filter="url(#sh_card)">
+      <rect x="548" y="1260" width="354" height="224" rx="24" fill="#261E18" stroke="#463A31" stroke-width="1.3"/>
+      <text x="572" y="1304" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="21.5" font-weight="700" fill="#F5EBE3" text-anchor="start" letter-spacing="-0.3">Daily Reflections</text>
+      <rect x="572" y="1328" width="4" height="74" rx="2" fill="#F0B87E"/>
+      <text x="590" y="1348" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="400" fill="#C4B5A9" text-anchor="start" font-style="italic">Focus on what moves</text>
+      <text x="590" y="1374" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="400" fill="#C4B5A9" text-anchor="start" font-style="italic">your day forward — let</text>
+      <text x="590" y="1400" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="400" fill="#C4B5A9" text-anchor="start" font-style="italic">the rest wait calmly.</text>
+      <g><rect x="572" y="1430" width="102" height="30" rx="15.0" fill="#3D3020"/><text x="623.0" y="1449.725" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="600" fill="#FAD7B2" text-anchor="middle">Journal</text></g>
+    </g>
+
+    <!-- Card 8: Compact Scanned Receipt OCR card above FAB -->
+    <g filter="url(#sh_card)">
+      <rect x="548" y="1502" width="354" height="136" rx="24" fill="#1E2823" stroke="#354C40" stroke-width="1.3"/>
+      <circle cx="596" cy="1552" r="22" fill="#2A4034"/>
+      <g transform="translate(584.00,1540.00) scale(1.0000)"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" fill="none" stroke="#64D97B" stroke-width="2.1" stroke-linecap="round"/><line x1="7" y1="12" x2="17" y2="12" stroke="#64D97B" stroke-width="2.1" stroke-linecap="round"/></g>
+      <text x="630" y="1548" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="19" font-weight="700" fill="#F5EBE3" text-anchor="start">Scanned Receipt</text>
+      <text x="630" y="1572" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="500" fill="#A5C9B2" text-anchor="start">Text extracted offline</text>
+      <g><rect x="572" y="1594" width="126" height="28" rx="14.0" fill="#21381F"/><text x="635.0" y="1612.55" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="600" fill="#9CF0AC" text-anchor="middle">Offline OCR</text></g>
+    </g>
+
+    <!-- Real Expressive Split FAB (bottom-right, clear empty space below Card 8!) -->
+    <g filter="url(#sh_fab)">
+      <rect x="580" y="1668" width="322" height="78" rx="39" fill="#6E4414" stroke="#D9A16B" stroke-width="1.6"/>
+      <g transform="translate(614.00,1693.00) scale(1.1667)"><line x1="12" y1="5" x2="12" y2="19" stroke="#FFF0DF" stroke-width="2.6" stroke-linecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke="#FFF0DF" stroke-width="2.6" stroke-linecap="round"/></g>
+      <text x="654" y="1715" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="22.5" font-weight="700" fill="#FFF0DF" text-anchor="start">New Note</text>
+      <line x1="818" y1="1688" x2="818" y2="1726" stroke="#FFE3BF" stroke-opacity="0.34" stroke-width="1.5"/>
+      <g transform="translate(841.00,1693.00) scale(1.1667)"><rect x="6" y="4" width="12" height="16" rx="2" fill="none" stroke="#FFF0DF" stroke-width="2.0" transform="rotate(-8 12 12)"/><rect x="8" y="5" width="11" height="15" rx="2" fill="#FFF0DF" fill-opacity="0.18" stroke="#FFF0DF" stroke-width="1.6" transform="rotate(8 13.5 12.5)"/></g>
+    </g>
+
+    <rect x="150" y="1774" width="780" height="174" fill="#211A14"/><rect x="224" y="1792" width="112" height="44" rx="22" fill="#5A4028"/><g transform="translate(265.00,1799.00) scale(1.2500)"><rect x="5" y="3.5" width="14" height="17" rx="2.5" fill="none" stroke="#FBE2C8" stroke-width="2.1"/><line x1="8.5" y1="8.5" x2="15.5" y2="8.5" stroke="#FBE2C8" stroke-width="2.1" stroke-linecap="round"/><line x1="8.5" y1="12.5" x2="15.5" y2="12.5" stroke="#FBE2C8" stroke-width="2.1" stroke-linecap="round"/><line x1="8.5" y1="16.5" x2="12.5" y2="16.5" stroke="#FBE2C8" stroke-width="2.1" stroke-linecap="round"/></g><text x="280" y="1860" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="600" fill="#F5EBE3" text-anchor="middle">Notes</text><g transform="translate(525.00,1799.00) scale(1.2500)"><rect x="3" y="6" width="18" height="13" rx="2.8" fill="none" stroke="#98897E" stroke-width="1.9"/><circle cx="16.5" cy="12.5" r="1.5" fill="#98897E"/><path d="M6 6l8-2.5V6" fill="none" stroke="#98897E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g><text x="540" y="1860" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="500" fill="#98897E" text-anchor="middle">Finances</text><g transform="translate(785.00,1799.00) scale(1.2500)"><path d="M12 20s-7.5-4.7-7.5-10.2A4.4 4.4 0 0 1 12 6.8a4.4 4.4 0 0 1 7.5 3c0 5.5-7.5 10.2-7.5 10.2z" fill="none" stroke="#98897E" stroke-width="1.9" stroke-linejoin="round"/></g><text x="800" y="1860" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="500" fill="#98897E" text-anchor="middle">Health</text>
+    
+        <text x="198" y="466" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18" font-weight="600" fill="#F5EBE3" text-anchor="start" style="font-variant-numeric: tabular-nums;">9:41</text>
+        <circle cx="540.0" cy="459" r="12" fill="#0B0806" stroke="#302720" stroke-width="1.5"/>
+        <circle cx="538.0" cy="457" r="3.2" fill="#4A3E36" opacity="0.7"/>
+        <g transform="translate(808,450)">
+          <rect x="0" y="12" width="4" height="7" rx="1.2" fill="#F5EBE3"/>
+          <rect x="6" y="9" width="4" height="10" rx="1.2" fill="#F5EBE3"/>
+          <rect x="12" y="5" width="4" height="14" rx="1.2" fill="#F5EBE3"/>
+          <rect x="18" y="2" width="4" height="17" rx="1.2" fill="#F5EBE3" opacity="0.35"/>
+          <path d="M31 7.5a12 12 0 0 1 16 0" fill="none" stroke="#F5EBE3" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M34 11.2a7.5 7.5 0 0 1 10 0" fill="none" stroke="#F5EBE3" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="39" cy="15.8" r="2" fill="#F5EBE3"/>
+          <rect x="56" y="4" width="26" height="14" rx="3.5" fill="none" stroke="#F5EBE3" stroke-width="1.8" opacity="0.75"/>
+          <rect x="59" y="7" width="18" height="8" rx="1.8" fill="#F5EBE3"/>
+          <rect x="83" y="8" width="2.5" height="6" rx="1" fill="#F5EBE3" opacity="0.75"/>
+        </g>
+        <rect x="456.0" y="1892" width="168" height="6" rx="3" fill="#F5EBE3" opacity="0.38"/>
+      </g>
+      <rect x="150" y="428" width="780" height="1520" rx="48" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1.5"/>
+    </g>
+    
+    
+</svg>

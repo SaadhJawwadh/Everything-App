@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import '../features/finances/data/transaction_repository.dart';
 import '../data/transaction_model.dart';
 import '../data/transaction_category.dart';
+import '../data/category_constants.dart';
 import '../data/sms_contact.dart';
 import '../data/custom_sms_rule.dart';
 import 'sms_parser.dart';
@@ -29,6 +30,7 @@ class SmsSyncProgress {
   final int found;
   final int alreadyImported;
   final String? message;
+  final bool isSilent;
 
   const SmsSyncProgress({
     required this.isSyncing,
@@ -37,6 +39,7 @@ class SmsSyncProgress {
     this.found = 0,
     this.alreadyImported = 0,
     this.message,
+    this.isSilent = false,
   });
 }
 
@@ -84,11 +87,12 @@ class SmsService {
     if (transaction == null || transaction.smsId == null) {
       return null;
     }
-    if (await TransactionRepository.instance.hasCrossSenderDuplicate(
-      transaction.amount,
-      transaction.date,
-      isExpense: transaction.isExpense,
-    )) {
+    if (transaction.category != SmsConstants.reversalSentinel &&
+        await TransactionRepository.instance.hasCrossSenderDuplicate(
+          transaction.amount,
+          transaction.date,
+          isExpense: transaction.isExpense,
+        )) {
       return null;
     }
 
@@ -213,6 +217,12 @@ class SmsService {
       final status = await Permission.sms.request();
       final granted = status.isGranted;
       if (granted) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          if (!prefs.containsKey('dailySyncEnabled')) {
+            await prefs.setBool('dailySyncEnabled', true);
+          }
+        } catch (_) {}
         await _startTelephonyListening();
         await syncDailySyncSchedule();
       }
@@ -239,6 +249,7 @@ class SmsService {
     bool bypassTombstones = false,
     void Function(int scanned, int total, int found)? onProgress,
     void Function(int alreadyImported)? onAlreadyImported,
+    void Function(List<String> titles)? onImportedTitles,
   }) async {
     if (!isSupported || (!kIsWeb && Platform.isIOS)) return 0;
     if (!await hasPermission()) {
@@ -272,9 +283,13 @@ class SmsService {
     int count = 0;
     int alreadyImported = 0;
     int processed = 0;
+    final importedTitles = <String>[];
     final total = messages.length;
     onProgress?.call(0, total, 0);
-    if (messages.isEmpty) return 0;
+    if (messages.isEmpty) {
+      onImportedTitles?.call(const []);
+      return 0;
+    }
 
     final prefs = await SharedPreferences.getInstance();
     final useAi = prefs.getBool('useOnDeviceAi') ?? true;
@@ -375,19 +390,42 @@ class SmsService {
           onProgress?.call(processed, total, count);
           continue;
         }
-        if (await TransactionRepository.instance.hasCrossSenderDuplicate(
-          t.amount,
-          t.date,
-          isExpense: t.isExpense,
-        )) {
-          onProgress?.call(processed, total, count);
-          continue;
-        }
 
+        // Fast in-memory check before hitting SQLite for cross-sender duplicates
         final exists = knownSmsIds.contains(t.smsId!);
         if (exists && !bypassTombstones) {
           alreadyImported++;
           onAlreadyImported?.call(alreadyImported);
+          onProgress?.call(processed, total, count);
+          continue;
+        }
+
+        // Apply deterministic learned-merchant lookup on fast isolate-parsed path too
+        if (isolateParsedBatch != null && t.category == CategoryConstants.other) {
+          final learned = await aiService.lookupLearnedCategory(
+            t.description,
+            validCategories: TransactionCategory.allNames,
+          );
+          if (learned != null) {
+            final matchingRule = _findMatchingCustomRule(m.body ?? '', _customSmsRules);
+            t = t.copy(
+              category: learned,
+              account: SmsParser.resolveAccount(
+                body: m.body ?? '',
+                category: learned,
+                matchingRule: matchingRule,
+                categoryAccountRouting: _categoryAccountRouting,
+              ),
+            );
+          }
+        }
+
+        if (t.category != SmsConstants.reversalSentinel &&
+            await TransactionRepository.instance.hasCrossSenderDuplicate(
+              t.amount,
+              t.date,
+              isExpense: t.isExpense,
+            )) {
           onProgress?.call(processed, total, count);
           continue;
         }
@@ -406,6 +444,11 @@ class SmsService {
           await _autoRegisterSender(m.address!);
         }
         count++;
+        if (t.category != SmsConstants.reversalSentinel &&
+            importedTitles.length < 3 &&
+            t.description.trim().isNotEmpty) {
+          importedTitles.add(t.description.trim());
+        }
         onProgress?.call(processed, total, count);
 
         if (t.category == SmsConstants.reversalSentinel) {
@@ -422,6 +465,7 @@ class SmsService {
     if (count > 0) {
       await WidgetHelper.updateWidgetData();
     }
+    onImportedTitles?.call(importedTitles);
     return count;
   }
 
@@ -499,6 +543,22 @@ class SmsService {
     incomingTransactions.listen(onNew);
   }
 
+  static CustomSmsRule? _findMatchingCustomRule(
+    String body,
+    List<CustomSmsRule>? customSmsRules,
+  ) {
+    if (customSmsRules == null || customSmsRules.isEmpty) return null;
+    final bodyLower = body.toLowerCase();
+    for (final rule in customSmsRules) {
+      if (rule.isEnabled && rule.keyword.trim().isNotEmpty) {
+        if (bodyLower.contains(rule.keyword.trim().toLowerCase())) {
+          return rule;
+        }
+      }
+    }
+    return null;
+  }
+
   static Future<TransactionModel?> _parseWithAiFallback({
     required String body,
     required String address,
@@ -530,6 +590,19 @@ class SmsService {
       preferredCurrency = prefs.getString('currency');
     }
 
+    if (!skipCategoryReload) {
+      await TransactionCategory.reload();
+    }
+    final activeCategories = TransactionCategory.allNames;
+    final matchingRule = _findMatchingCustomRule(body, customSmsRules);
+    final hasCustomDescription = matchingRule != null &&
+        matchingRule.customDescription != null &&
+        matchingRule.customDescription!.trim().isNotEmpty;
+    final hasCustomCategory = matchingRule != null &&
+        matchingRule.category != null &&
+        matchingRule.category!.trim().isNotEmpty;
+    final aiService = aiServiceOverride ?? HybridLocalAiService();
+
     // 1. Run deterministic Regex / Custom Rules parser FIRST
     transaction = SmsParser.parseMessage(
       body: body,
@@ -543,28 +616,50 @@ class SmsService {
       customSmsRules: customSmsRules,
       preferredCurrency: preferredCurrency,
       categoryAccountRouting: _categoryAccountRouting,
+      categoryDefinitions: TransactionCategory.cachedDefinitions,
     );
+
+    // 1b. Deterministic learned-merchant history lookup (independent of AI hardware)
+    if (transaction != null &&
+        transaction.category == CategoryConstants.other &&
+        !hasCustomCategory) {
+      final learned = await aiService.lookupLearnedCategory(
+        transaction.description,
+        validCategories: activeCategories,
+      );
+      if (learned != null) {
+        transaction = transaction.copy(
+          category: learned,
+          account: SmsParser.resolveAccount(
+            body: body,
+            category: learned,
+            matchingRule: matchingRule,
+            categoryAccountRouting: _categoryAccountRouting,
+          ),
+        );
+      }
+    }
 
     if (transaction != null && useAi && transaction.category != SmsConstants.reversalSentinel) {
       try {
-        if (!skipCategoryReload) {
-          await TransactionCategory.reload();
-        }
-        final activeCategories = TransactionCategory.allNames;
-        final aiService = aiServiceOverride ?? HybridLocalAiService();
         final isHardwareSupported = isAiSupportedOverride ?? await aiService.isSupported();
 
-        final refined = await aiService.refineTransactionDescription(
-          transaction.description,
-          body,
-        );
-        final refinedDesc = (refined != null && refined.trim().isNotEmpty)
-            ? refined.trim()
-            : transaction.description;
+        String refinedDesc = transaction.description;
+        if (isHardwareSupported && !hasCustomDescription) {
+          final refined = await aiService.refineTransactionDescription(
+            transaction.description,
+            body,
+          );
+          if (refined != null && refined.trim().isNotEmpty) {
+            refinedDesc = refined.trim();
+          }
+        }
 
         String newCategory = transaction.category;
         String newAccount = transaction.account;
-        if (newCategory == 'Other' || !activeCategories.contains(newCategory)) {
+        if (!hasCustomCategory &&
+            (newCategory == CategoryConstants.other ||
+                !activeCategories.contains(newCategory))) {
           final classified = await aiService.classifyTransactionCategory(
             description: refinedDesc,
             smsBody: body,
@@ -573,10 +668,6 @@ class SmsService {
           );
           if (classified != null && classified.isNotEmpty) {
             newCategory = classified;
-            final matchingRule = customSmsRules?.cast<CustomSmsRule?>().firstWhere(
-              (r) => r != null && r.isEnabled && body.toLowerCase().contains(r.keyword.toLowerCase()),
-              orElse: () => null,
-            );
             newAccount = SmsParser.resolveAccount(
               body: body,
               category: newCategory,
@@ -590,7 +681,7 @@ class SmsService {
           description: refinedDesc,
           category: newCategory,
           account: newAccount,
-          isAiRefined: isHardwareSupported || (newCategory != 'Other'),
+          isAiRefined: isHardwareSupported,
         );
       } catch (e) {
         debugPrint('AI Refinement failed: $e');
@@ -608,12 +699,6 @@ class SmsService {
           preferredCurrency: preferredCurrency,
           customSmsRules: customSmsRules,
         )) {
-      if (!skipCategoryReload) {
-        await TransactionCategory.reload();
-      }
-      final activeCategories = TransactionCategory.allNames;
-      final aiService = aiServiceOverride ?? HybridLocalAiService();
-
       try {
         if (isAiSupportedOverride ?? await aiService.isSupported()) {
           final aiParsed = await aiService.parseSmsTransaction(body, activeCategories);
@@ -625,15 +710,11 @@ class SmsService {
                 : 'hash_${address.toLowerCase()}_${normalizedBody.hashCode}_$messageDate';
 
             final description = aiParsed['description'] ?? aiParsed['merchant'] ?? 'AI Parsed Transaction';
-            String category = aiParsed['category'] ?? 'Other';
-            if (category == 'Other' || !activeCategories.contains(category)) {
+            String category = aiParsed['category'] ?? CategoryConstants.other;
+            if (category == CategoryConstants.other || !activeCategories.contains(category)) {
               category = TransactionCategory.fromDescriptionCached('$description $body');
             }
 
-            final matchingRule = customSmsRules?.cast<CustomSmsRule?>().firstWhere(
-              (r) => r != null && r.isEnabled && body.toLowerCase().contains(r.keyword.toLowerCase()),
-              orElse: () => null,
-            );
             final account = SmsParser.resolveAccount(
               body: body,
               category: category,
@@ -668,10 +749,6 @@ class SmsService {
           preferredCurrency: preferredCurrency,
           customSmsRules: customSmsRules,
         )) {
-      if (!skipCategoryReload) {
-        await TransactionCategory.reload();
-      }
-      final activeCategories = TransactionCategory.allNames;
       final aiParsed = OfflineAiFallbackService.parseSmsTransaction(body, activeCategories);
 
       if (aiParsed != null && aiParsed['amount'] != null && (aiParsed['amount'] as num) > 0) {
@@ -682,15 +759,15 @@ class SmsService {
             : 'hash_${address.toLowerCase()}_${normalizedBody.hashCode}_$messageDate';
 
         final description = aiParsed['description'] ?? aiParsed['merchant'] ?? 'Offline Parsed Transaction';
-        String category = aiParsed['category'] ?? 'Other';
-        if (category == 'Other' || !activeCategories.contains(category)) {
-          category = TransactionCategory.fromDescriptionCached('$description $body');
+        String category = aiParsed['category'] ?? CategoryConstants.other;
+        if (category == CategoryConstants.other || !activeCategories.contains(category)) {
+          final learned = await aiService.lookupLearnedCategory(
+            description,
+            validCategories: activeCategories,
+          );
+          category = learned ?? TransactionCategory.fromDescriptionCached('$description $body');
         }
 
-        final matchingRule = customSmsRules?.cast<CustomSmsRule?>().firstWhere(
-          (r) => r != null && r.isEnabled && body.toLowerCase().contains(r.keyword.toLowerCase()),
-          orElse: () => null,
-        );
         final account = SmsParser.resolveAccount(
           body: body,
           category: category,
@@ -706,12 +783,92 @@ class SmsService {
           category: category,
           smsId: smsId,
           account: account,
-          isAiRefined: true,
+          isAiRefined: false,
         );
       }
     }
 
     return transaction;
+  }
+
+  /// Resolves the smart SMS scan start time so syncing bridges any multi-day gap
+  /// since [lastSyncIso] with a safety overlap, bounded between [minWindow] and [maxWindow].
+  static DateTime resolveSmartLookbackStart({
+    DateTime? now,
+    String? lastSyncIso,
+    Duration minWindow = const Duration(hours: 24),
+    Duration maxWindow = const Duration(days: 14),
+    Duration firstSyncWindow = const Duration(days: 7),
+    Duration overlap = const Duration(hours: 1),
+  }) {
+    final current = now ?? DateTime.now();
+    final minCutoff = current.subtract(minWindow);
+    final maxCutoff = current.subtract(maxWindow);
+
+    if (lastSyncIso == null || lastSyncIso.trim().isEmpty) {
+      final firstCutoff = current.subtract(firstSyncWindow);
+      return firstCutoff.isBefore(maxCutoff) ? maxCutoff : firstCutoff;
+    }
+
+    final parsed = DateTime.tryParse(lastSyncIso.trim());
+    if (parsed == null || parsed.isAfter(current)) {
+      return minCutoff;
+    }
+
+    final withOverlap = parsed.subtract(overlap);
+    if (withOverlap.isAfter(minCutoff)) return minCutoff;
+    if (withOverlap.isBefore(maxCutoff)) return maxCutoff;
+    return withOverlap;
+  }
+
+  /// Returns true when SMS auto-sync has not run within [staleThreshold].
+  static bool isSyncStale({
+    DateTime? now,
+    String? lastSyncIso,
+    Duration staleThreshold = const Duration(hours: 6),
+  }) {
+    if (lastSyncIso == null || lastSyncIso.trim().isEmpty) return true;
+    final parsed = DateTime.tryParse(lastSyncIso.trim());
+    if (parsed == null) return true;
+    final current = now ?? DateTime.now();
+    if (parsed.isAfter(current)) return false;
+    return current.difference(parsed) >= staleThreshold;
+  }
+
+  /// Human-readable lookback label shown in the SMS sync progress banner.
+  static String describeLookbackWindow(DateTime from, {DateTime? now}) {
+    final current = now ?? DateTime.now();
+    final diff = current.difference(from);
+    if (diff.inHours <= 25) {
+      return 'Scanning messages from the last 24h...';
+    }
+    final days = (diff.inHours / 24).ceil();
+    return 'Catching up on last $days days of messages...';
+  }
+
+  /// Runs a silent, non-blocking SMS catch-up when opening Finances if the last
+  /// sync is older than [staleThreshold]. Safe no-op on non-Android platforms.
+  static Future<int> performSmartCatchUpIfStale({
+    Duration staleThreshold = const Duration(hours: 6),
+  }) async {
+    if (!_isNativeAndroidSupported || _isSyncingLock) return 0;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final smsEnabled = prefs.getBool('enableSmsImport') ?? true;
+      final fmEnabled = prefs.getBool('showFinancialManager') ?? false;
+      if (!smsEnabled || !fmEnabled) return 0;
+      if (!await hasPermission()) return 0;
+      if (!isSyncStale(
+        lastSyncIso: prefs.getString('lastSmsSyncTime'),
+        staleThreshold: staleThreshold,
+      )) {
+        return 0;
+      }
+      return await performSmsSync(trigger: SmsSyncTrigger.catchUp);
+    } catch (e) {
+      debugPrint('SmsService.performSmartCatchUpIfStale error: $e');
+      return 0;
+    }
   }
 
   /// Unified, thread-safe entry point for SMS synchronization across manual & background triggers.
@@ -720,6 +877,7 @@ class SmsService {
     DateTime? fromTime,
     bool bypassTombstones = false,
     void Function(int scanned, int total, int found)? onProgress,
+    void Function(List<String> titles)? onImportedTitles,
   }) async {
     if (!isSupported || (!kIsWeb && Platform.isIOS)) return 0;
     if (_isSyncingLock) {
@@ -728,33 +886,42 @@ class SmsService {
     }
     _isSyncingLock = true;
     _cancelRequested = false;
-    _syncProgressController.add(const SmsSyncProgress(isSyncing: true, message: 'Initializing SMS scanner...'));
 
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final startCutoff = fromTime ??
+          resolveSmartLookbackStart(
+            lastSyncIso: prefs.getString('lastSmsSyncTime'),
+          );
+      final initialMessage = describeLookbackWindow(startCutoff);
+
+      _syncProgressController.add(SmsSyncProgress(
+        isSyncing: true,
+        message: initialMessage,
+      ));
+
       if (!await hasPermission()) {
-        _syncProgressController.add(const SmsSyncProgress(isSyncing: false, message: 'SMS permission not granted.'));
+        _syncProgressController.add(const SmsSyncProgress(
+          isSyncing: false,
+          message: 'SMS permission not granted.',
+        ));
         return 0;
       }
 
       await reloadSmsContacts();
       await TransactionCategory.reload();
 
-      final prefs = await SharedPreferences.getInstance();
-      DateTime startCutoff;
-
-      if (fromTime != null) {
-        startCutoff = fromTime;
-      } else {
-        // Default to scanning the last 24 hours (eliminating "fetch only new" skipping bugs)
-        startCutoff = DateTime.now().subtract(const Duration(hours: 24));
-      }
-
       int currentAlreadyImported = 0;
+      var importedTitles = <String>[];
       final count = await syncInboxFrom(
         startCutoff,
         bypassTombstones: bypassTombstones,
         onAlreadyImported: (already) {
           currentAlreadyImported = already;
+        },
+        onImportedTitles: (titles) {
+          importedTitles = titles;
+          onImportedTitles?.call(titles);
         },
         onProgress: (scanned, total, found) {
           onProgress?.call(scanned, total, found);
@@ -764,6 +931,7 @@ class SmsService {
             total: total,
             found: found,
             alreadyImported: currentAlreadyImported,
+            message: total == 0 ? initialMessage : null,
           ));
         },
       );
@@ -786,10 +954,16 @@ class SmsService {
       await prefs.setInt('lastSmsSyncCount', count);
 
       String completionMsg;
-      if (count > 0 && currentAlreadyImported > 0) {
-        completionMsg = 'Imported $count new transaction${count == 1 ? "" : "s"} ($currentAlreadyImported up-to-date)';
-      } else if (count > 0) {
-        completionMsg = 'Imported $count transaction${count == 1 ? "" : "s"}';
+      if (count > 0) {
+        final base = 'Imported $count transaction${count == 1 ? "" : "s"}';
+        if (importedTitles.isNotEmpty) {
+          final preview = importedTitles.take(3).join(', ');
+          completionMsg = '$base • $preview';
+        } else if (currentAlreadyImported > 0) {
+          completionMsg = 'Imported $count new transaction${count == 1 ? "" : "s"} ($currentAlreadyImported up-to-date)';
+        } else {
+          completionMsg = base;
+        }
       } else if (currentAlreadyImported > 0) {
         completionMsg = 'All $currentAlreadyImported recent transaction${currentAlreadyImported == 1 ? " is" : "s are"} up-to-date';
       } else {
@@ -803,6 +977,7 @@ class SmsService {
         found: count,
         alreadyImported: currentAlreadyImported,
         message: completionMsg,
+        isSilent: trigger == SmsSyncTrigger.catchUp && count == 0,
       ));
 
       return count;
@@ -888,14 +1063,22 @@ class SmsService {
       if (!(prefs.getBool('dailySyncEnabled') ?? false)) return true;
       if (!await hasPermission()) return true;
 
-      final count = await performSmsSync(trigger: SmsSyncTrigger.backgroundScheduled);
+      var importedTitles = <String>[];
+      final count = await performSmsSync(
+        trigger: SmsSyncTrigger.backgroundScheduled,
+        onImportedTitles: (titles) => importedTitles = titles,
+      );
 
       // Notify the user ONLY if 1 or more new transactions were synced
       if (count > 0) {
+        final preview = importedTitles.take(3).join(', ');
+        final body = preview.isNotEmpty
+            ? 'Synced $count new transaction${count == 1 ? "" : "s"} • $preview'
+            : 'Synced $count new bank transaction${count == 1 ? "" : "s"} from your messages.';
         await NotificationService.showNotification(
           id: 101,
           title: '💳 SMS Auto-Sync Complete',
-          body: 'Synced $count new bank transaction${count == 1 ? "" : "s"} from your messages.',
+          body: body,
         );
       }
 
@@ -1141,15 +1324,19 @@ Future<void> backgroundMessageHandler(SmsMessage message) async {
       customSmsRules: SmsService._customSmsRules,
     );
     if (transaction != null) {
-      if (await TransactionRepository.instance.hasCrossSenderDuplicate(
-        transaction.amount,
-        transaction.date,
-        isExpense: transaction.isExpense,
-      )) {
+      if (transaction.category != SmsConstants.reversalSentinel &&
+          await TransactionRepository.instance.hasCrossSenderDuplicate(
+            transaction.amount,
+            transaction.date,
+            isExpense: transaction.isExpense,
+          )) {
         return;
       }
       final inserted = await TransactionRepository.instance.createSmsTransaction(transaction);
       if (inserted != null) {
+        if (message.address != null && message.address!.isNotEmpty) {
+          await SmsService._autoRegisterSender(message.address!);
+        }
         if (transaction.category == SmsConstants.reversalSentinel) {
           final target = await TransactionRepository.instance.findReversalTarget(transaction.amount, transaction.date);
           if (target != null) {
@@ -1162,7 +1349,11 @@ Future<void> backgroundMessageHandler(SmsMessage message) async {
             title: inserted.isExpense ? '💳 Expense Auto-Imported' : '💰 Income Auto-Imported',
             body: '${inserted.isExpense ? "Spent" : "Received"} ${inserted.amount.toStringAsFixed(0)} • ${inserted.description}',
           );
+          if (inserted.isExpense && !inserted.isTransfer) {
+            await NotificationService.checkBudgetThresholdsForCategory(inserted.category);
+          }
         }
+        await WidgetHelper.updateWidgetData();
       }
     }
   } catch (e) {

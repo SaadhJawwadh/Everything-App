@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+
+    <defs>
+      
+    <filter id="sh_soft" x="-20%" y="-20%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#000000" flood-opacity="0.38"/>
+    </filter>
+    <filter id="sh_phone" x="-15%" y="-10%" width="130%" height="125%">
+      <feDropShadow dx="0" dy="26" stdDeviation="34" flood-color="#070402" flood-opacity="0.56"/>
+    </filter>
+    <filter id="sh_card" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000000" flood-opacity="0.22"/>
+    </filter>
+    <filter id="sh_fab" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#000000" flood-opacity="0.46"/>
+    </filter>
+    
+      <linearGradient id="s3_bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#120E0B"/>
+        <stop offset="55%" stop-color="#211810"/>
+        <stop offset="100%" stop-color="#291E12"/>
+      </linearGradient>
+      <radialGradient id="s3_g1" cx="22%" cy="18%" r="42%">
+        <stop offset="0%" stop-color="#F0B87E" stop-opacity="0.22"/>
+        <stop offset="100%" stop-color="#F0B87E" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="s3_g2" cx="84%" cy="76%" r="44%">
+        <stop offset="0%" stop-color="#64D97B" stop-opacity="0.14"/>
+        <stop offset="100%" stop-color="#64D97B" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+
+    <rect width="1080" height="1920" fill="url(#s3_bg)"/>
+    <rect width="1080" height="1920" fill="url(#s3_g1)"/>
+    <rect width="1080" height="1920" fill="url(#s3_g2)"/>
+
+    <g><rect x="354.5" y="82" width="371.0" height="46" rx="23.0" fill="#332314" stroke="#A67649" stroke-width="1.3"/><text x="540.0" y="110.95" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" fill="#F0B87E" text-anchor="middle" letter-spacing="1.8">INSIGHTS &amp; SPLIT BILLS</text></g>
+    <text x="540" y="214" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="68" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="-1.8">Visual Insights &amp;</text>
+    <text x="540" y="290" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="68" font-weight="700" fill="#F0B87E" text-anchor="middle" letter-spacing="-1.8">Effortless Splits</text>
+    <text x="540" y="352" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="26.5" font-weight="400" fill="#C4B5A9" text-anchor="middle">Spending charts, category budgets &amp; offline receipt OCR</text>
+
+    
+    <g>
+      <defs>
+        <clipPath id="scr3">
+          <rect x="150" y="428" width="780" height="1520" rx="48"/>
+        </clipPath>
+      </defs>
+      <rect x="948" y="658" width="6" height="92" rx="3" fill="#524337" opacity="0.8"/>
+      <rect x="948" y="778" width="6" height="148" rx="3" fill="#524337" opacity="0.8"/>
+      <rect x="130" y="408" width="820" height="1560" rx="64"
+            fill="#1C1714" stroke="#524337" stroke-width="2.5" filter="url(#sh_phone)"/>
+      <rect x="150" y="428" width="780" height="1520" rx="48" fill="#19120C"/>
+      <g clip-path="url(#scr3)">
+        
+    <rect x="150" y="428" width="780" height="162" fill="#211A14"/>
+    <text x="180" y="526" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="34" font-weight="700" fill="#F5EBE3" text-anchor="start" letter-spacing="-0.6">Finances</text>
+    <g><rect x="180" y="540" width="218" height="36" rx="18.0" fill="#33261A" stroke="#59422C" stroke-width="1.0"/><g transform="translate(194.00,548.00) scale(0.7500)"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="#F0B87E" stroke-width="2.0"/><line x1="3.5" y1="10" x2="20.5" y2="10" stroke="#F0B87E" stroke-width="2.0"/><line x1="8" y1="3" x2="8" y2="6.8" stroke="#F0B87E" stroke-width="2.0" stroke-linecap="round"/><line x1="16" y1="3" x2="16" y2="6.8" stroke="#F0B87E" stroke-width="2.0" stroke-linecap="round"/></g><text x="220" y="563.075" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14.5" font-weight="600" fill="#F0B87E" text-anchor="start">Dec 1 – Dec 30</text></g>
+    <g transform="translate(364.00,549.00) scale(0.7500)"><path d="M6.5 9.5L12 15l5.5-5.5" fill="none" stroke="#F0B87E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g transform="translate(814.00,526.00) scale(1.0833)"><line x1="12" y1="5" x2="12" y2="19" stroke="#F5EBE3" stroke-width="2.2" stroke-linecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke="#F5EBE3" stroke-width="2.2" stroke-linecap="round"/></g>
+    <g transform="translate(864.00,526.00) scale(1.0833)"><circle cx="12" cy="5.5" r="1.7" fill="#F5EBE3"/><circle cx="12" cy="12" r="1.7" fill="#F5EBE3"/><circle cx="12" cy="18.5" r="1.7" fill="#F5EBE3"/></g>
+
+    <!-- 3-Tab Segmented Bar (Insights active) -->
+    <rect x="176" y="604" width="728" height="54" rx="27" fill="#1D1611" stroke="#463A31" stroke-width="1.2"/>
+    <path d="M 445.00 608.00 H 635.00 A 23.00 23.00 0 0 1 658.00 631.00 V 631.00 A 23.00 23.00 0 0 1 635.00 654.00 H 445.00 A 23.00 23.00 0 0 1 422.00 631.00 V 631.00 A 23.00 23.00 0 0 1 445.00 608.00 Z" fill="#5A4028"/>
+    <g transform="translate(242.00,620.00) scale(0.9167)"><path d="M5.5 3.5h13v17l-2.2-1.5-2.1 1.5-2.2-1.5-2.2 1.5-2.1-1.5-2.2 1.5v-17z" fill="none" stroke="#C4B5A9" stroke-width="2.0" stroke-linejoin="round"/><line x1="9" y1="8.5" x2="15" y2="8.5" stroke="#C4B5A9" stroke-width="2.0" stroke-linecap="round"/><line x1="9" y1="12.5" x2="15" y2="12.5" stroke="#C4B5A9" stroke-width="2.0" stroke-linecap="round"/></g>
+    <text x="272" y="638" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="500" fill="#C4B5A9" text-anchor="start">Ledger</text>
+    <g transform="translate(482.00,620.00) scale(0.9167)"><path d="M3.5 16.5l5.5-5.5 3.8 3.8L20 7.5" fill="none" stroke="#FFE3BF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 7.5h5v5" fill="none" stroke="#FFE3BF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <text x="512" y="638" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="700" fill="#FFF1DE" text-anchor="start">Insights</text>
+    <g transform="translate(714.00,620.00) scale(0.9167)"><path d="M12 3a9 9 0 1 0 9 9h-9V3z" fill="none" stroke="#C4B5A9" stroke-width="2.0" stroke-linejoin="round"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15V3.5z" fill="none" stroke="#C4B5A9" stroke-width="2.0" stroke-linejoin="round"/></g>
+    <text x="744" y="638" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="500" fill="#C4B5A9" text-anchor="start">Split Bills</text>
+
+    <!-- Donut Breakdown Card -->
+    <g filter="url(#sh_card)">
+      <rect x="176" y="676" width="728" height="284" rx="26" fill="#261E18" stroke="#463A31" stroke-width="1.2"/>
+      <path d="M 345.41 696.05 A 122.00 122.00 0 0 1 452.78 869.10 L 416.46 852.35 A 82.00 82.00 0 0 0 344.29 736.03 Z" fill="#F0B87E"/><path d="M 449.76 875.21 A 122.00 122.00 0 0 1 284.54 925.62 L 303.38 890.34 A 82.00 82.00 0 0 0 414.43 856.45 Z" fill="#64D97B"/><path d="M 278.62 922.25 A 122.00 122.00 0 0 1 224.54 785.04 L 263.05 795.85 A 82.00 82.00 0 0 0 299.40 888.07 Z" fill="#E0A4EB"/><path d="M 226.56 778.54 A 122.00 122.00 0 0 1 271.09 718.73 L 294.34 751.28 A 82.00 82.00 0 0 0 264.41 791.48 Z" fill="#90CAF9"/><path d="M 276.74 714.92 A 122.00 122.00 0 0 1 338.59 696.05 L 339.71 736.03 A 82.00 82.00 0 0 0 298.14 748.72 Z" fill="#F3A79C"/>
+      <text x="342" y="796" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="500" fill="#C4B5A9" text-anchor="middle">Total Spent</text>
+      <text x="342" y="830" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="24" font-weight="700" fill="#F5EBE3" text-anchor="middle" style="font-variant-numeric: tabular-nums;">Rs. 148.5k</text>
+      <text x="342" y="854" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="500" fill="#98897E" text-anchor="middle">5 categories</text>
+      <circle cx="524" cy="728" r="7" fill="#F0B87E"/><text x="542" y="734" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="500" fill="#F5EBE3" text-anchor="start">Food &amp; Dining</text><text x="874" y="734" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="700" fill="#F5EBE3" text-anchor="end" style="font-variant-numeric: tabular-nums;">32%</text><circle cx="524" cy="772" r="7" fill="#64D97B"/><text x="542" y="778" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="500" fill="#F5EBE3" text-anchor="start">Groceries</text><text x="874" y="778" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="700" fill="#F5EBE3" text-anchor="end" style="font-variant-numeric: tabular-nums;">26%</text><circle cx="524" cy="816" r="7" fill="#E0A4EB"/><text x="542" y="822" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="500" fill="#F5EBE3" text-anchor="start">Bills &amp; Housing</text><text x="874" y="822" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="700" fill="#F5EBE3" text-anchor="end" style="font-variant-numeric: tabular-nums;">22%</text><circle cx="524" cy="860" r="7" fill="#90CAF9"/><text x="542" y="866" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="500" fill="#F5EBE3" text-anchor="start">Transport</text><text x="874" y="866" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="700" fill="#F5EBE3" text-anchor="end" style="font-variant-numeric: tabular-nums;">11%</text><circle cx="524" cy="904" r="7" fill="#F3A79C"/><text x="542" y="910" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="500" fill="#F5EBE3" text-anchor="start">Subscriptions</text><text x="874" y="910" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="700" fill="#F5EBE3" text-anchor="end" style="font-variant-numeric: tabular-nums;">9%</text>
+    </g>
+
+    <!-- Connected Category Budget Rows -->
+    <text x="186" y="998" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="700" fill="#98897E" text-anchor="start" letter-spacing="1.2">CATEGORY BUDGETS</text>
+    <text x="896" y="998" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="700" fill="#64D97B" text-anchor="end">On Track</text>
+    <path d="M 198.00 1012.00 H 882.00 A 22.00 22.00 0 0 1 904.00 1034.00 V 1094.00 A 6.00 6.00 0 0 1 898.00 1100.00 H 182.00 A 6.00 6.00 0 0 1 176.00 1094.00 V 1034.00 A 22.00 22.00 0 0 1 198.00 1012.00 Z" fill="#261E18" stroke="#382E26" stroke-width="1"/><circle cx="222" cy="1056" r="22" fill="#3D2B16"/><g transform="translate(210.00,1044.00) scale(1.0000)"><path d="M6 3v7a2.5 2.5 0 0 0 5 0V3M8.5 3v18M17 3v18M17 3c2 2 2 5 2 8h-2" fill="none" stroke="#F0B87E" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g><text x="258" y="1047" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18.5" font-weight="600" fill="#F5EBE3" text-anchor="start">Food &amp; Dining</text><text x="790" y="1047" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="500" fill="#C4B5A9" text-anchor="end" style="font-variant-numeric: tabular-nums;">Rs. 48k / 60k</text><g><rect x="806" y="1027" width="72" height="28" rx="14.0" fill="#453017"/><text x="842.0" y="1045.725" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="700" fill="#FFE0B2" text-anchor="middle">80%</text></g><rect x="258" y="1068" width="576" height="10" rx="5" fill="#3B3027"/><rect x="258" y="1068" width="460.8" height="10" rx="5" fill="#F0B87E"/>
+    <path d="M 182.00 1104.00 H 898.00 A 6.00 6.00 0 0 1 904.00 1110.00 V 1186.00 A 6.00 6.00 0 0 1 898.00 1192.00 H 182.00 A 6.00 6.00 0 0 1 176.00 1186.00 V 1110.00 A 6.00 6.00 0 0 1 182.00 1104.00 Z" fill="#261E18" stroke="#382E26" stroke-width="1"/><circle cx="222" cy="1148" r="22" fill="#1D3822"/><g transform="translate(210.00,1136.00) scale(1.0000)"><path d="M3 4h2.5l2.2 10.5h10.2l2-7.5H7.2" fill="none" stroke="#64D97B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="18.8" r="1.4" fill="#64D97B"/><circle cx="16.8" cy="18.8" r="1.4" fill="#64D97B"/></g><text x="258" y="1139" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18.5" font-weight="600" fill="#F5EBE3" text-anchor="start">Groceries</text><text x="790" y="1139" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="500" fill="#C4B5A9" text-anchor="end" style="font-variant-numeric: tabular-nums;">Rs. 38.5k / 50k</text><g><rect x="806" y="1119" width="72" height="28" rx="14.0" fill="#21381F"/><text x="842.0" y="1137.725" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="700" fill="#9CF0AC" text-anchor="middle">77%</text></g><rect x="258" y="1160" width="576" height="10" rx="5" fill="#3B3027"/><rect x="258" y="1160" width="443.5" height="10" rx="5" fill="#64D97B"/>
+    <path d="M 182.00 1196.00 H 898.00 A 6.00 6.00 0 0 1 904.00 1202.00 V 1278.00 A 6.00 6.00 0 0 1 898.00 1284.00 H 182.00 A 6.00 6.00 0 0 1 176.00 1278.00 V 1202.00 A 6.00 6.00 0 0 1 182.00 1196.00 Z" fill="#261E18" stroke="#382E26" stroke-width="1"/><circle cx="222" cy="1240" r="22" fill="#1F2E3D"/><g transform="translate(210.00,1228.00) scale(1.0000)"><rect x="5" y="3.5" width="14" height="14" rx="2.5" fill="none" stroke="#90CAF9" stroke-width="2.1"/><line x1="5" y1="11.5" x2="19" y2="11.5" stroke="#90CAF9" stroke-width="2.1"/><circle cx="8.5" cy="14.6" r="1.1" fill="#90CAF9"/><circle cx="15.5" cy="14.6" r="1.1" fill="#90CAF9"/><line x1="7.5" y1="17.5" x2="6.5" y2="20.5" stroke="#90CAF9" stroke-width="2.1" stroke-linecap="round"/><line x1="16.5" y1="17.5" x2="17.5" y2="20.5" stroke="#90CAF9" stroke-width="2.1" stroke-linecap="round"/></g><text x="258" y="1231" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18.5" font-weight="600" fill="#F5EBE3" text-anchor="start">Transport</text><text x="790" y="1231" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="500" fill="#C4B5A9" text-anchor="end" style="font-variant-numeric: tabular-nums;">Rs. 16k / 25k</text><g><rect x="806" y="1211" width="72" height="28" rx="14.0" fill="#1C324A"/><text x="842.0" y="1229.725" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="700" fill="#C7E5FF" text-anchor="middle">64%</text></g><rect x="258" y="1252" width="576" height="10" rx="5" fill="#3B3027"/><rect x="258" y="1252" width="368.6" height="10" rx="5" fill="#90CAF9"/>
+    <path d="M 182.00 1288.00 H 898.00 A 6.00 6.00 0 0 1 904.00 1294.00 V 1354.00 A 22.00 22.00 0 0 1 882.00 1376.00 H 198.00 A 22.00 22.00 0 0 1 176.00 1354.00 V 1294.00 A 6.00 6.00 0 0 1 182.00 1288.00 Z" fill="#261E18" stroke="#382E26" stroke-width="1"/><circle cx="222" cy="1332" r="22" fill="#38223C"/><g transform="translate(210.00,1320.00) scale(1.0000)"><rect x="4" y="5" width="16" height="14" rx="2.5" fill="none" stroke="#E0A4EB" stroke-width="2.1"/><polygon points="10,9 15.5,12 10,15" fill="#E0A4EB"/></g><text x="258" y="1323" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18.5" font-weight="600" fill="#F5EBE3" text-anchor="start">Subscriptions</text><text x="790" y="1323" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="500" fill="#C4B5A9" text-anchor="end" style="font-variant-numeric: tabular-nums;">Rs. 14k / 20k</text><g><rect x="806" y="1303" width="72" height="28" rx="14.0" fill="#402546"/><text x="842.0" y="1321.725" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="700" fill="#F0CDF7" text-anchor="middle">70%</text></g><rect x="258" y="1344" width="576" height="10" rx="5" fill="#3B3027"/><rect x="258" y="1344" width="403.2" height="10" rx="5" fill="#E0A4EB"/>
+
+    <!-- Split Bills & Offline OCR Card -->
+    <g filter="url(#sh_card)">
+      <rect x="176" y="1408" width="728" height="330" rx="26" fill="#2A2018" stroke="#6E4E2E" stroke-width="1.3"/>
+      <circle cx="224" cy="1462" r="24" fill="#42301C"/>
+      <g transform="translate(211.00,1449.00) scale(1.0833)"><path d="M5.5 3.5h13v17l-2.2-1.5-2.1 1.5-2.2-1.5-2.2 1.5-2.1-1.5-2.2 1.5v-17z" fill="none" stroke="#F0B87E" stroke-width="2.1" stroke-linejoin="round"/><line x1="9" y1="8.5" x2="15" y2="8.5" stroke="#F0B87E" stroke-width="2.1" stroke-linecap="round"/><line x1="9" y1="12.5" x2="15" y2="12.5" stroke="#F0B87E" stroke-width="2.1" stroke-linecap="round"/></g>
+      <text x="262" y="1456" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="22" font-weight="700" fill="#F5EBE3" text-anchor="start" letter-spacing="-0.3">Friday Dinner Split</text>
+      <text x="262" y="1482" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="400" fill="#C4B5A9" text-anchor="start">You paid Rs. 12,600 · Split 3 ways</text>
+      <g><rect x="736" y="1442" width="142" height="34" rx="17.0" fill="#21381F" stroke="#64D97B" stroke-width="1.0"/><g transform="translate(748.00,1450.00) scale(0.7500)"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" fill="none" stroke="#9CF0AC" stroke-width="2.1" stroke-linecap="round"/><line x1="7" y1="12" x2="17" y2="12" stroke="#9CF0AC" stroke-width="2.1" stroke-linecap="round"/></g><text x="771" y="1463.725" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="700" fill="#9CF0AC" text-anchor="start">Offline OCR</text></g>
+
+      <rect x="202" y="1512" width="676" height="58" rx="14" fill="#1F1711" stroke="#463A31" stroke-width="1"/>
+      <text x="224" y="1547" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15" font-weight="500" fill="#C4B5A9" text-anchor="start">Scanned receipt total: Rs. 12,600.00</text>
+      <text x="856" y="1547" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15.5" font-weight="700" fill="#F0B87E" text-anchor="end" style="font-variant-numeric: tabular-nums;">Rs. 4,200 / ea</text>
+
+      <rect x="202" y="1588" width="328" height="62" rx="16" fill="#332319" stroke="#8C5A30" stroke-width="1"/>
+      <circle cx="234" cy="1619" r="18" fill="#57391E"/>
+      <text x="234" y="1625" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15" font-weight="700" fill="#FFE0B2" text-anchor="middle">A</text>
+      <text x="264" y="1614" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="600" fill="#F5EBE3" text-anchor="start">Alex</text>
+      <text x="264" y="1636" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="500" fill="#F0B87E" text-anchor="start">Owes Rs. 4,200</text>
+
+      <rect x="550" y="1588" width="328" height="62" rx="16" fill="#21381F" stroke="#3B6336" stroke-width="1"/>
+      <circle cx="582" cy="1619" r="18" fill="#2A4A28"/>
+      <text x="582" y="1625" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="15" font-weight="700" fill="#9CF0AC" text-anchor="middle">M</text>
+      <text x="612" y="1614" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16.5" font-weight="600" fill="#F5EBE3" text-anchor="start">Maya</text>
+      <text x="612" y="1636" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="500" fill="#64D97B" text-anchor="start">Settled · Paid</text>
+
+      <g><rect x="202" y="1668" width="676" height="46" rx="23.0" fill="#6E4414" stroke="#D9A16B" stroke-width="1.1"/><text x="540.0" y="1696.6" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="700" fill="#FFF1DE" text-anchor="middle">Send Itemized Payment Reminder</text></g>
+    </g>
+
+    <rect x="150" y="1774" width="780" height="174" fill="#211A14"/><g transform="translate(265.00,1799.00) scale(1.2500)"><rect x="5" y="3.5" width="14" height="17" rx="2.5" fill="none" stroke="#98897E" stroke-width="1.9"/><line x1="8.5" y1="8.5" x2="15.5" y2="8.5" stroke="#98897E" stroke-width="1.9" stroke-linecap="round"/><line x1="8.5" y1="12.5" x2="15.5" y2="12.5" stroke="#98897E" stroke-width="1.9" stroke-linecap="round"/><line x1="8.5" y1="16.5" x2="12.5" y2="16.5" stroke="#98897E" stroke-width="1.9" stroke-linecap="round"/></g><text x="280" y="1860" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="500" fill="#98897E" text-anchor="middle">Notes</text><rect x="484" y="1792" width="112" height="44" rx="22" fill="#5A4028"/><g transform="translate(525.00,1799.00) scale(1.2500)"><rect x="3" y="6" width="18" height="13" rx="2.8" fill="none" stroke="#FBE2C8" stroke-width="2.1"/><circle cx="16.5" cy="12.5" r="1.5" fill="#FBE2C8"/><path d="M6 6l8-2.5V6" fill="none" stroke="#FBE2C8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g><text x="540" y="1860" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="600" fill="#F5EBE3" text-anchor="middle">Finances</text><g transform="translate(785.00,1799.00) scale(1.2500)"><path d="M12 20s-7.5-4.7-7.5-10.2A4.4 4.4 0 0 1 12 6.8a4.4 4.4 0 0 1 7.5 3c0 5.5-7.5 10.2-7.5 10.2z" fill="none" stroke="#98897E" stroke-width="1.9" stroke-linejoin="round"/></g><text x="800" y="1860" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="500" fill="#98897E" text-anchor="middle">Health</text>
+    
+        <text x="198" y="466" font-family="Google Sans Flex, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18" font-weight="600" fill="#F5EBE3" text-anchor="start" style="font-variant-numeric: tabular-nums;">9:41</text>
+        <circle cx="540.0" cy="459" r="12" fill="#0B0806" stroke="#302720" stroke-width="1.5"/>
+        <circle cx="538.0" cy="457" r="3.2" fill="#4A3E36" opacity="0.7"/>
+        <g transform="translate(808,450)">
+          <rect x="0" y="12" width="4" height="7" rx="1.2" fill="#F5EBE3"/>
+          <rect x="6" y="9" width="4" height="10" rx="1.2" fill="#F5EBE3"/>
+          <rect x="12" y="5" width="4" height="14" rx="1.2" fill="#F5EBE3"/>
+          <rect x="18" y="2" width="4" height="17" rx="1.2" fill="#F5EBE3" opacity="0.35"/>
+          <path d="M31 7.5a12 12 0 0 1 16 0" fill="none" stroke="#F5EBE3" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M34 11.2a7.5 7.5 0 0 1 10 0" fill="none" stroke="#F5EBE3" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="39" cy="15.8" r="2" fill="#F5EBE3"/>
+          <rect x="56" y="4" width="26" height="14" rx="3.5" fill="none" stroke="#F5EBE3" stroke-width="1.8" opacity="0.75"/>
+          <rect x="59" y="7" width="18" height="8" rx="1.8" fill="#F5EBE3"/>
+          <rect x="83" y="8" width="2.5" height="6" rx="1" fill="#F5EBE3" opacity="0.75"/>
+        </g>
+        <rect x="456.0" y="1892" width="168" height="6" rx="3" fill="#F5EBE3" opacity="0.38"/>
+      </g>
+      <rect x="150" y="428" width="780" height="1520" rx="48" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1.5"/>
+    </g>
+    
+    
+</svg>

@@ -61,6 +61,22 @@ class HybridLocalAiService implements LocalAiService {
     _cachedMerchantHistory = null;
   }
 
+  /// Deterministically resolves a merchant's previously learned category from
+  /// user transaction history (independent of AI hardware availability).
+  Future<String?> lookupLearnedCategory(
+    String rawDescription, {
+    List<String>? validCategories,
+  }) async {
+    final normalizedMerchant = LiteRtService.normalizeMerchantText(rawDescription);
+    if (normalizedMerchant.isEmpty) return null;
+    final learned = await _lookupMerchantCategory(normalizedMerchant);
+    if (learned == null || learned.isEmpty) return null;
+    if (validCategories != null && !validCategories.contains(learned)) {
+      return null;
+    }
+    return learned;
+  }
+
   /// Classifies a transaction's category using Personal History (SQLite) first,
   /// then Tier 1 LiteRT / MediaPipe semantic embeddings.
   Future<String?> classifyTransactionCategory({

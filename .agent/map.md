@@ -509,12 +509,17 @@ sequenceDiagram
         $$\text{buildNumber} = (\text{major} \times 10000) + (\text{minor} \times 100) + \text{patch}$$
     *   **YAML Updates**: Replaces version in `pubspec.yaml`.
     *   **Automated Tagging**: Commits changes, tags release, and pushes tag to GitHub, triggering CI/CD.
-*   **Play Store Assets (`distribution/playstore_assets/`)**:
-    *   `00_feature_graphic_banner.jpg`: 1024×500 promotional hero banner.
-    *   `01_playstore_notes_editor.jpg`: Notes and Quill editor mockup card.
-    *   `02_playstore_sms_ledger_trends.jpg`: Smart SMS Ledger and Spending Trend mockup card.
-    *   `03_playstore_donut_breakdown.jpg`: Interactive Donut chart and category budgets mockup card.
-    *   `04_playstore_offline_privacy_sync.jpg`: Zero-cloud privacy and P2P Wi-Fi sync mockup card.
+*   **Play Store Assets (`distribution/playstore_assets/` & `distribution/PLAY_STORE_LISTING.md`)**:
+    *   `build_playstore_vectors.py`: Generates 8 XML-validated SVG vector sources (`svg/*.svg`) matched to the real Material You Warm Espresso-Amber UI and renders opaque 24-bit RGB PNG exports with bundled Google Sans Flex via headless Chrome Playwright.
+    *   `00_feature_graphic_banner.png` (`1024×500`): Promotional hero banner showcasing Shopping List, Local Vault, Net cash flow (`Rs.`), P2P Sync & Private Health.
+    *   `01_playstore_notes_checklists.png` (`1080×1920`): Real-UI Notes screen with `6/8 Done` checklist progress, completion banners, tables & Split FAB.
+    *   `02_playstore_sms_ledger_trends.png` (`1080×1920`): Real-UI Finances Ledger (`+Rs. 92,482.70`), `Daily ⇄ Savings` dual-account hero, segmented tabs & Split FAB.
+    *   `03_playstore_budgets_split_bills.png` (`1080×1920`): Insights Donut breakdown (`Rs. 148.5k`), category budgets & Split Bills offline OCR card.
+    *   `04_playstore_modular_automation.png` (`1080×1920`): Real-UI Finances & Health Modules screen with M3 Expressive switches & SMS automation rules.
+    *   `05_playstore_privacy_p2p_sync.png` (`1080×1920`): Real-UI Settings / Local Vault hub (`App Lock`, `Backup`, `Gemini Nano` & connected groups).
+    *   `06_playstore_health_wellness.png` (`1080×1920`): Private on-device Cycle & Wellness tracker with discreet lock-screen alerts.
+    *   `07_playstore_editor_ai_widgets.png` (`1080×1920`): Rich editor, trailing Gemini Nano AI Assist button & Material You Home widgets.
+    *   `distribution/PLAY_STORE_LISTING.md`: Bilingual (`en-US` and `ta-IN`) Play Store titles, short/full descriptions, and screenshot caption index.
 *   **Automated Real-World Test Suites**:
     *   `test/note_migration_and_split_sync_test.dart`: Validates Google Keep JSON & Markdown batch import, empty checklist boundary isolation, and Split Bills 2-way ledger synchronization.
     *   `test/top_bar_search_and_sms_24h_sync_test.dart`: Validates Top Bar transaction search mode, 24-hour default SMS scan engine, persistent real-time sync progress banner, and top app bar action symmetry.
