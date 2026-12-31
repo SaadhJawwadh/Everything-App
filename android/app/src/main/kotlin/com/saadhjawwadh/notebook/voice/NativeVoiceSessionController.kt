@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.sqrt
 
 /**
@@ -49,6 +50,7 @@ class NativeVoiceSessionController(private val appContext: Context) {
     }
     private val processor = VoiceTranscriptProcessor()
     private val isRecording = AtomicBoolean(false)
+    private val sessionGen = AtomicLong(0L)
 
     @Volatile private var listener: Listener? = null
     @Volatile private var state: State = State.IDLE
@@ -82,6 +84,8 @@ class NativeVoiceSessionController(private val appContext: Context) {
     fun isActive(): Boolean =
         state == State.LOADING || state == State.LISTENING || state == State.FINALIZING
 
+    fun isFinalizing(): Boolean = state == State.FINALIZING
+
     fun setListener(l: Listener?) {
         listener = l
     }
@@ -90,28 +94,31 @@ class NativeVoiceSessionController(private val appContext: Context) {
         if (isActive()) return
         mainHandler.removeCallbacks(evictRunnable)
 
+        val currentGen = sessionGen.get()
         if (!VoiceNativeStore.hasRequiredModels(appContext)) {
-            emitError("Download a voice language pack in Everything App first.")
+            emitError("Download a voice language pack in Everything App first.", currentGen)
             return
         }
         if (!TinyAsrNative.ensureLoaded()) {
-            emitError("Offline voice engine could not be loaded on this device.")
+            emitError("Offline voice engine could not be loaded on this device.", currentGen)
             return
         }
 
         val installed = VoiceNativeStore.getInstalledLanguages(appContext)
         val vadPath = VoiceNativeStore.getVadPath(appContext)
         if (installed.isEmpty() || vadPath == null) {
-            emitError("Voice model files are missing.")
+            emitError("Voice model files are missing.", currentGen)
             return
         }
 
         val paraPath = VoiceNativeStore.getParaPath(appContext)
         val lidPath = VoiceNativeStore.getLidPath(appContext)
         val chosen = requestedLanguage ?: VoiceNativeStore.getActiveLanguage(appContext)
+        val gen = sessionGen.incrementAndGet()
 
-        updateState(State.LOADING)
+        updateState(State.LOADING, gen)
         engineExecutor.execute {
+            if (sessionGen.get() != gen) return@execute
             freeActiveSessionOnEngine()
             processor.reset()
             autoDetectSamples.clear()
@@ -123,31 +130,33 @@ class NativeVoiceSessionController(private val appContext: Context) {
             val useAuto = chosen == "auto" && installed.size >= 2 && lidPath != null
             if (useAuto) {
                 awaitingAutoDetect = true
-                emitLanguage("auto")
-                updateState(State.LISTENING)
-                startAudioCapture()
+                emitLanguage("auto", gen)
+                updateState(State.LISTENING, gen)
+                startAudioCapture(gen)
             } else {
                 val target = installed.firstOrNull {
                     it.code.equals(chosen, ignoreCase = true)
                 } ?: installed.first()
                 awaitingAutoDetect = false
-                if (openSessionForLanguageOnEngine(target)) {
-                    emitLanguage(target.code)
-                    updateState(State.LISTENING)
-                    startAudioCapture()
+                if (openSessionForLanguageOnEngine(target, gen)) {
+                    emitLanguage(target.code, gen)
+                    updateState(State.LISTENING, gen)
+                    startAudioCapture(gen)
                 }
             }
         }
     }
 
     fun stopAndFinalize() {
-        if (!isActive()) return
+        if (state != State.LOADING && state != State.LISTENING) return
+        val gen = sessionGen.get()
         stopAudioCapture()
-        updateState(State.FINALIZING)
+        updateState(State.FINALIZING, gen)
         engineExecutor.execute {
+            if (sessionGen.get() != gen) return@execute
             try {
                 if (awaitingAutoDetect) {
-                    runAutoDetectAndReplayOnEngine()
+                    runAutoDetectAndReplayOnEngine(gen, emitPartial = false)
                 }
                 if (activeSessionPtr != 0L) {
                     val eventsJson = TinyAsrNative.nativeFinishSession(activeSessionPtr)
@@ -156,30 +165,46 @@ class NativeVoiceSessionController(private val appContext: Context) {
                 }
                 val removeFillers = VoiceNativeStore.isFillerCleanupEnabled(appContext)
                 val finalRaw = processor.snapshot().fullText
+                processor.reset()
                 val polished = VoiceTranscriptProcessor.polishTranscript(finalRaw, removeFillers)
-                updateState(State.IDLE)
+                if (sessionGen.get() != gen) return@execute
+                updateState(State.IDLE, gen)
                 scheduleIdleEviction()
-                mainHandler.post { listener?.onFinalTranscript(polished) }
+                mainHandler.post {
+                    if (sessionGen.get() == gen) {
+                        listener?.onFinalTranscript(polished)
+                    }
+                }
             } catch (e: Throwable) {
                 freeActiveSessionOnEngine()
-                emitError(e.message ?: "Voice finalization failed.")
+                processor.reset()
+                if (sessionGen.get() == gen) {
+                    emitError(e.message ?: "Voice finalization failed.", gen)
+                }
             }
         }
     }
 
     fun cancel() {
+        val gen = sessionGen.incrementAndGet()
         stopAudioCapture()
+        state = State.IDLE
+        mainHandler.post {
+            if (sessionGen.get() == gen) {
+                listener?.onStateChanged(State.IDLE)
+            }
+        }
         engineExecutor.execute {
             awaitingAutoDetect = false
             autoDetectSamples.clear()
             freeActiveSessionOnEngine()
             processor.reset()
-            updateState(State.IDLE)
             scheduleIdleEviction()
         }
     }
 
     fun release() {
+        sessionGen.incrementAndGet()
         stopAudioCapture()
         mainHandler.removeCallbacks(evictRunnable)
         listener = null
@@ -191,11 +216,11 @@ class NativeVoiceSessionController(private val appContext: Context) {
         engineExecutor.shutdown()
     }
 
-    private fun openSessionForLanguageOnEngine(lang: VoiceLanguageConfig): Boolean {
+    private fun openSessionForLanguageOnEngine(lang: VoiceLanguageConfig, gen: Long): Boolean {
         val packPath = VoiceNativeStore.getPackPath(appContext, lang.packFile)
         val vadPath = sessionVadPath
         if (packPath == null || vadPath == null) {
-            emitError("Language pack for ${lang.name} is missing.")
+            emitError("Language pack for ${lang.name} is missing.", gen)
             return false
         }
 
@@ -203,7 +228,7 @@ class NativeVoiceSessionController(private val appContext: Context) {
             freeLoadedModelOnlyOnEngine()
             val ptr = TinyAsrNative.nativeLoadModel(packPath, vadPath, sessionParaPath)
             if (ptr == 0L) {
-                emitError("Could not load ${lang.name} voice model.")
+                emitError("Could not load ${lang.name} voice model.", gen)
                 return false
             }
             cachedModelPtr = ptr
@@ -213,14 +238,14 @@ class NativeVoiceSessionController(private val appContext: Context) {
 
         val sessionPtr = TinyAsrNative.nativeStartSession(cachedModelPtr, lang.code, null, null)
         if (sessionPtr == 0L) {
-            emitError("Could not start recognition for ${lang.name}.")
+            emitError("Could not start recognition for ${lang.name}.", gen)
             return false
         }
         activeSessionPtr = sessionPtr
         return true
     }
 
-    private fun runAutoDetectAndReplayOnEngine() {
+    private fun runAutoDetectAndReplayOnEngine(gen: Long, emitPartial: Boolean) {
         awaitingAutoDetect = false
         val candidates = sessionLanguages
         if (candidates.isEmpty()) return
@@ -248,15 +273,27 @@ class NativeVoiceSessionController(private val appContext: Context) {
             }
         }
 
-        if (openSessionForLanguageOnEngine(resolved)) {
-            emitLanguage(resolved.code)
+        if (sessionGen.get() != gen) {
+            autoDetectSamples.clear()
+            return
+        }
+
+        if (openSessionForLanguageOnEngine(resolved, gen)) {
+            emitLanguage(resolved.code, gen)
             if (autoDetectSamples.isNotEmpty()) {
                 val replay = autoDetectSamples.toFloatArray()
                 autoDetectSamples.clear()
                 val json = TinyAsrNative.nativePushAudio(activeSessionPtr, replay, replay.size)
                 if (json != null) {
                     val snap = processor.applyEventsJson(json)
-                    mainHandler.post { listener?.onPartialTranscript(snap.fullText) }
+                    if (emitPartial && isRecording.get() && state == State.LISTENING && sessionGen.get() == gen) {
+                        val partial = snap.fullText
+                        mainHandler.post {
+                            if (sessionGen.get() == gen && state == State.LISTENING) {
+                                listener?.onPartialTranscript(partial)
+                            }
+                        }
+                    }
                 }
             }
         } else {
@@ -265,7 +302,8 @@ class NativeVoiceSessionController(private val appContext: Context) {
     }
 
     @SuppressLint("MissingPermission")
-    private fun startAudioCapture() {
+    private fun startAudioCapture(gen: Long) {
+        if (sessionGen.get() != gen) return
         stopAudioCapture()
         val minBuf = AudioRecord.getMinBufferSize(
             SAMPLE_RATE,
@@ -273,7 +311,7 @@ class NativeVoiceSessionController(private val appContext: Context) {
             AudioFormat.ENCODING_PCM_16BIT
         )
         if (minBuf == AudioRecord.ERROR || minBuf == AudioRecord.ERROR_BAD_VALUE) {
-            emitError("Microphone does not support 16 kHz recording.")
+            emitError("Microphone does not support 16 kHz recording.", gen)
             return
         }
 
@@ -285,7 +323,7 @@ class NativeVoiceSessionController(private val appContext: Context) {
         }
         if (recorder == null || recorder.state != AudioRecord.STATE_INITIALIZED) {
             recorder?.release()
-            emitError("Could not access the microphone.")
+            emitError("Could not access the microphone.", gen)
             return
         }
 
@@ -297,10 +335,10 @@ class NativeVoiceSessionController(private val appContext: Context) {
             try {
                 recorder.startRecording()
                 if (recorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
-                    emitError("Microphone failed to start.")
+                    emitError("Microphone failed to start.", gen)
                     return@Thread
                 }
-                while (isRecording.get()) {
+                while (isRecording.get() && sessionGen.get() == gen) {
                     val read = recorder.read(shortBuf, 0, CHUNK_SAMPLES)
                     if (read > 0) {
                         val floats = FloatArray(read)
@@ -312,20 +350,34 @@ class NativeVoiceSessionController(private val appContext: Context) {
                         }
                         val rms = sqrt(sumSq / read).toFloat()
                         val level = (rms * 4.5f).coerceIn(0f, 1f)
-                        mainHandler.post { listener?.onAudioLevel(level) }
+                        if (isRecording.get() && sessionGen.get() == gen) {
+                            mainHandler.post {
+                                if (sessionGen.get() == gen && isRecording.get()) {
+                                    listener?.onAudioLevel(level)
+                                }
+                            }
+                        }
 
                         engineExecutor.execute {
+                            if (sessionGen.get() != gen) return@execute
                             if (!isRecording.get() && state != State.FINALIZING) return@execute
                             if (awaitingAutoDetect) {
                                 for (s in floats) autoDetectSamples.add(s)
                                 if (autoDetectSamples.size >= AUTO_DETECT_TARGET_SAMPLES) {
-                                    runAutoDetectAndReplayOnEngine()
+                                    runAutoDetectAndReplayOnEngine(gen, emitPartial = true)
                                 }
                             } else if (activeSessionPtr != 0L) {
                                 val json = TinyAsrNative.nativePushAudio(activeSessionPtr, floats, read)
                                 if (json != null) {
                                     val snap = processor.applyEventsJson(json)
-                                    mainHandler.post { listener?.onPartialTranscript(snap.fullText) }
+                                    if (isRecording.get() && state == State.LISTENING && sessionGen.get() == gen) {
+                                        val partial = snap.fullText
+                                        mainHandler.post {
+                                            if (sessionGen.get() == gen && state == State.LISTENING) {
+                                                listener?.onPartialTranscript(partial)
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -334,10 +386,10 @@ class NativeVoiceSessionController(private val appContext: Context) {
                     }
                 }
             } catch (_: SecurityException) {
-                emitError("Microphone permission denied.")
+                emitError("Microphone permission denied.", gen)
             } catch (e: Exception) {
-                if (isRecording.get()) {
-                    emitError(e.message ?: "Audio capture error.")
+                if (isRecording.get() && sessionGen.get() == gen) {
+                    emitError(e.message ?: "Audio capture error.", gen)
                 }
             } finally {
                 isRecording.set(false)
@@ -430,20 +482,33 @@ class NativeVoiceSessionController(private val appContext: Context) {
         mainHandler.postDelayed(evictRunnable, IDLE_EVICT_MS)
     }
 
-    private fun updateState(newState: State) {
+    private fun updateState(newState: State, gen: Long) {
+        if (sessionGen.get() != gen) return
         state = newState
-        mainHandler.post { listener?.onStateChanged(newState) }
+        mainHandler.post {
+            if (sessionGen.get() == gen) {
+                listener?.onStateChanged(newState)
+            }
+        }
     }
 
-    private fun emitLanguage(code: String) {
-        mainHandler.post { listener?.onLanguageResolved(code) }
+    private fun emitLanguage(code: String, gen: Long) {
+        if (sessionGen.get() != gen) return
+        mainHandler.post {
+            if (sessionGen.get() == gen) {
+                listener?.onLanguageResolved(code)
+            }
+        }
     }
 
-    private fun emitError(message: String) {
+    private fun emitError(message: String, gen: Long) {
+        if (sessionGen.get() != gen) return
         state = State.ERROR
         mainHandler.post {
-            listener?.onStateChanged(State.ERROR)
-            listener?.onError(message)
+            if (sessionGen.get() == gen) {
+                listener?.onStateChanged(State.ERROR)
+                listener?.onError(message)
+            }
         }
     }
 }

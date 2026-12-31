@@ -4,7 +4,7 @@ class VoiceTranscriptPolish {
   VoiceTranscriptPolish._();
 
   static final RegExp _fillerWords = RegExp(
-    r'(?:^|\s)(?:um+|uh+|er+|ah+|hmm+)(?=[,.!?;:\s]|$)',
+    r'(^|[ \t\n])(?:um+|uh+|er+|ah+|hmm+)(?=[,.!?;:\s]|$)',
     caseSensitive: false,
   );
   static final RegExp _dupShortWord = RegExp(
@@ -12,15 +12,15 @@ class VoiceTranscriptPolish {
     caseSensitive: false,
   );
   static final RegExp _multiSpaces = RegExp(r'[ \t]{2,}');
-  static final RegExp _spaceBeforePunct = RegExp(r'\s+([.,!?;:])');
-  static final RegExp _doubleComma = RegExp(r',\s*,+');
+  static final RegExp _spaceBeforePunct = RegExp(r'[ \t]+([.,!?;:])');
+  static final RegExp _doubleComma = RegExp(r',[ \t]*,+');
   static final RegExp _sentenceCap = RegExp(r'(^|[.!?]\s+|\n+)([a-z])');
 
   static String polish(String raw, {required bool removeFillers}) {
     var text = raw.trim();
     if (text.isEmpty || !removeFillers) return text;
 
-    text = text.replaceAll(_fillerWords, ' ');
+    text = text.replaceAllMapped(_fillerWords, (m) => m.group(1)!);
     text = text.replaceAllMapped(_dupShortWord, (m) => m.group(1)!);
     text = text.replaceAll(_doubleComma, ',');
     text = text.replaceAllMapped(_spaceBeforePunct, (m) => m.group(1)!);

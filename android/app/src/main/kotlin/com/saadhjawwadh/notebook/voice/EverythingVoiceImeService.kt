@@ -29,6 +29,11 @@ import com.saadhjawwadh.notebook.R
  */
 class EverythingVoiceImeService : InputMethodService(), NativeVoiceSessionController.Listener {
 
+    private enum class PostFinalizeAction {
+        ENTER_OR_ACTION,
+        FORCE_NEWLINE
+    }
+
     private var controller: NativeVoiceSessionController? = null
     private var rootView: View? = null
     private var transcriptView: TextView? = null
@@ -37,8 +42,10 @@ class EverythingVoiceImeService : InputMethodService(), NativeVoiceSessionContro
     private var levelBar: ProgressBar? = null
     private var micButton: View? = null
     private var micLabel: TextView? = null
+    private var sendBtn: ImageButton? = null
     private var isPasswordField: Boolean = false
-    private var lastComposing: String = ""
+    private var liveTranscript: String = ""
+    private var pendingPostFinalizeAction: PostFinalizeAction? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -65,21 +72,26 @@ class EverythingVoiceImeService : InputMethodService(), NativeVoiceSessionContro
         levelBar = view.findViewById(R.id.ime_voice_level)
         micButton = view.findViewById(R.id.ime_btn_mic)
         micLabel = view.findViewById(R.id.ime_btn_mic_label)
+        sendBtn = view.findViewById(R.id.ime_btn_send)
 
         langPill?.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             val next = VoiceNativeStore.cycleLanguage(this)
             langPill?.text = VoiceNativeStore.formatLanguagePill(this, next)
             if (controller?.isActive() == true) {
-                controller?.cancel()
-                clearComposing()
+                cancelActiveDictation()
                 controller?.start(next)
             }
         }
 
         setupBtn?.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            openVoiceSettings()
+            if (controller?.isActive() == true) {
+                cancelActiveDictation()
+                refreshHeaderAndStatus()
+            } else {
+                openVoiceSettings()
+            }
         }
 
         view.findViewById<ImageButton>(R.id.ime_btn_switch_kb)?.setOnClickListener {
@@ -95,17 +107,22 @@ class EverythingVoiceImeService : InputMethodService(), NativeVoiceSessionContro
         val backspaceBtn = view.findViewById<ImageButton>(R.id.ime_btn_backspace)
         backspaceBtn?.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            deleteOneCharOrComposing()
+            handleBackspaceTap()
         }
         backspaceBtn?.setOnLongClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-            deletePreviousWord()
+            handleBackspaceLongPress()
             true
         }
 
-        view.findViewById<ImageButton>(R.id.ime_btn_send)?.setOnClickListener {
+        sendBtn?.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            commitCurrentActionOrNewline()
+            handleEnterKey(forceNewline = false)
+        }
+        sendBtn?.setOnLongClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            handleEnterKey(forceNewline = true)
+            true
         }
 
         refreshHeaderAndStatus()
@@ -115,16 +132,19 @@ class EverythingVoiceImeService : InputMethodService(), NativeVoiceSessionContro
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         isPasswordField = isPasswordInput(info)
-        lastComposing = ""
-        refreshHeaderAndStatus()
+        if (!restarting || isPasswordField) {
+            cancelActiveDictation()
+        }
+        val behavior = VoiceImeHelper.resolveEnterAction(info?.imeOptions ?: 0, info?.inputType ?: 0)
+        sendBtn?.contentDescription = VoiceImeHelper.resolveEnterContentDescription(behavior)
+        if (!restarting || controller?.isActive() != true) {
+            refreshHeaderAndStatus()
+        }
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
-        if (controller?.isActive() == true) {
-            controller?.cancel()
-        }
-        clearComposing()
+        cancelActiveDictation()
     }
 
     override fun onDestroy() {
@@ -149,10 +169,12 @@ class EverythingVoiceImeService : InputMethodService(), NativeVoiceSessionContro
             return
         }
         val ctrl = controller ?: return
+        if (ctrl.isFinalizing()) return
         if (ctrl.isActive()) {
             ctrl.stopAndFinalize()
         } else {
-            lastComposing = ""
+            pendingPostFinalizeAction = null
+            liveTranscript = ""
             ctrl.start(VoiceNativeStore.getActiveLanguage(this))
         }
     }
@@ -204,10 +226,7 @@ class EverythingVoiceImeService : InputMethodService(), NativeVoiceSessionContro
             PackageManager.PERMISSION_GRANTED
 
     private fun switchBackToPreviousKeyboard() {
-        if (controller?.isActive() == true) {
-            controller?.cancel()
-            clearComposing()
-        }
+        cancelActiveDictation()
         val switched = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             switchToPreviousInputMethod()
         } else {
@@ -227,17 +246,41 @@ class EverythingVoiceImeService : InputMethodService(), NativeVoiceSessionContro
         startActivity(intent)
     }
 
-    private fun deleteOneCharOrComposing() {
-        val ic = currentInputConnection ?: return
-        if (lastComposing.isNotEmpty()) {
-            ic.finishComposingText()
-            lastComposing = ""
+    private fun handleBackspaceTap() {
+        if (controller?.isActive() == true) {
+            val hadLiveText = liveTranscript.isNotBlank()
+            cancelActiveDictation()
+            if (hadLiveText) {
+                transcriptView?.text = "Dictation cleared."
+                return
+            }
         }
+        val ic = currentInputConnection ?: return
+        val selected = ic.getSelectedText(0)
+        if (!selected.isNullOrEmpty()) {
+            ic.commitText("", 1)
+            return
+        }
+        ic.finishComposingText()
         ic.deleteSurroundingText(1, 0)
     }
 
-    private fun deletePreviousWord() {
+    private fun handleBackspaceLongPress() {
+        if (controller?.isActive() == true) {
+            val hadLiveText = liveTranscript.isNotBlank()
+            cancelActiveDictation()
+            if (hadLiveText) {
+                transcriptView?.text = "Dictation cleared."
+                return
+            }
+        }
         val ic = currentInputConnection ?: return
+        val selected = ic.getSelectedText(0)
+        if (!selected.isNullOrEmpty()) {
+            ic.commitText("", 1)
+            return
+        }
+        ic.finishComposingText()
         val before = ic.getTextBeforeCursor(40, 0)?.toString() ?: return
         if (before.isEmpty()) return
         val trimmed = before.trimEnd()
@@ -248,21 +291,46 @@ class EverythingVoiceImeService : InputMethodService(), NativeVoiceSessionContro
         }
     }
 
-    private fun commitCurrentActionOrNewline() {
+    private fun handleEnterKey(forceNewline: Boolean) {
+        val ctrl = controller
+        if (ctrl != null && ctrl.isActive()) {
+            pendingPostFinalizeAction = if (forceNewline) {
+                PostFinalizeAction.FORCE_NEWLINE
+            } else {
+                PostFinalizeAction.ENTER_OR_ACTION
+            }
+            if (!ctrl.isFinalizing()) {
+                ctrl.stopAndFinalize()
+            }
+            return
+        }
+        executeEnterAction(forceNewline)
+    }
+
+    private fun executeEnterAction(forceNewline: Boolean) {
         val ic = currentInputConnection ?: return
-        val sent = ic.performEditorAction(
-            (currentInputEditorInfo?.imeOptions ?: 0) and EditorInfo.IME_MASK_ACTION
+        ic.finishComposingText()
+        val info = currentInputEditorInfo
+        val behavior = VoiceImeHelper.resolveEnterAction(
+            imeOptions = info?.imeOptions ?: 0,
+            inputType = info?.inputType ?: 0,
+            forceNewline = forceNewline
         )
-        if (!sent) {
-            ic.commitText("\n", 1)
+        when (behavior) {
+            VoiceImeHelper.EnterBehavior.Newline -> ic.commitText("\n", 1)
+            is VoiceImeHelper.EnterBehavior.EditorAction -> {
+                if (!ic.performEditorAction(behavior.actionId)) {
+                    ic.commitText("\n", 1)
+                }
+            }
         }
     }
 
-    private fun clearComposing() {
-        if (lastComposing.isNotEmpty()) {
-            currentInputConnection?.setComposingText("", 1)
-            currentInputConnection?.finishComposingText()
-            lastComposing = ""
+    private fun cancelActiveDictation() {
+        pendingPostFinalizeAction = null
+        liveTranscript = ""
+        if (controller?.isActive() == true) {
+            controller?.cancel()
         }
     }
 
@@ -271,24 +339,34 @@ class EverythingVoiceImeService : InputMethodService(), NativeVoiceSessionContro
             NativeVoiceSessionController.State.LOADING -> {
                 transcriptView?.text = "Loading offline voice model..."
                 micLabel?.setText(R.string.voice_ime_stop)
+                setupBtn?.text = "Cancel"
+                micButton?.alpha = 1.0f
             }
             NativeVoiceSessionController.State.LISTENING -> {
-                if (lastComposing.isEmpty()) {
+                if (liveTranscript.isEmpty()) {
                     transcriptView?.setText(R.string.voice_ime_listening)
                 }
                 micLabel?.setText(R.string.voice_ime_stop)
+                setupBtn?.text = "Cancel"
+                micButton?.alpha = 1.0f
             }
             NativeVoiceSessionController.State.FINALIZING -> {
                 transcriptView?.text = "Polishing..."
                 levelBar?.progress = 0
+                setupBtn?.setText(R.string.voice_ime_setup)
+                micButton?.alpha = 0.7f
             }
             NativeVoiceSessionController.State.IDLE -> {
                 micLabel?.setText(R.string.voice_ime_tap_speak)
                 levelBar?.progress = 0
+                setupBtn?.setText(R.string.voice_ime_setup)
+                micButton?.alpha = if (!isPasswordField && VoiceNativeStore.hasRequiredModels(this) && hasMicPermission()) 1.0f else 0.55f
             }
             NativeVoiceSessionController.State.ERROR -> {
                 micLabel?.setText(R.string.voice_ime_tap_speak)
                 levelBar?.progress = 0
+                setupBtn?.setText(R.string.voice_ime_setup)
+                micButton?.alpha = 1.0f
             }
         }
     }
@@ -302,33 +380,40 @@ class EverythingVoiceImeService : InputMethodService(), NativeVoiceSessionContro
     }
 
     override fun onPartialTranscript(text: String) {
+        if (controller?.getState() != NativeVoiceSessionController.State.LISTENING) return
         if (text.isBlank()) return
-        lastComposing = text
-        transcriptView?.text = text
-        currentInputConnection?.setComposingText(text, 1)
+        liveTranscript = text
+        transcriptView?.text = VoiceImeHelper.formatPreviewTail(text)
     }
 
     override fun onFinalTranscript(text: String) {
         val ic = currentInputConnection
-        if (text.isBlank()) {
-            clearComposing()
+        val queuedAction = pendingPostFinalizeAction
+        pendingPostFinalizeAction = null
+        liveTranscript = ""
+
+        if (text.isNotBlank()) {
+            if (ic != null) {
+                ic.finishComposingText()
+                val before = ic.getTextBeforeCursor(2, 0)?.toString().orEmpty()
+                val toCommit = VoiceImeHelper.formatCommitText(before, text)
+                if (toCommit.isNotEmpty()) {
+                    ic.commitText(toCommit, 1)
+                }
+            }
+            transcriptView?.text = VoiceImeHelper.formatPreviewTail(text)
+        } else {
             transcriptView?.setText(R.string.voice_ime_ready_hint)
-            return
         }
-        if (ic != null) {
-            val before = ic.getTextBeforeCursor(2, 0)?.toString().orEmpty()
-            val needsSpace = before.isNotEmpty() && !before.last().isWhitespace() &&
-                before.last() !in charArrayOf('(', '[', '"')
-            val toCommit = if (needsSpace) " $text" else text
-            ic.commitText(toCommit, 1)
-            ic.finishComposingText()
+
+        if (queuedAction != null) {
+            executeEnterAction(forceNewline = queuedAction == PostFinalizeAction.FORCE_NEWLINE)
         }
-        lastComposing = ""
-        transcriptView?.text = text
     }
 
     override fun onError(message: String) {
-        clearComposing()
+        pendingPostFinalizeAction = null
+        liveTranscript = ""
         transcriptView?.text = message
     }
 }

@@ -34,5 +34,13 @@ void main() {
       );
       expect(result, 'வணக்கம், இது ஒரு சோதனை.');
     });
+
+    test('preserves paragraph breaks when removing filler words', () {
+      final result = VoiceTranscriptPolish.polish(
+        'first line.\n\nuh second line',
+        removeFillers: true,
+      );
+      expect(result, 'First line.\n\nSecond line');
+    });
   });
 }

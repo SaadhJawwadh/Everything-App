@@ -176,9 +176,11 @@ class NoteRepository {
     final nowIso = DateTime.now().toIso8601String();
     final res = await db.transaction((txn) async {
       final res = await txn.update(TableNames.notes, enrichedNote.toMap(), where: '${NoteFields.id} = ?', whereArgs: [enrichedNote.id]);
-      await txn.delete('note_tags', where: 'note_id = ?', whereArgs: [enrichedNote.id]);
-      for (final tag in enrichedNote.tags) {
-        await txn.insert('note_tags', {'note_id': enrichedNote.id, 'tag_name': tag}, conflictAlgorithm: ConflictAlgorithm.ignore);
+      if (res > 0) {
+        await txn.delete('note_tags', where: 'note_id = ?', whereArgs: [enrichedNote.id]);
+        for (final tag in enrichedNote.tags) {
+          await txn.insert('note_tags', {'note_id': enrichedNote.id, 'tag_name': tag}, conflictAlgorithm: ConflictAlgorithm.ignore);
+        }
       }
       final cat = enrichedNote.category.trim();
       if (cat.isNotEmpty && cat != 'Notes' && cat != 'All Notes') {

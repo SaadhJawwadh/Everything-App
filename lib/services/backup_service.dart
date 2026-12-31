@@ -131,8 +131,21 @@ Future<String> generateBackupJson({Map<String, dynamic>? settingsOverride}) asyn
   } catch (_) {}
 
   final notes = await db.query('notes');
+  final validNoteIds = notes
+      .map((n) => n['id']?.toString())
+      .whereType<String>()
+      .where((id) => id.isNotEmpty)
+      .toSet();
   final tags = await db.query('tags');
-  final noteTags = await db.query('note_tags');
+  final rawNoteTags = await db.query('note_tags');
+  final noteTags = rawNoteTags.where((nt) {
+    final noteId = nt['note_id']?.toString();
+    final tagName = nt['tag_name']?.toString();
+    return noteId != null &&
+        validNoteIds.contains(noteId) &&
+        tagName != null &&
+        tagName.isNotEmpty;
+  }).toList();
   final transactions = await db.query('transactions', orderBy: '${TransactionFields.id} ASC');
   final categoryDefinitions = await db.query('category_definitions');
   final smsContacts = await db.query('sms_contacts');
@@ -144,7 +157,16 @@ Future<String> generateBackupJson({Map<String, dynamic>? settingsOverride}) asyn
   List<Map<String, dynamic>> savingsGoals = [];
   try {
     splitBills = await db.query('split_bills');
-    splitParticipants = await db.query('split_participants');
+    final validBillIds = splitBills
+        .map((b) => b['id']?.toString())
+        .whereType<String>()
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    final rawSplitParticipants = await db.query('split_participants');
+    splitParticipants = rawSplitParticipants.where((p) {
+      final billId = p['billId']?.toString();
+      return billId != null && validBillIds.contains(billId);
+    }).toList();
     splitContacts = await db.query('split_contacts');
     savingsGoals = await db.query('savings_goals');
   } catch (_) {}
@@ -1101,29 +1123,31 @@ class BackupService {
         return map;
       }
 
+      Future<void> safeDelete(String table) async {
+        try {
+          await txn.delete(table);
+        } catch (_) {}
+      }
+
       // Clear existing dynamic data to ensure integrity (children before parents for FK safety)
-      await txn.delete('note_tags');
-      await txn.delete('notes');
-      await txn.delete('tags');
-      await txn.delete('transactions');
-      await txn.delete('period_logs');
-      await txn.delete('recurring_rules');
-      try {
-        await txn.delete('split_participants');
-        await txn.delete('split_bills');
-        await txn.delete('split_contacts');
-        await txn.delete('savings_goals');
-      } catch (_) {}
-      try {
-        await txn.delete('deleted_notes');
-        await txn.delete('deleted_transaction_sms_ids');
-        await txn.delete('deleted_transaction_uuids');
-        await txn.delete('deleted_period_logs');
-        await txn.delete('note_versions');
-        await txn.delete('folders');
-        await txn.delete('note_templates');
-        await txn.delete('daily_health_logs');
-      } catch (_) {}
+      await safeDelete('note_tags');
+      await safeDelete('note_versions');
+      await safeDelete('notes');
+      await safeDelete('tags');
+      await safeDelete('transactions');
+      await safeDelete('period_logs');
+      await safeDelete('recurring_rules');
+      await safeDelete('split_participants');
+      await safeDelete('split_bills');
+      await safeDelete('split_contacts');
+      await safeDelete('savings_goals');
+      await safeDelete('deleted_notes');
+      await safeDelete('deleted_transaction_sms_ids');
+      await safeDelete('deleted_transaction_uuids');
+      await safeDelete('deleted_period_logs');
+      await safeDelete('folders');
+      await safeDelete('note_templates');
+      await safeDelete('daily_health_logs');
       // Built-in categories and contacts are kept, but we replace custom ones
       await txn.delete('category_definitions', where: 'isBuiltIn = 0');
       await txn.delete('sms_contacts', where: 'isBuiltIn = 0');
@@ -1211,10 +1235,14 @@ class BackupService {
         }
       }
 
-      if (data.containsKey('notes')) {
+      final insertedNoteIds = <String>{};
+      if (data.containsKey('notes') && data['notes'] is List) {
         final allowedNoteCols = await allowedCols('notes');
         for (final row in data['notes']) {
+          if (row is! Map) continue;
           final map = Map<String, Object?>.from(row)..remove('tags');
+          final id = map['id']?.toString();
+          if (id == null || id.isEmpty) continue;
           if (map['isArchived'] is bool) {
             map['isArchived'] = (map['isArchived'] as bool) ? 1 : 0;
           }
@@ -1224,6 +1252,14 @@ class BackupService {
           if (map['isLocked'] is bool) {
             map['isLocked'] = (map['isLocked'] as bool) ? 1 : 0;
           }
+          map['title'] ??= '';
+          map['content'] ??= '';
+          map['dateCreated'] ??= map['dateModified'] ?? DateTime.now().toIso8601String();
+          map['dateModified'] ??= map['dateCreated'];
+          map['color'] ??= 0;
+          map['isPinned'] ??= 0;
+          map['isArchived'] ??= 0;
+          map['isLocked'] ??= 0;
           if (!map.containsKey('previewText') || map['previewText'] == null) {
             final content = map['content'] as String? ?? '';
             map['previewText'] = RichTextUtils.contentToPlainText(content, maxLines: 6);
@@ -1236,33 +1272,43 @@ class BackupService {
             map['category'] = 'Notes';
           }
           filterCols(map, allowedNoteCols);
+          insertedNoteIds.add(id);
           batch.insert('notes', map, conflictAlgorithm: ConflictAlgorithm.replace);
         }
       }
-      if (data.containsKey('tags')) {
+      if (data.containsKey('tags') && data['tags'] is List) {
         final allowedTagCols = await allowedCols('tags');
         for (final row in data['tags']) {
+          if (row is! Map) continue;
           final map = filterCols(Map<String, Object?>.from(row), allowedTagCols);
           if (map['name'] != null) {
             batch.insert('tags', map, conflictAlgorithm: ConflictAlgorithm.replace);
           }
         }
       }
-      if (data.containsKey('noteTags')) {
+      if (data.containsKey('noteTags') && data['noteTags'] is List) {
         final allowedNtCols = await allowedCols('note_tags');
         for (final row in data['noteTags']) {
+          if (row is! Map) continue;
           final map = filterCols(Map<String, Object?>.from(row), allowedNtCols);
-          final tagName = map['tag_name'] as String?;
-          if (tagName != null && tagName.isNotEmpty) {
-            batch.insert('tags', {'name': tagName, 'color': 0xFF607D8B}, conflictAlgorithm: ConflictAlgorithm.ignore);
+          final noteId = map['note_id']?.toString();
+          final tagName = map['tag_name']?.toString();
+          if (noteId == null ||
+              noteId.isEmpty ||
+              !insertedNoteIds.contains(noteId) ||
+              tagName == null ||
+              tagName.isEmpty) {
+            continue;
           }
+          batch.insert('tags', {'name': tagName, 'color': 0xFF607D8B}, conflictAlgorithm: ConflictAlgorithm.ignore);
           batch.insert('note_tags', map, conflictAlgorithm: ConflictAlgorithm.replace);
         }
-      } else if (data.containsKey('notes')) {
+      } else if (data.containsKey('notes') && data['notes'] is List) {
         for (final row in data['notes']) {
-          final id = row['id'] as String?;
+          if (row is! Map) continue;
+          final id = row['id']?.toString();
           final tagsJson = row['tags'] as String?;
-          if (id != null && tagsJson != null) {
+          if (id != null && id.isNotEmpty && insertedNoteIds.contains(id) && tagsJson != null) {
             try {
               final List<dynamic> tags = jsonDecode(tagsJson);
               for (final tag in tags) {
@@ -1322,14 +1368,24 @@ class BackupService {
           batch.insert('period_logs', map, conflictAlgorithm: ConflictAlgorithm.replace);
         }
       }
+      final insertedBillIds = <String>{};
       if (data.containsKey('splitBills') && data['splitBills'] is List) {
         final allowedBillCols = await allowedCols('split_bills');
         for (final row in data['splitBills']) {
           if (row is Map) {
             final map = Map<String, Object?>.from(row);
+            final id = map['id']?.toString();
+            if (id == null || id.isEmpty) continue;
             if (map['isPayerUser'] is bool) {
               map['isPayerUser'] = (map['isPayerUser'] as bool) ? 1 : 0;
             }
+            map['title'] ??= '';
+            map['totalAmount'] ??= 0.0;
+            map['payerName'] ??= 'You';
+            map['date'] ??= DateTime.now().toIso8601String();
+            map['isPayerUser'] ??= 1;
+            map['splitMode'] ??= 'equal';
+            map['status'] ??= 'unsettled';
             final rawTxId = map['transactionId'];
             final int? oldTxId = rawTxId is int ? rawTxId : int.tryParse(rawTxId?.toString() ?? '');
             final txUuid = map['transactionUuid']?.toString();
@@ -1337,6 +1393,7 @@ class BackupService {
                 (txUuid != null && txUuid.isNotEmpty ? txUuidToNewId[txUuid] : null) ??
                 (oldTxId != null ? txOldToNewId[oldTxId] : null);
             filterCols(map, allowedBillCols);
+            insertedBillIds.add(id);
             batch.insert('split_bills', map, conflictAlgorithm: ConflictAlgorithm.replace);
           }
         }
@@ -1346,9 +1403,21 @@ class BackupService {
         for (final row in data['splitParticipants']) {
           if (row is Map) {
             final map = Map<String, Object?>.from(row);
+            final id = map['id']?.toString();
+            final billId = map['billId']?.toString();
+            if (id == null ||
+                id.isEmpty ||
+                billId == null ||
+                billId.isEmpty ||
+                !insertedBillIds.contains(billId)) {
+              continue;
+            }
             if (map['hasPaid'] is bool) {
               map['hasPaid'] = (map['hasPaid'] as bool) ? 1 : 0;
             }
+            map['contactName'] ??= '';
+            map['shareAmount'] ??= 0.0;
+            map['hasPaid'] ??= 0;
             final rawSettleId = map['settlementTransactionId'];
             final int? oldSettleId =
                 rawSettleId is int ? rawSettleId : int.tryParse(rawSettleId?.toString() ?? '');

@@ -82,11 +82,11 @@ class VoiceTranscriptProcessor {
 
     companion object {
         private val LEADING_PUNCT = Regex("^[.,!?;:%\\)\\]}»。？！，、；：]")
-        private val FILLER_WORDS = Regex("(?i)(?:^|\\s)(?:um+|uh+|er+|ah+|hmm+)(?=[,.!?;:\\s]|$)")
+        private val FILLER_WORDS = Regex("(?i)(^|[ \\t\\n])(?:um+|uh+|er+|ah+|hmm+)(?=[,.!?;:\\s]|$)")
         private val DUP_SHORT_WORD = Regex("(?i)\\b(the|a|an|to|and|i|is|it)\\s+\\1\\b")
         private val MULTI_SPACES = Regex("[ \\t]{2,}")
-        private val SPACE_BEFORE_PUNCT = Regex("\\s+([.,!?;:])")
-        private val DOUBLE_COMMA = Regex(",\\s*,+")
+        private val SPACE_BEFORE_PUNCT = Regex("[ \\t]+([.,!?;:])")
+        private val DOUBLE_COMMA = Regex(",[ \\t]*,+")
         private val SENTENCE_CAP = Regex("(^|[.!?]\\s+|\\n+)([a-z])")
 
         fun joinWords(words: List<TranscriptWord>): String {
@@ -126,7 +126,7 @@ class VoiceTranscriptProcessor {
             if (text.isEmpty()) return ""
             if (!removeFillers) return text
 
-            text = text.replace(FILLER_WORDS, " ")
+            text = text.replace(FILLER_WORDS, "$1")
             text = text.replace(DUP_SHORT_WORD, "$1")
             text = text.replace(DOUBLE_COMMA, ",")
             text = text.replace(SPACE_BEFORE_PUNCT, "$1")

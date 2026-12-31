@@ -104,6 +104,8 @@ dependencies {
 
     // Tier 1 On-Device Semantic Embeddings (MediaPipe Tasks Text + Universal Sentence Encoder)
     implementation("com.google.mediapipe:tasks-text:0.10.32")
+
+    testImplementation("junit:junit:4.13.2")
 }
 
 tasks.matching { it.name.contains("AarMetadata") }.configureEach {

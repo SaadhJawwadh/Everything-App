@@ -1660,14 +1660,18 @@ class P2pSyncService {
     if (decoded is! Map<String, dynamic>) return rawJson;
     if (!syncNotes) {
       decoded.remove('notes');
+      decoded.remove('tags');
       decoded.remove('noteTags');
       decoded.remove('folders');
       decoded.remove('noteTemplates');
+      decoded.remove('deletedNotes');
       decoded.remove('deletedNoteIds');
     }
     if (!syncFinances) {
       decoded.remove('transactions');
       decoded.remove('categories');
+      decoded.remove('categoryDefinitions');
+      decoded.remove('smsContacts');
       decoded.remove('recurringRules');
       decoded.remove('splitBills');
       decoded.remove('splitParticipants');
