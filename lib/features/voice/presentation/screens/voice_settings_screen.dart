@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/services/app_haptics.dart';
 import '../../../../core/theme/app_layout.dart';
@@ -10,10 +11,12 @@ import '../../../../core/ui/app_snack_bar.dart';
 import '../../../../core/ui/expressive_sliver_app_bar.dart';
 import '../../../../core/ui/expressive_wavy_progress.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../screens/app_lock_screen.dart';
 import '../../../../widgets/settings_widgets.dart';
 import '../../../settings/providers/settings_provider.dart';
 import '../../data/voice_model_catalog.dart';
 import '../../providers/voice_dictation_provider.dart';
+import '../../services/voice_system_bridge.dart';
 import '../widgets/voice_dictation_bar.dart';
 
 class VoiceSettingsScreen extends StatefulWidget {
@@ -25,7 +28,8 @@ class VoiceSettingsScreen extends StatefulWidget {
   State<VoiceSettingsScreen> createState() => _VoiceSettingsScreenState();
 }
 
-class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
+class _VoiceSettingsScreenState extends State<VoiceSettingsScreen>
+    with WidgetsBindingObserver {
   final TextEditingController _searchController = TextEditingController();
   final Set<String> _draftLanguages = {};
   bool _includeParagrapher = true;
@@ -33,17 +37,33 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
   bool _showAllLanguages = false;
   String _searchQuery = '';
   bool _initializedDraft = false;
+  SystemVoiceStatus _systemStatus = const SystemVoiceStatus();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final settings = context.read<SettingsProvider>();
       final voice = context.read<VoiceDictationProvider>();
       voice.refreshStorageState(settings: settings);
       _seedDraft(settings);
+      _refreshSystemStatus();
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshSystemStatus();
+    }
+  }
+
+  Future<void> _refreshSystemStatus() async {
+    final status = await VoiceSystemBridge.getStatus();
+    if (!mounted) return;
+    setState(() => _systemStatus = status);
   }
 
   void _seedDraft(SettingsProvider settings) {
@@ -67,6 +87,7 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _searchController.dispose();
     super.dispose();
   }
@@ -124,6 +145,82 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
         icon: Icons.error_outline_rounded,
       );
     }
+  }
+
+  Future<void> _toggleFloatingBubble(
+    BuildContext context,
+    SettingsProvider settings,
+    VoiceDictationProvider voice,
+    bool enabled,
+  ) async {
+    if (!enabled) {
+      await VoiceSystemBridge.stopFloatingBubble();
+      await settings.setVoiceFloatingBubbleEnabled(false);
+      await voice.syncNativeConfig(settings: settings);
+      await _refreshSystemStatus();
+      return;
+    }
+
+    if (!voice.hasRequiredPacks) {
+      AppSnackBar.show(
+        context,
+        message: 'Download at least one voice language pack first.',
+        icon: Icons.download_outlined,
+      );
+      return;
+    }
+
+    var micGranted = await Permission.microphone.status.isGranted;
+    if (!micGranted) {
+      final req = await Permission.microphone.request();
+      micGranted = req.isGranted;
+    }
+    if (!micGranted) {
+      if (!context.mounted) return;
+      AppSnackBar.show(
+        context,
+        message: 'Microphone permission is needed for the floating voice bubble.',
+        icon: Icons.mic_off_outlined,
+      );
+      return;
+    }
+
+    final status = await VoiceSystemBridge.getStatus();
+    if (!status.canDrawOverlays) {
+      if (!context.mounted) return;
+      final confirmed = await AppDialog.showConfirm(
+        context: context,
+        title: 'Allow Floating Voice Bubble?',
+        message:
+            'Shows a draggable offline mic button over other apps so you can dictate anywhere. It never reads your screen or passwords.',
+        confirmLabel: 'Allow Overlay',
+      );
+      if (confirmed != true || !context.mounted) return;
+      AppLockScreen.ignoreNextResumeLock();
+      await VoiceSystemBridge.requestOverlayPermission();
+      return;
+    }
+
+    await voice.syncNativeConfig(settings: settings);
+    final started = await VoiceSystemBridge.startFloatingBubble();
+    if (!context.mounted) return;
+    if (started) {
+      await settings.setVoiceFloatingBubbleEnabled(true);
+      await voice.syncNativeConfig(settings: settings);
+      if (!context.mounted) return;
+      AppSnackBar.show(
+        context,
+        message: 'Floating voice bubble started.',
+        icon: Icons.check_circle_rounded,
+      );
+    } else {
+      AppSnackBar.show(
+        context,
+        message: 'Could not start floating bubble. Check overlay permission.',
+        icon: Icons.error_outline_rounded,
+      );
+    }
+    await _refreshSystemStatus();
   }
 
   Future<void> _confirmDeletePack(
@@ -359,7 +456,7 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                                 border: InputBorder.none,
                                 enabledBorder: InputBorder.none,
                                 focusedBorder: InputBorder.none,
-                                hintText: 'Search 70+ languages (e.g. Tamil, Sinhala)',
+                                hintText: 'Search 70+ languages...',
                                 prefixIcon: const Icon(Icons.search_rounded),
                                 suffixIcon: _searchQuery.isNotEmpty
                                     ? IconButton(
@@ -591,6 +688,70 @@ class _VoiceSettingsScreenState extends State<VoiceSettingsScreen> {
                           ],
                         ],
                       ),
+                    ),
+                    const SizedBox(height: AppLayout.spaceXL),
+
+                    // Use Across Other Apps (Play-Store-Safe Voice Keyboard + Floating Bubble)
+                    SettingsSection(
+                      title: 'Use Across Other Apps',
+                      icon: Icons.open_in_new_rounded,
+                      accentColor: colorScheme.primary,
+                      children: [
+                        SettingsSwitchTile(
+                          icon: Icons.auto_fix_high_rounded,
+                          iconColor: colorScheme.primary,
+                          title: 'Filler-Word Cleanup',
+                          subtitle: 'Removes "um", "uh", and repeated words',
+                          value: settings.voiceFillerCleanup,
+                          onChanged: (enabled) async {
+                            await settings.setVoiceFillerCleanup(enabled);
+                            await voice.syncNativeConfig(settings: settings);
+                          },
+                        ),
+                        SettingsTile(
+                          icon: Icons.keyboard_voice_outlined,
+                          iconColor: colorScheme.tertiary,
+                          title: 'Voice Keyboard',
+                          subtitle: _systemStatus.isImeSelected
+                              ? 'Active system voice keyboard'
+                              : (_systemStatus.isImeEnabled
+                                  ? 'Enabled · Tap to switch in other apps'
+                                  : 'Official Android voice keyboard'),
+                          valueBadge: _systemStatus.isImeSelected
+                              ? 'Active'
+                              : (_systemStatus.isImeEnabled ? 'Enabled' : 'Setup'),
+                          isHighlighted:
+                              widget.highlightSettingId == 'system_voice_keyboard',
+                          showArrow: true,
+                          onTap: () async {
+                            AppHaptics.selectionClick();
+                            await voice.syncNativeConfig(settings: settings);
+                            if (_systemStatus.isImeEnabled) {
+                              await VoiceSystemBridge.showImePicker();
+                            } else {
+                              AppLockScreen.ignoreNextResumeLock();
+                              await VoiceSystemBridge.openImeSettings();
+                            }
+                          },
+                        ),
+                        SettingsSwitchTile(
+                          icon: Icons.bubble_chart_outlined,
+                          iconColor: colorScheme.secondary,
+                          title: 'Floating Voice Bubble',
+                          subtitle: _systemStatus.isBubbleRunning
+                              ? 'Running over other apps · Copy or save notes in 1 tap'
+                              : 'Draggable mic button over other apps (also in Quick Settings)',
+                          isHighlighted:
+                              widget.highlightSettingId == 'floating_voice_bubble',
+                          value: _systemStatus.isBubbleRunning,
+                          onChanged: (enabled) => _toggleFloatingBubble(
+                            context,
+                            settings,
+                            voice,
+                            enabled,
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: AppLayout.spaceXL),
 

@@ -1,5 +1,8 @@
 extern crate tinyasr;
 
+#[cfg(target_os = "android")]
+mod jni;
+
 use std::ffi::{CStr, c_char, c_void};
 use std::fs;
 use std::thread;

@@ -198,6 +198,23 @@ class SettingsSearchIndex {
       icon: Icons.translate_rounded,
       keywords: ['voice languages', 'speech packs', 'download voice', 'tamil', 'sinhala', 'english', 'tinypar', 'tinylid'],
     ),
+    SettingsIndexItem(
+      id: 'system_voice_keyboard',
+      title: 'Everything Voice Keyboard',
+      subtitle: 'Dictate offline inside WhatsApp, Gmail, Chrome, and any app',
+      section: 'Features',
+      icon: Icons.keyboard_voice_outlined,
+      keywords: ['voice keyboard', 'ime', 'wispr', 'whisper flow', 'other apps', 'whatsapp', 'system voice'],
+    ),
+    SettingsIndexItem(
+      id: 'floating_voice_bubble',
+      title: 'Floating Voice Bubble',
+      subtitle: 'Optional draggable offline mic bubble over other apps',
+      section: 'Features',
+      icon: Icons.bubble_chart_outlined,
+      keywords: ['floating bubble', 'overlay', 'wispr flow', 'mic bubble', 'quick tile', 'filler cleanup'],
+      settingKey: 'voiceFloatingBubbleEnabled',
+    ),
 
     // 3. Finances & Health
     SettingsIndexItem(

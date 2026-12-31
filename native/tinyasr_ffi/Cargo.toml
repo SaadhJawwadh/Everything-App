@@ -12,6 +12,9 @@ crate-type = ["cdylib"]
 [dependencies]
 tinyasr = { path = "../vendor/tinyasr", features = ["std", "c-api"] }
 
+[target.'cfg(target_os = "android")'.dependencies]
+jni-sys = "0.3.1"
+
 [profile.release]
 opt-level = 3
 lto = "thin"

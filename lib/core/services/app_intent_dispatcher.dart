@@ -23,6 +23,7 @@ import '../../features/notes/providers/note_provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../screens/app_lock_screen.dart';
 import '../../features/settings/presentation/screens/sections/finances_settings_screen.dart';
+import '../../features/voice/presentation/screens/voice_settings_screen.dart';
 import '../../features/settings/providers/settings_provider.dart';
 import '../../features/sync/presentation/screens/p2p_sync_screen.dart';
 import '../../utils/quill_checklist_helper.dart';
@@ -331,6 +332,9 @@ class AppIntentDispatcher {
       } else if (action == 'open_finance_settings') {
         resetToRootRoute();
         await AppRouter.push(context, const FinancesSettingsScreen());
+      } else if (action == 'open_voice_settings') {
+        resetToRootRoute();
+        await AppRouter.push(context, const VoiceSettingsScreen());
       } else if (action == 'new_note') {
         switchToNotesIfAvailable();
         await AppRouter.push(context, NoteEditorScreen(

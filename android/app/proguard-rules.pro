@@ -127,3 +127,4 @@
 -dontwarn com.google.auto.value.**
 -keep class com.saadhjawwadh.notebook.LiteRtChannelHandler { *; }
 -keep class com.saadhjawwadh.notebook.VoiceAudioStreamHandler { *; }
+-keep class com.saadhjawwadh.notebook.voice.** { *; }

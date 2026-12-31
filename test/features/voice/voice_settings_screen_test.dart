@@ -77,5 +77,15 @@ void main() {
     // 2 languages, still only 1 shared ASR pack + VAD + tinypar + tinylid = 4 packs
     expect(updatedSummary, contains('2 languages'));
     expect(updatedSummary, contains('4 packs to download'));
+
+    // Scroll down to verify Play-Store-safe system-wide voice controls
+    await tester.scrollUntilVisible(
+      find.text('Voice Keyboard'),
+      250,
+      scrollable: listScrollable,
+    );
+    expect(find.text('Use Across Other Apps'), findsOneWidget);
+    expect(find.text('Filler-Word Cleanup'), findsOneWidget);
+    expect(find.text('Floating Voice Bubble'), findsOneWidget);
   });
 }

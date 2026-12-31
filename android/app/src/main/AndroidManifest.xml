@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
     <!-- Local Network & P2P Device Sync Permissions (LocalSend Engine) -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -257,6 +260,38 @@
                 <action android:name="com.saadhjawwadh.notebook.ACTION_UNDO_APPFUNCTION" />
             </intent-filter>
         </receiver>
+
+        <!-- Play-Store-Safe System-Wide Offline Voice Input Method (TinyASR) -->
+        <service
+            android:name=".voice.EverythingVoiceImeService"
+            android:label="@string/voice_ime_label"
+            android:permission="android.permission.BIND_INPUT_METHOD"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/everything_voice_ime" />
+        </service>
+
+        <!-- Optional Wispr Flow-Style Floating Offline Voice Bubble -->
+        <service
+            android:name=".voice.FloatingVoiceBubbleService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <!-- Android Quick Settings Tile for Floating Offline Voice Bubble -->
+        <service
+            android:name=".voice.VoiceQuickTileService"
+            android:label="@string/voice_tile_label"
+            android:icon="@drawable/ic_voice_mic"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
     </application>
     <!-- Required to query activities that can process text, see:

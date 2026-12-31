@@ -6,6 +6,8 @@ import '../data/voice_model_storage.dart';
 import '../services/tinyasr_ffi_bridge.dart';
 import '../services/tinyasr_worker.dart';
 import '../services/voice_audio_source.dart';
+import '../services/voice_system_bridge.dart';
+import '../services/voice_transcript_polish.dart';
 
 enum VoiceDictationStatus {
   idle,
@@ -104,6 +106,9 @@ class VoiceDictationProvider extends ChangeNotifier {
       _diskUsageBytes = await _storage.totalDiskUsageBytes();
       _storageInitialized = true;
       await targetSettings?.setHasInstalledVoicePacks(hasRequiredPacks);
+      if (targetSettings != null) {
+        await VoiceSystemBridge.syncConfig(targetSettings, _installedPackIds);
+      }
       notifyListeners();
     } catch (e) {
       debugPrint('Voice storage refresh failed: $e');
@@ -226,6 +231,7 @@ class VoiceDictationProvider extends ChangeNotifier {
     }
     await targetSettings.setHasInstalledVoicePacks(true);
     await targetSettings.setVoiceInputEnabled(true);
+    await VoiceSystemBridge.syncConfig(targetSettings, _installedPackIds);
   }
 
   void cancelDownload() {
@@ -378,7 +384,8 @@ class VoiceDictationProvider extends ChangeNotifier {
         const Duration(seconds: 6),
         onTimeout: () => _fullText,
       );
-      return result.trim();
+      final removeFillers = _settings?.voiceFillerCleanup ?? true;
+      return VoiceTranscriptPolish.polish(result, removeFillers: removeFillers);
     } finally {
       _finishCompleter = null;
       if (_status == VoiceDictationStatus.finalizing) {
@@ -446,6 +453,13 @@ class VoiceDictationProvider extends ChangeNotifier {
           break;
       }
     });
+  }
+
+  Future<void> syncNativeConfig({SettingsProvider? settings}) async {
+    final targetSettings = settings ?? _settings;
+    if (targetSettings != null) {
+      await VoiceSystemBridge.syncConfig(targetSettings, _installedPackIds);
+    }
   }
 
   @override

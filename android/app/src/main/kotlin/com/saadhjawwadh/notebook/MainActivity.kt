@@ -23,6 +23,7 @@ import androidx.core.content.FileProvider
 import java.io.File
 import java.io.FileOutputStream
 import android.net.wifi.WifiManager
+import com.saadhjawwadh.notebook.voice.VoiceSystemChannelHandler
 
 class MainActivity: FlutterFragmentActivity() {
     private val CHANNEL = "com.saadhjawwadh.notebook/device_lock"
@@ -39,6 +40,7 @@ class MainActivity: FlutterFragmentActivity() {
     private var hasPublishedWidgetPreviews = false
     private var liteRtHandler: LiteRtChannelHandler? = null
     private var voiceAudioHandler: VoiceAudioStreamHandler? = null
+    private var voiceSystemHandler: VoiceSystemChannelHandler? = null
 
     companion object {
         private var instance: MainActivity? = null
@@ -138,6 +140,14 @@ class MainActivity: FlutterFragmentActivity() {
             "com.saadhjawwadh.notebook.VIEW_BUDGETS" -> pendingWidgetAction = "view_budgets"
             "com.saadhjawwadh.notebook.VIEW_SPLIT_BILLS" -> pendingWidgetAction = "view_split_bills"
             "com.saadhjawwadh.notebook.OPEN_FINANCE_SETTINGS" -> pendingWidgetAction = "open_finance_settings"
+            "com.saadhjawwadh.notebook.OPEN_VOICE_SETTINGS" -> pendingWidgetAction = "open_voice_settings"
+            "com.saadhjawwadh.notebook.VOICE_NEW_NOTE" -> {
+                val text = intent.getStringExtra("voice_note_text")
+                if (!text.isNullOrEmpty()) {
+                    pendingSharedText = text
+                    pendingWidgetAction = "process_text"
+                }
+            }
             "com.saadhjawwadh.notebook.VIEW_TRENDS" -> pendingWidgetAction = "view_trends"
             "com.saadhjawwadh.notebook.NEW_NOTE" -> pendingWidgetAction = "new_note"
             "com.saadhjawwadh.notebook.NEW_CHECKLIST_NOTE" -> pendingWidgetAction = "new_checklist_note"
@@ -242,6 +252,8 @@ class MainActivity: FlutterFragmentActivity() {
         liteRtHandler = null
         voiceAudioHandler?.dispose()
         voiceAudioHandler = null
+        voiceSystemHandler?.dispose()
+        voiceSystemHandler = null
         releaseMulticastLock()
         multicastLock = null
         if (instance == this) {
@@ -289,6 +301,9 @@ class MainActivity: FlutterFragmentActivity() {
             it.register(flutterEngine.dartExecutor.binaryMessenger)
         }
         voiceAudioHandler = VoiceAudioStreamHandler().also {
+            it.register(flutterEngine.dartExecutor.binaryMessenger)
+        }
+        voiceSystemHandler = VoiceSystemChannelHandler(applicationContext).also {
             it.register(flutterEngine.dartExecutor.binaryMessenger)
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->

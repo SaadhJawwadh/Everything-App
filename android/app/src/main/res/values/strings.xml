@@ -73,4 +73,23 @@
     <string name="widget_preview_task_1">Review monthly budget</string>
     <string name="widget_preview_task_2">Pick up groceries</string>
     <string name="widget_preview_task_3">Sync devices over Wi-Fi</string>
+
+    <string name="voice_ime_label">Everything Voice</string>
+    <string name="voice_ime_subtype_auto">Offline Voice (TinyASR)</string>
+    <string name="voice_ime_setup">Setup</string>
+    <string name="voice_ime_ready_hint">Tap Speak to dictate 100% offline</string>
+    <string name="voice_ime_listening">Listening offline...</string>
+    <string name="voice_ime_tap_speak">Speak</string>
+    <string name="voice_ime_stop">Done</string>
+    <string name="voice_ime_switch_kb">Switch keyboard</string>
+    <string name="voice_ime_backspace">Backspace</string>
+    <string name="voice_ime_send">Enter or send</string>
+    <string name="voice_ime_password_blocked">Voice input is paused on password fields for your privacy.</string>
+    <string name="voice_bubble_label">Offline Voice</string>
+    <string name="voice_overlay_close">Close</string>
+    <string name="voice_overlay_stop">Done</string>
+    <string name="voice_overlay_copy">Copy</string>
+    <string name="voice_overlay_keyboard">Keyboard</string>
+    <string name="voice_overlay_note">Save Note</string>
+    <string name="voice_tile_label">Offline Voice</string>
 </resources>
