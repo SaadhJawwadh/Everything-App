@@ -54,7 +54,8 @@ jobs:
         with:
           workspaces: native/tinyasr_ffi
 
-      - uses: taiki-e/install-action@cargo-ndk
+      - name: Install cargo-ndk
+        run: which cargo-ndk || cargo install cargo-ndk --locked
 
       - name: Build TinyASR Native Libraries
         run: ./scripts/build_tinyasr_android.sh
