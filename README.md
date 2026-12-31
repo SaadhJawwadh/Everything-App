@@ -2,7 +2,7 @@
 
 [![Get it on Google Play](https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png)](https://play.google.com/store/apps/details?id=com.saadhjawwadh.notebook)
 
-Everything App (v3.8.0) is an offline-first, encrypted workspace designed to manage your notes, track your finances, log your health, and sync directly across devices without sending data to external cloud servers.
+Everything App (v4.5.0) is an offline-first, encrypted workspace designed to manage your notes, track your finances, log your health, and sync directly across devices without sending data to external cloud servers.
 
 Built with **Flutter (Dart 3)** and backed by an encrypted **SQLCipher** database, Everything App combines hardware-backed security, Material 3 Expressive design, and on-device intelligence in one local app.
 
@@ -30,8 +30,9 @@ Built with **Flutter (Dart 3)** and backed by an encrypted **SQLCipher** databas
 * **Zero-Cloud Wi-Fi Sync**: Two-way last-write-wins (LWW) delta sync over local Wi-Fi (HTTP port `8765` + UDP discovery beacon `8766`) with AES-256 encrypted payloads and E2EE cross-network relay fallback.
 * **Read-Only Desktop Browser Companion**: Open your phone's local IP on port `8765` in any desktop browser and unlock with your 6-digit pair code to browse unlocked notes or download a JSON backup. Locked notes remain strictly on-device.
 
-### 5. Offline AI (Gemini Nano / AICore)
+### 5. Offline AI & Optional Offline Voice Input (TinyASR)
 * **On-Device Intelligence**: Summarize notes (with automatic Tamil detection), suggest tags, refine selected paragraphs into Casual, Professional, Expand, or Shorten tones, and assist with SMS categorization on supported devices.
+* **Optional Offline Voice Input (Telegram TinyASR)**: Disabled by default with zero overhead. Select your languages first (English, Tamil, Sinhala, and 70+ more), preview deduplicated pack sizes, download verified models on demand, and dictate into Notes (`/voice`) or quick-fill Finance transactions 100% offline.
 
 ### 6. Material You Widgets & Dynamic Shortcuts
 * **Adaptive Home Widgets**: Two Material You widgets (**Tasks & Notes** and **Finances**) that scale from compact 4x1 strips to tablet layouts.

@@ -23,6 +23,8 @@ import '../../../finances/presentation/widgets/recurring_rules_sheet.dart';
 import '../../../finances/providers/financial_manager_provider.dart';
 import '../../../notes/presentation/screens/manage_tags_screen.dart';
 import '../../../sync/presentation/screens/p2p_sync_screen.dart';
+import '../../../voice/presentation/screens/voice_settings_screen.dart';
+import '../../../voice/providers/voice_dictation_provider.dart';
 import '../../data/settings_search_index.dart';
 import '../../providers/settings_provider.dart';
 import 'onboarding_screen.dart';
@@ -273,7 +275,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
           final aiLabel = settings.isGenAiSupported ? 'Gemini Nano' : 'On-Device AI';
           final activeModuleCount =
               (settings.showFinancialManager ? 1 : 0) +
-              (settings.isPeriodTrackerEnabled ? 1 : 0);
+              (settings.isPeriodTrackerEnabled ? 1 : 0) +
+              (settings.isVoiceInputActive ? 1 : 0);
+          VoiceDictationProvider? voiceProvider;
+          try {
+            voiceProvider = context.watch<VoiceDictationProvider>();
+          } on ProviderNotFoundException {
+            voiceProvider = null;
+          }
+          final voiceStatusLabel = (voiceProvider?.isDownloading ?? false)
+              ? 'Downloading'
+              : (settings.isVoiceInputActive
+                  ? '${voiceProvider?.installedLanguages(settings).length ?? settings.selectedVoiceLanguages.length} lang'
+                  : 'Off');
           final isSecurityProtected =
               settings.appLockEnabled || settings.hasAnyModuleLockEnabled;
 
@@ -355,6 +369,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   statusLabel: activeModuleCount > 0 ? '$activeModuleCount on' : 'Off',
                   statusIsActive: activeModuleCount > 0,
                   onTap: () => AppRouter.push(context, const FinancesSettingsScreen()),
+                ),
+                SettingsHubItem(
+                  title: l10n?.voiceOfflineTitle ?? 'Offline Voice Input',
+                  subtitle: settings.isVoiceInputActive
+                      ? 'On-device dictation & quick-add enabled (TinyASR)'
+                      : 'Optional download · pick languages first',
+                  icon: Icons.mic_none_rounded,
+                  accentColor: colorScheme.tertiary,
+                  statusLabel: voiceStatusLabel,
+                  statusIsActive: settings.isVoiceInputActive,
+                  onTap: () => AppRouter.push(context, const VoiceSettingsScreen()),
                 ),
               ],
             ),
@@ -734,6 +759,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       case 'features':
         if (item.id == 'manage_tags') {
           await AppRouter.push(context, const ManageTagsScreen());
+        } else if (item.id == 'offline_voice_input' || item.id == 'voice_language_packs') {
+          await AppRouter.push(
+            context,
+            VoiceSettingsScreen(highlightSettingId: item.id),
+          );
         } else {
           await AppRouter.push(
             context,

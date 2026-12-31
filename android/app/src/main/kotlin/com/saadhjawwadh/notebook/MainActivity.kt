@@ -38,6 +38,7 @@ class MainActivity: FlutterFragmentActivity() {
     private var multicastLock: WifiManager.MulticastLock? = null
     private var hasPublishedWidgetPreviews = false
     private var liteRtHandler: LiteRtChannelHandler? = null
+    private var voiceAudioHandler: VoiceAudioStreamHandler? = null
 
     companion object {
         private var instance: MainActivity? = null
@@ -239,6 +240,8 @@ class MainActivity: FlutterFragmentActivity() {
         super.onDestroy()
         liteRtHandler?.dispose()
         liteRtHandler = null
+        voiceAudioHandler?.dispose()
+        voiceAudioHandler = null
         releaseMulticastLock()
         multicastLock = null
         if (instance == this) {
@@ -283,6 +286,9 @@ class MainActivity: FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         liteRtHandler = LiteRtChannelHandler(applicationContext).also {
+            it.register(flutterEngine.dartExecutor.binaryMessenger)
+        }
+        voiceAudioHandler = VoiceAudioStreamHandler().also {
             it.register(flutterEngine.dartExecutor.binaryMessenger)
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->

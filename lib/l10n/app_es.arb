@@ -393,5 +393,8 @@
   "p2pWifiOfflineHint": "Conecta ambos dispositivos al mismo Wi-Fi para ver tu dirección local.",
   "p2pCopyCode": "Copiar código",
   "p2pShareUrl": "Compartir URL",
-  "autoBackupDeleteConfirm": "¿Eliminar esta copia cifrada automática de forma permanente?"
+  "autoBackupDeleteConfirm": "¿Eliminar esta copia cifrada automática de forma permanente?",
+  "voiceOfflineTitle": "Entrada de voz sin conexión",
+  "voiceEnableToggle": "Activar entrada de voz sin conexión",
+  "voicePickLanguages": "Paso 1 · Elige tus idiomas"
 }

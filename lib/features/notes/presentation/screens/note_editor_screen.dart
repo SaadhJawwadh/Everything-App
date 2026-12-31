@@ -33,6 +33,8 @@ import '../widgets/note_editor_canvas.dart';
 import '../widgets/note_editor_actions.dart';
 import '../../../../utils/quill_cursor_helper.dart';
 import '../widgets/note_media_coordinator.dart';
+import '../../../voice/presentation/widgets/voice_dictation_bar.dart';
+import '../../../voice/providers/voice_dictation_provider.dart';
 
 
 class NoteEditorScreen extends StatefulWidget {
@@ -418,7 +420,65 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
       selectionRange: _getNormalizedSelectionRange(),
       onShowAiOptions: _showAiOptionsSheet,
       onScanText: _showScanTextOptions,
+      onStartVoiceDictation: _toggleVoiceDictation,
     );
+  }
+
+  Future<void> _toggleVoiceDictation() async {
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    final voice = Provider.of<VoiceDictationProvider>(context, listen: false);
+    if (!settings.isVoiceInputActive) return;
+
+    if (voice.isDictating) {
+      await _finishAndInsertVoiceTranscript();
+      return;
+    }
+
+    final started = await voice.startDictation(
+      settings: settings,
+      contextTitle: _titleController.text.trim(),
+    );
+    if (!mounted) return;
+    if (!started && voice.errorMessage != null) {
+      AppSnackBar.show(
+        context,
+        message: voice.errorMessage!,
+        icon: Icons.mic_off_outlined,
+      );
+    }
+  }
+
+  Future<void> _finishAndInsertVoiceTranscript() async {
+    final voice = Provider.of<VoiceDictationProvider>(context, listen: false);
+    final text = await voice.stopAndFinalize();
+    if (!mounted || text.isEmpty) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final docLen = _quillController.document.length;
+      final maxOffset = docLen > 0 ? docLen - 1 : 0;
+      final (rawStart, rawLen) = _getNormalizedSelectionRange();
+      final safeStart = rawStart.clamp(0, maxOffset);
+      final safeLen = rawLen.clamp(0, maxOffset - safeStart);
+
+      final before = safeStart > 0
+          ? _quillController.document.getPlainText(safeStart - 1, 1)
+          : '';
+      final needsLeadingSpace =
+          before.isNotEmpty && !RegExp(r'[\s\n]').hasMatch(before);
+      final insertion = needsLeadingSpace ? ' $text' : text;
+
+      _quillController.replaceText(
+        safeStart,
+        safeLen,
+        insertion,
+        TextSelection.collapsed(
+          offset: (safeStart + insertion.length).clamp(0, maxOffset + insertion.length),
+        ),
+      );
+      _onContentChanged();
+      unawaited(saveNote(isAutoSave: true));
+    });
   }
 
 
@@ -995,10 +1055,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
   }
 
   Widget _buildSlashMenuOverlay(ThemeData theme, ColorScheme colorScheme) {
-    final isAiActive = Provider.of<SettingsProvider>(context, listen: false).isAiActive;
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
     return NoteSlashCommandOverlay(
       query: _slashQuery,
-      isAiActive: isAiActive,
+      isAiActive: settings.isAiActive,
+      isVoiceInputActive: settings.isVoiceInputActive,
       onCommandSelected: _executeSlashCommand,
     );
   }
@@ -1012,9 +1073,17 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
       );
     }
 
-    final editorSettings = context.select<SettingsProvider, ({bool minimalEditorMode, bool isAiActive})>(
-      (s) => (minimalEditorMode: s.minimalEditorMode, isAiActive: s.isAiActive),
+    final editorSettings = context.select<
+        SettingsProvider,
+        ({bool minimalEditorMode, bool isAiActive, bool isVoiceInputActive, String activeVoiceLanguage})>(
+      (s) => (
+        minimalEditorMode: s.minimalEditorMode,
+        isAiActive: s.isAiActive,
+        isVoiceInputActive: s.isVoiceInputActive,
+        activeVoiceLanguage: s.activeVoiceLanguage,
+      ),
     );
+    final voiceProvider = context.watch<VoiceDictationProvider>();
     final theme = Theme.of(context);
     final isSystemDefault = color == 0;
     final (noteScheme, backgroundColor, onBackground) =
@@ -1288,6 +1357,32 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
                           ),
                         ),
 
+                      // Live Offline Voice Dictation Bar
+                      if (!_isNoteInTrash && voiceProvider.isDictating)
+                        TextFieldTapRegion(
+                          child: AnimatedSwitcher(
+                            duration: reduceMotion ? Duration.zero : AppLayout.animShort,
+                            child: VoiceDictationBar(
+                              key: const ValueKey('note_editor_voice_dictation_bar'),
+                              status: voiceProvider.status,
+                              audioLevel: voiceProvider.audioLevel,
+                              transcript: voiceProvider.fullText,
+                              activeLanguage: voiceProvider.detectedLanguage ??
+                                  editorSettings.activeVoiceLanguage,
+                              installedLanguages: voiceProvider.installedLanguages(
+                                context.read<SettingsProvider>(),
+                              ),
+                              onSelectLanguage: (code) async {
+                                await context
+                                    .read<SettingsProvider>()
+                                    .setActiveVoiceLanguage(code);
+                              },
+                              onCancel: () => voiceProvider.cancelDictation(),
+                              onDone: _finishAndInsertVoiceTranscript,
+                            ),
+                          ),
+                        ),
+
                       // Note Editor Bottom Bar (Formatting sub-tier + Main Pill Toolbar)
                       if (!_isNoteInTrash)
                         TextFieldTapRegion(
@@ -1301,6 +1396,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
                         noteScheme: noteScheme,
                         isKeyboardOpen: isKeyboardOpen,
                         isAiActive: editorSettings.isAiActive,
+                        isVoiceInputActive: editorSettings.isVoiceInputActive,
+                        isDictating: voiceProvider.isDictating,
                         minimalEditorMode: editorSettings.minimalEditorMode,
                         onToggleFormattingBar: () {
                           setState(() {
@@ -1313,6 +1410,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen>
                         onNudgeUp: _nudgeSelectionUp,
                         onNudgeDown: _nudgeSelectionDown,
                         onShowAiOptions: _showAiOptionsSheet,
+                        onToggleVoiceDictation: _toggleVoiceDictation,
                         onInsertTable: _showTableInsertionDialog,
                         onShowImageOptions: _showImageOptions,
                         onHideKeyboard: () {

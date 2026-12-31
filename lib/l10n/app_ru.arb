@@ -407,5 +407,8 @@
   "p2pWifiOfflineHint": "Подключите оба устройства к одной сети Wi-Fi, чтобы увидеть локальный адрес.",
   "p2pCopyCode": "Копировать код",
   "p2pShareUrl": "Поделиться ссылкой",
-  "autoBackupDeleteConfirm": "Удалить этот зашифрованный файл автокопии навсегда?"
+  "autoBackupDeleteConfirm": "Удалить этот зашифрованный файл автокопии навсегда?",
+  "voiceOfflineTitle": "Офлайн голосовой ввод",
+  "voiceEnableToggle": "Включить офлайн голосовой ввод",
+  "voicePickLanguages": "Шаг 1 · Выберите языки"
 }

@@ -393,5 +393,8 @@
   "p2pWifiOfflineHint": "Verbinde beide Geräte mit demselben WLAN, um die lokale Adresse anzuzeigen.",
   "p2pCopyCode": "Code kopieren",
   "p2pShareUrl": "URL teilen",
-  "autoBackupDeleteConfirm": "Diese verschlüsselte Sicherungsdatei endgültig löschen?"
+  "autoBackupDeleteConfirm": "Diese verschlüsselte Sicherungsdatei endgültig löschen?",
+  "voiceOfflineTitle": "Offline-Spracheingabe",
+  "voiceEnableToggle": "Offline-Spracheingabe aktivieren",
+  "voicePickLanguages": "Schritt 1 · Sprachen auswählen"
 }

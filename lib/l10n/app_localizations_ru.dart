@@ -1328,4 +1328,13 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get autoBackupDeleteConfirm =>
       'Удалить этот зашифрованный файл автокопии навсегда?';
+
+  @override
+  String get voiceOfflineTitle => 'Офлайн голосовой ввод';
+
+  @override
+  String get voiceEnableToggle => 'Включить офлайн голосовой ввод';
+
+  @override
+  String get voicePickLanguages => 'Шаг 1 · Выберите языки';
 }

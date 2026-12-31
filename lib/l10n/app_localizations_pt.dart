@@ -1308,4 +1308,13 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get autoBackupDeleteConfirm =>
       'Excluir este arquivo de backup automático criptografado para sempre?';
+
+  @override
+  String get voiceOfflineTitle => 'Entrada de voz offline';
+
+  @override
+  String get voiceEnableToggle => 'Ativar entrada de voz offline';
+
+  @override
+  String get voicePickLanguages => 'Passo 1 · Escolha seus idiomas';
 }

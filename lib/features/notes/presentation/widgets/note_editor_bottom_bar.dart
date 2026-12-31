@@ -15,6 +15,8 @@ class NoteEditorBottomBar extends StatelessWidget {
   final ColorScheme noteScheme;
   final bool isKeyboardOpen;
   final bool isAiActive;
+  final bool isVoiceInputActive;
+  final bool isDictating;
   final bool minimalEditorMode;
   final VoidCallback onToggleFormattingBar;
   final void Function({required bool byWord}) onNudgeLeft;
@@ -22,6 +24,7 @@ class NoteEditorBottomBar extends StatelessWidget {
   final VoidCallback onNudgeUp;
   final VoidCallback onNudgeDown;
   final VoidCallback onShowAiOptions;
+  final VoidCallback? onToggleVoiceDictation;
   final VoidCallback onInsertTable;
   final VoidCallback onShowImageOptions;
   final VoidCallback onHideKeyboard;
@@ -38,6 +41,8 @@ class NoteEditorBottomBar extends StatelessWidget {
     required this.noteScheme,
     required this.isKeyboardOpen,
     required this.isAiActive,
+    this.isVoiceInputActive = false,
+    this.isDictating = false,
     required this.minimalEditorMode,
     required this.onToggleFormattingBar,
     required this.onNudgeLeft,
@@ -45,6 +50,7 @@ class NoteEditorBottomBar extends StatelessWidget {
     required this.onNudgeUp,
     required this.onNudgeDown,
     required this.onShowAiOptions,
+    this.onToggleVoiceDictation,
     required this.onInsertTable,
     required this.onShowImageOptions,
     required this.onHideKeyboard,
@@ -671,6 +677,27 @@ class NoteEditorBottomBar extends StatelessWidget {
                             tapTargetSize: MaterialTapTargetSize.padded,
                           ),
                         ),
+                        if (isVoiceInputActive && !minimalEditorMode && onToggleVoiceDictation != null)
+                          IconButton(
+                            key: const ValueKey('note_editor_voice_button'),
+                            icon: Icon(
+                              isDictating ? Icons.mic_rounded : Icons.mic_none_rounded,
+                            ),
+                            tooltip: isDictating ? 'Stop Dictation' : 'Voice Dictation',
+                            onPressed: () {
+                              AppHaptics.mediumImpact();
+                              onToggleVoiceDictation!();
+                            },
+                            style: IconButton.styleFrom(
+                              backgroundColor:
+                                  isDictating ? effectiveScheme.secondaryContainer : null,
+                              foregroundColor: isDictating
+                                  ? effectiveScheme.onSecondaryContainer
+                                  : textColor,
+                              minimumSize: const Size(42, 42),
+                              tapTargetSize: MaterialTapTargetSize.padded,
+                            ),
+                          ),
                         if (isKeyboardOpen)
                           IconButton(
                             icon: const Icon(Icons.keyboard_hide_rounded),

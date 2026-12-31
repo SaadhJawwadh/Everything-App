@@ -38,6 +38,23 @@ lib/
 │       ├── expressive_sliver_app_bar.dart # Seamless borderless M3 surface header
 │       └── staggered_entrance.dart   # Motion-safe staggered entrance reveal wrapper
 ├── features/                         # Modular Domain Feature Bundles
+│   ├── voice/                        # Optional On-Demand Offline Voice Input (Telegram TinyASR)
+│   │   ├── data/
+│   │   │   ├── voice_model_catalog.dart   # Pinned HF TinyASR catalog, SHA-256 checksums, pack deduplication
+│   │   │   └── voice_model_storage.dart   # Atomic streaming download, SHA-256 verify, gunzip & storage manager
+│   │   ├── services/
+│   │   │   ├── tinyasr_ffi_bridge.dart    # Lazy dart:ffi bridge to native/tinyasr_ffi cdylib
+│   │   │   ├── tinyasr_transcript_assembler.dart # JSON event stream assembler (commit/partial/replace/eou)
+│   │   │   ├── tinyasr_worker.dart        # Background Isolate with cached model & tinylid auto-detect replay
+│   │   │   ├── voice_audio_source.dart    # Android AudioRecord 16kHz PCM Method/EventChannel wrapper
+│   │   │   └── voice_expense_parser.dart  # Offline spoken expense/income parser
+│   │   ├── providers/
+│   │   │   └── voice_dictation_provider.dart # Root provider for pack downloads & live dictation state
+│   │   └── presentation/
+│   │       ├── screens/voice_settings_screen.dart # Language-first opt-in picker, progress & storage manager
+│   │       └── widgets/
+│   │           ├── voice_dictation_bar.dart       # Floating M3 Expressive live dictation bar
+│   │           └── voice_expense_sheet.dart       # Bounded Finance Voice Quick-Add sheet
 │   ├── finances/                     # Financial Manager & Split Bills Feature Module
 │   │   ├── data/
 │   │   │   ├── models/

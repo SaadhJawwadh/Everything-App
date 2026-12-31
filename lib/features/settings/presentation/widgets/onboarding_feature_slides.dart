@@ -137,6 +137,28 @@ class OnboardingAiSlide extends StatelessWidget {
                     },
                   ),
                 ),
+              const SizedBox(height: AppLayout.spaceM),
+              AppCard.tonal(
+                color: theme.colorScheme.secondaryContainer,
+                padding: AppLayout.paddingAllL,
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.mic_none_rounded,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: AppLayout.spaceM),
+                    Expanded(
+                      child: Text(
+                        'Optional Offline Voice Input (TinyASR): Choose your languages and download packs anytime in Settings.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         );

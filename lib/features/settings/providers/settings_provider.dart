@@ -203,6 +203,33 @@ class SettingsProvider extends ChangeNotifier {
   /// True when the user has enabled On-Device AI AND at least one hardware tier (GenAI or Embeddings) is supported.
   bool get isAiActive => _useOnDeviceAi && isDeviceAiSupported;
 
+  // Optional on-demand Offline Voice Input (TinyASR)
+  bool _voiceInputEnabled = false;
+  bool get voiceInputEnabled => _voiceInputEnabled;
+
+  List<String> _selectedVoiceLanguages = [];
+  List<String> get selectedVoiceLanguages => List.unmodifiable(_selectedVoiceLanguages);
+
+  String _activeVoiceLanguage = 'auto';
+  String get activeVoiceLanguage => _activeVoiceLanguage;
+
+  bool _voiceAutoParagraph = true;
+  bool get voiceAutoParagraph => _voiceAutoParagraph;
+
+  bool _voiceAutoDetectLanguage = true;
+  bool get voiceAutoDetectLanguage => _voiceAutoDetectLanguage;
+
+  bool _isVoiceEngineSupported = false;
+  bool get isVoiceEngineSupported => _isVoiceEngineSupported;
+
+  bool _hasInstalledVoicePacks = false;
+  bool get hasInstalledVoicePacks => _hasInstalledVoicePacks;
+
+  /// True ONLY when the user enabled Offline Voice Input, at least one ASR + VAD
+  /// pack is installed locally, and the native TinyASR library is available.
+  bool get isVoiceInputActive =>
+      _voiceInputEnabled && _hasInstalledVoicePacks && _isVoiceEngineSupported;
+
   String? _selectedLanguageCode;
   String get selectedLanguageCode => _selectedLanguageCode ?? 'system';
   Locale? get currentLocale {
@@ -374,6 +401,11 @@ class SettingsProvider extends ChangeNotifier {
     }
 
     _useOnDeviceAi = prefs.getBool('useOnDeviceAi') ?? false;
+    _voiceInputEnabled = prefs.getBool('voiceInputEnabled') ?? false;
+    _selectedVoiceLanguages = prefs.getStringList('selectedVoiceLanguages') ?? [];
+    _activeVoiceLanguage = prefs.getString('activeVoiceLanguage') ?? 'auto';
+    _voiceAutoParagraph = prefs.getBool('voiceAutoParagraph') ?? true;
+    _voiceAutoDetectLanguage = prefs.getBool('voiceAutoDetectLanguage') ?? true;
     _useDynamicColor = prefs.getBool('useDynamicColor') ?? true;
     _oledDarkMode = prefs.getBool('oledDarkMode') ?? false;
     _dailySyncEnabled = prefs.getBool('dailySyncEnabled') ?? false;
@@ -1064,6 +1096,11 @@ class SettingsProvider extends ChangeNotifier {
         'customExpenseRules': _customExpenseRules,
         'customIncomeRules': _customIncomeRules,
         'useOnDeviceAi': _useOnDeviceAi,
+        'voiceInputEnabled': _voiceInputEnabled,
+        'selectedVoiceLanguages': _selectedVoiceLanguages,
+        'activeVoiceLanguage': _activeVoiceLanguage,
+        'voiceAutoParagraph': _voiceAutoParagraph,
+        'voiceAutoDetectLanguage': _voiceAutoDetectLanguage,
         'useDynamicColor': _useDynamicColor,
         'oledDarkMode': _oledDarkMode,
         'dailySyncEnabled': _dailySyncEnabled,
@@ -1199,6 +1236,32 @@ class SettingsProvider extends ChangeNotifier {
       if (map.containsKey('useOnDeviceAi')) {
         final val = map['useOnDeviceAi'];
         if (val is bool) await setUseOnDeviceAi(val);
+      }
+      if (map.containsKey('voiceInputEnabled')) {
+        final val = map['voiceInputEnabled'];
+        if (val is bool) await setVoiceInputEnabled(val);
+      }
+      if (map.containsKey('selectedVoiceLanguages')) {
+        final val = map['selectedVoiceLanguages'];
+        if (val is List) {
+          await setSelectedVoiceLanguages(
+            val.map((e) => e.toString()).where((e) => e.isNotEmpty).toList(),
+          );
+        }
+      }
+      if (map.containsKey('activeVoiceLanguage')) {
+        final val = map['activeVoiceLanguage'];
+        if (val is String && val.isNotEmpty) {
+          await setActiveVoiceLanguage(val);
+        }
+      }
+      if (map.containsKey('voiceAutoParagraph')) {
+        final val = map['voiceAutoParagraph'];
+        if (val is bool) await setVoiceAutoParagraph(val);
+      }
+      if (map.containsKey('voiceAutoDetectLanguage')) {
+        final val = map['voiceAutoDetectLanguage'];
+        if (val is bool) await setVoiceAutoDetectLanguage(val);
       }
       if (map.containsKey('fetchLinkPreviews')) {
         final val = map['fetchLinkPreviews'];
@@ -1397,6 +1460,58 @@ class SettingsProvider extends ChangeNotifier {
     _useOnDeviceAi = enabled;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('useOnDeviceAi', enabled);
+    notifyListeners();
+  }
+
+  void setVoiceEngineSupported(bool supported) {
+    if (_isVoiceEngineSupported == supported) return;
+    _isVoiceEngineSupported = supported;
+    notifyListeners();
+  }
+
+  void setVoiceEngineSupportedForTesting(bool supported) {
+    _isVoiceEngineSupported = supported;
+    notifyListeners();
+  }
+
+  Future<void> setHasInstalledVoicePacks(bool hasPacks) async {
+    if (_hasInstalledVoicePacks == hasPacks) return;
+    _hasInstalledVoicePacks = hasPacks;
+    notifyListeners();
+  }
+
+  Future<void> setVoiceInputEnabled(bool enabled) async {
+    _voiceInputEnabled = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('voiceInputEnabled', enabled);
+    notifyListeners();
+  }
+
+  Future<void> setSelectedVoiceLanguages(List<String> languages) async {
+    _selectedVoiceLanguages = List<String>.from(languages);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('selectedVoiceLanguages', _selectedVoiceLanguages);
+    notifyListeners();
+  }
+
+  Future<void> setActiveVoiceLanguage(String language) async {
+    _activeVoiceLanguage = language;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('activeVoiceLanguage', language);
+    notifyListeners();
+  }
+
+  Future<void> setVoiceAutoParagraph(bool enabled) async {
+    _voiceAutoParagraph = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('voiceAutoParagraph', enabled);
+    notifyListeners();
+  }
+
+  Future<void> setVoiceAutoDetectLanguage(bool enabled) async {
+    _voiceAutoDetectLanguage = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('voiceAutoDetectLanguage', enabled);
     notifyListeners();
   }
 

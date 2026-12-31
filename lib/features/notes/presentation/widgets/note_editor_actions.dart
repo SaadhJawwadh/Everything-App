@@ -664,6 +664,7 @@ class NoteEditorActions {
     required (int, int) selectionRange,
     required VoidCallback onShowAiOptions,
     VoidCallback? onScanText,
+    VoidCallback? onStartVoiceDictation,
   }) {
     AppHaptics.lightImpact();
     final currentCursor = quillController.selection.baseOffset;
@@ -680,6 +681,9 @@ class NoteEditorActions {
     switch (command) {
       case 'ai':
         onShowAiOptions();
+        break;
+      case 'voice':
+        onStartVoiceDictation?.call();
         break;
       case 'scan':
         onScanText?.call();

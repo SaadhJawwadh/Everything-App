@@ -1319,4 +1319,13 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get autoBackupDeleteConfirm =>
       'இந்த மறைகுறியாக்கப்பட்ட தானியங்கி காப்புப்பிரதி கோப்பை நிரந்தரமாக நீக்கவா?';
+
+  @override
+  String get voiceOfflineTitle => 'ஆஃப்லைன் குரல் உள்ளீடு';
+
+  @override
+  String get voiceEnableToggle => 'ஆஃப்லைன் குரல் உள்ளீட்டை இயக்கு';
+
+  @override
+  String get voicePickLanguages => 'படி 1 · உங்கள் மொழிகளைத் தேர்ந்தெடுக்கவும்';
 }

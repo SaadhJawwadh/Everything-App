@@ -20,6 +20,7 @@ import 'package:note_taking_app/features/finances/providers/financial_manager_pr
 import 'package:note_taking_app/features/finances/providers/split_bill_provider.dart';
 import 'package:note_taking_app/features/finances/providers/savings_goal_provider.dart';
 import 'package:note_taking_app/features/health/providers/period_tracker_provider.dart';
+import 'package:note_taking_app/features/voice/providers/voice_dictation_provider.dart';
 import 'l10n/app_localizations.dart';
 
 import 'package:flutter/foundation.dart';
@@ -144,6 +145,13 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => PeriodTrackerProvider()),
         ChangeNotifierProvider(
           create: (_) => P2pSyncProvider(),
+        ),
+        ChangeNotifierProvider<VoiceDictationProvider>(
+          create: (_) {
+            final voiceProvider = VoiceDictationProvider();
+            unawaited(voiceProvider.init(settingsProvider));
+            return voiceProvider;
+          },
         ),
       ],
       child: const NoteApp(),

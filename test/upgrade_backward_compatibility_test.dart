@@ -304,14 +304,14 @@ void main() {
       expect(settings.trashAutoPurgeDays, 30);
     });
 
-    testWidgets('WhatsNewSheet renders v4.4.1 cards and records version on dismiss', (tester) async {
+    testWidgets('WhatsNewSheet renders v4.5.0 cards and records version on dismiss', (tester) async {
       tester.view.physicalSize = const Size(1080, 3200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
       SharedPreferences.setMockInitialValues({
-        'lastSeenVersion': '4.4.0',
+        'lastSeenVersion': '4.4.1',
       });
       final settings = SettingsProvider();
       await settings.loadSettings();
@@ -321,7 +321,7 @@ void main() {
           value: settings,
           child: const MaterialApp(
             home: Scaffold(
-              body: WhatsNewSheet(currentVersion: '4.4.1'),
+              body: WhatsNewSheet(currentVersion: '4.5.0'),
             ),
           ),
         ),
@@ -333,11 +333,11 @@ void main() {
       expect(find.text("Improvements"), findsOneWidget);
       expect(find.text("Fixes"), findsOneWidget);
 
-      // Check marquee items for v4.4.1 (cumulative 4.4.x)
-      expect(find.text("Smart Automatic SMS Catch-Up"), findsOneWidget);
-      expect(find.text("Redesigned Settings & Checklists"), findsOneWidget);
-      expect(find.text("Unified Sync & Trailing AI Button"), findsOneWidget);
-      expect(find.text("Borderless Titles & Input Polish"), findsOneWidget);
+      // Check marquee items for v4.5.0
+      expect(find.text("Optional Offline Voice Input"), findsOneWidget);
+      expect(find.text("Live Note Dictation & Voice Quick-Add"), findsOneWidget);
+      expect(find.text("Shared Packs & Smart Formatting"), findsOneWidget);
+      expect(find.text("Zero Overhead When Turned Off"), findsOneWidget);
 
       // Tap "Awesome, Got It!" to finish
       await tester.runAsync(() async {
@@ -346,7 +346,7 @@ void main() {
       });
       await tester.pumpAndSettle();
 
-      expect(settings.lastSeenVersion, '4.4.1');
+      expect(settings.lastSeenVersion, '4.5.0');
     });
   });
 }

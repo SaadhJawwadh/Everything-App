@@ -1315,4 +1315,13 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get autoBackupDeleteConfirm =>
       'Diese verschlüsselte Sicherungsdatei endgültig löschen?';
+
+  @override
+  String get voiceOfflineTitle => 'Offline-Spracheingabe';
+
+  @override
+  String get voiceEnableToggle => 'Offline-Spracheingabe aktivieren';
+
+  @override
+  String get voicePickLanguages => 'Schritt 1 · Sprachen auswählen';
 }

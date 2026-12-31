@@ -393,5 +393,8 @@
   "p2pWifiOfflineHint": "Connectez les deux appareils au même réseau Wi-Fi pour afficher votre adresse locale.",
   "p2pCopyCode": "Copier le code",
   "p2pShareUrl": "Partager l’URL",
-  "autoBackupDeleteConfirm": "Supprimer définitivement cette sauvegarde chiffrée automatique ?"
+  "autoBackupDeleteConfirm": "Supprimer définitivement cette sauvegarde chiffrée automatique ?",
+  "voiceOfflineTitle": "Saisie vocale hors ligne",
+  "voiceEnableToggle": "Activer la saisie vocale hors ligne",
+  "voicePickLanguages": "Étape 1 · Choisissez vos langues"
 }

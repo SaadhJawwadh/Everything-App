@@ -393,5 +393,8 @@
   "p2pWifiOfflineHint": "请将两台设备连接至同一 Wi-Fi 网络以显示本地地址。",
   "p2pCopyCode": "复制配对码",
   "p2pShareUrl": "分享链接",
-  "autoBackupDeleteConfirm": "永久删除此加密的自动备份文件？"
+  "autoBackupDeleteConfirm": "永久删除此加密的自动备份文件？",
+  "voiceOfflineTitle": "离线语音输入",
+  "voiceEnableToggle": "启用离线语音输入",
+  "voicePickLanguages": "第 1 步 · 选择语言"
 }

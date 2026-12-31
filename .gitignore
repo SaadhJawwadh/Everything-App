@@ -53,3 +53,7 @@ android/key.properties
 # Test screenshots (auto-generated during smoke tests)
 .agent/screen_*.png
 .agent/screen_*.jpg
+
+# Native Rust TinyASR build artifacts
+/native/tinyasr_ffi/target/
+/android/app/src/main/jniLibs/*/libtinyasr_ffi.so

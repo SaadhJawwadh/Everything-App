@@ -1,0 +1,20 @@
+[package]
+name = "tinyasr_ffi"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Thin cdylib FFI bridge over Telegram's TinyASR for Everything App."
+
+[lib]
+name = "tinyasr_ffi"
+crate-type = ["cdylib"]
+
+[dependencies]
+tinyasr = { path = "../vendor/tinyasr", features = ["std", "c-api"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

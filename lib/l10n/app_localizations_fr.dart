@@ -1313,4 +1313,13 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get autoBackupDeleteConfirm =>
       'Supprimer définitivement cette sauvegarde chiffrée automatique ?';
+
+  @override
+  String get voiceOfflineTitle => 'Saisie vocale hors ligne';
+
+  @override
+  String get voiceEnableToggle => 'Activer la saisie vocale hors ligne';
+
+  @override
+  String get voicePickLanguages => 'Étape 1 · Choisissez vos langues';
 }

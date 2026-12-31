@@ -508,5 +508,8 @@
   "p2pWifiOfflineHint": "Connect both devices to the same Wi-Fi network to display your local address.",
   "p2pCopyCode": "Copy Code",
   "p2pShareUrl": "Share URL",
-  "autoBackupDeleteConfirm": "Delete this encrypted auto-backup file permanently?"
+  "autoBackupDeleteConfirm": "Delete this encrypted auto-backup file permanently?",
+  "voiceOfflineTitle": "Offline Voice Input",
+  "voiceEnableToggle": "Enable Offline Voice Input",
+  "voicePickLanguages": "Step 1 · Choose Your Languages"
 }

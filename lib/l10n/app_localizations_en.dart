@@ -1306,4 +1306,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get autoBackupDeleteConfirm =>
       'Delete this encrypted auto-backup file permanently?';
+
+  @override
+  String get voiceOfflineTitle => 'Offline Voice Input';
+
+  @override
+  String get voiceEnableToggle => 'Enable Offline Voice Input';
+
+  @override
+  String get voicePickLanguages => 'Step 1 · Choose Your Languages';
 }

@@ -7,11 +7,13 @@ typedef SlashCommandItem = ({String label, String command, IconData icon, String
 class NoteSlashCommandOverlay extends StatelessWidget {
   final String query;
   final bool isAiActive;
+  final bool isVoiceInputActive;
   final void Function(String command) onCommandSelected;
   final List<SlashCommandItem> commands;
 
   static const List<SlashCommandItem> defaultCommands = [
     (label: 'AI Assist', command: 'ai', icon: Icons.auto_awesome, description: 'Launch Gemini AI tools'),
+    (label: 'Voice Dictation', command: 'voice', icon: Icons.mic_none_rounded, description: 'Speak offline with TinyASR'),
     (label: 'Scan Text (OCR)', command: 'scan', icon: Icons.document_scanner_outlined, description: 'Extract text from photo'),
     (label: 'Checklist', command: 'todo', icon: Icons.check_box_outlined, description: 'Interactive to-do checkbox'),
     (label: 'Table', command: 'table', icon: Icons.table_chart_outlined, description: 'Insert 3x3 data grid'),
@@ -27,6 +29,7 @@ class NoteSlashCommandOverlay extends StatelessWidget {
     super.key,
     required this.query,
     required this.isAiActive,
+    this.isVoiceInputActive = false,
     required this.onCommandSelected,
     this.commands = defaultCommands,
   });
@@ -38,6 +41,7 @@ class NoteSlashCommandOverlay extends StatelessWidget {
 
     final filteredCommands = commands
         .where((cmd) => cmd.command != 'ai' || isAiActive)
+        .where((cmd) => cmd.command != 'voice' || isVoiceInputActive)
         .where((cmd) =>
             cmd.command.startsWith(query) ||
             cmd.label.toLowerCase().contains(query))

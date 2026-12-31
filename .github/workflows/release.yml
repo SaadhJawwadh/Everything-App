@@ -33,6 +33,20 @@ jobs:
           channel: "stable"
           cache: true
 
+      - name: Setup Rust toolchain for TinyASR
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native/tinyasr_ffi
+
+      - uses: taiki-e/install-action@cargo-ndk
+
+      - name: Build TinyASR Native Libraries
+        run: ./scripts/build_tinyasr_android.sh
+
       # ── Derive version from tag ──────────────────────────────────────
       - name: Extract version from tag
         id: version

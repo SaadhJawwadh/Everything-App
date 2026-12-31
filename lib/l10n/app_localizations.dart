@@ -2473,6 +2473,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete this encrypted auto-backup file permanently?'**
   String get autoBackupDeleteConfirm;
+
+  /// No description provided for @voiceOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline Voice Input'**
+  String get voiceOfflineTitle;
+
+  /// No description provided for @voiceEnableToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Offline Voice Input'**
+  String get voiceEnableToggle;
+
+  /// No description provided for @voicePickLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Step 1 · Choose Your Languages'**
+  String get voicePickLanguages;
 }
 
 class _AppLocalizationsDelegate

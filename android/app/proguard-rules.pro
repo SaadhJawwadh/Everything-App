@@ -126,3 +126,4 @@
 -dontwarn autovalue.shaded.**
 -dontwarn com.google.auto.value.**
 -keep class com.saadhjawwadh.notebook.LiteRtChannelHandler { *; }
+-keep class com.saadhjawwadh.notebook.VoiceAudioStreamHandler { *; }

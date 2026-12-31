@@ -40,14 +40,14 @@ class WhatsNewSheet extends StatelessWidget {
         bgColor: theme.colorScheme.primaryContainer.withValues(alpha: isDark ? 0.3 : 0.4),
         items: [
           _WhatsNewItem(
-            icon: Icons.mark_chat_read_rounded,
-            title: "Smart Automatic SMS Catch-Up",
-            desc: "Automatically bridges missed bank SMS alerts with live updates, cleaner merchant-first titles, and smarter learned categories.",
+            icon: Icons.mic_rounded,
+            title: "Optional Offline Voice Input",
+            desc: "Pick your languages first (English, Tamil, Sinhala & 70+ more), preview download size, and transcribe 100% offline with Telegram TinyASR.",
           ),
           _WhatsNewItem(
-            icon: Icons.tune_rounded,
-            title: "Redesigned Settings & Checklists",
-            desc: "Browse connected setting groups with a refreshed Local Vault card, plus upgraded checklist previews with progress bars and completion badges.",
+            icon: Icons.record_voice_over_rounded,
+            title: "Live Note Dictation & Voice Quick-Add",
+            desc: "Speak straight into notes with the mic button or /voice command, and quickly fill Finance transactions by voice.",
           ),
         ],
       ),
@@ -58,9 +58,9 @@ class WhatsNewSheet extends StatelessWidget {
         bgColor: theme.colorScheme.tertiaryContainer.withValues(alpha: isDark ? 0.3 : 0.4),
         items: [
           _WhatsNewItem(
-            icon: Icons.sync_rounded,
-            title: "Unified Sync & Trailing AI Button",
-            desc: "Matched SMS and Notes sync animations, added wider bank and fintech recognition, and moved Gemini AI Assist to the end of the editor toolbar.",
+            icon: Icons.translate_rounded,
+            title: "Shared Packs & Smart Formatting",
+            desc: "Automatically deduplicates shared language packs, checks download integrity, and adds optional punctuation and auto language detection.",
           ),
         ],
       ),
@@ -71,9 +71,9 @@ class WhatsNewSheet extends StatelessWidget {
         bgColor: theme.colorScheme.secondaryContainer.withValues(alpha: isDark ? 0.3 : 0.4),
         items: [
           _WhatsNewItem(
-            icon: Icons.edit_note_rounded,
-            title: "Borderless Titles & Input Polish",
-            desc: "Fixed stray pill focus outlines in note titles, transfer amounts, and Story Cards, and resolved the masonry grid column gap and SMS classification edge cases.",
+            icon: Icons.shield_outlined,
+            title: "Zero Overhead When Turned Off",
+            desc: "Stays off by default with no mic prompts, no extra storage, and clean deletion anytime in Settings.",
           ),
         ],
       ),

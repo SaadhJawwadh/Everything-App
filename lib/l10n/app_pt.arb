@@ -393,5 +393,8 @@
   "p2pWifiOfflineHint": "Conecte os dois aparelhos ao mesmo Wi-Fi para exibir o endereço local.",
   "p2pCopyCode": "Copiar código",
   "p2pShareUrl": "Compartilhar URL",
-  "autoBackupDeleteConfirm": "Excluir este arquivo de backup automático criptografado para sempre?"
+  "autoBackupDeleteConfirm": "Excluir este arquivo de backup automático criptografado para sempre?",
+  "voiceOfflineTitle": "Entrada de voz offline",
+  "voiceEnableToggle": "Ativar entrada de voz offline",
+  "voicePickLanguages": "Passo 1 · Escolha seus idiomas"
 }

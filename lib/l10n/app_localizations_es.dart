@@ -1314,4 +1314,13 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get autoBackupDeleteConfirm =>
       '¿Eliminar esta copia cifrada automática de forma permanente?';
+
+  @override
+  String get voiceOfflineTitle => 'Entrada de voz sin conexión';
+
+  @override
+  String get voiceEnableToggle => 'Activar entrada de voz sin conexión';
+
+  @override
+  String get voicePickLanguages => 'Paso 1 · Elige tus idiomas';
 }

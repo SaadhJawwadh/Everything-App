@@ -1,18 +1,24 @@
 <en-US>
-🌟 What's New in 4.4.1
-• Smart auto-sync in Finances catches up missed bank SMS alerts with live updates.
-• Cleaner merchant-first titles, smarter learned categories & wider bank support.
+🌟 What's New in 4.5.0
+• Optional Offline Voice Input powered by Telegram TinyASR.
+• Pick your languages first (English, Tamil, Sinhala & 70+ more), preview size, and download on demand.
 
-🚀 Highlights & Fixes (4.4.x)
-• Redesigned Settings, upgraded checklist previews with progress bars & trailing AI button.
-• Fixed pill focus outlines in note titles, transfer amounts & story cards.
+🚀 Improvements
+• Live Note dictation with /voice command & smart paragraph formatting.
+• Voice Quick-Add in Finances auto-fills amount, title & category.
+
+🐛 Fixes
+• Stays off by default with zero extra storage or mic prompts until enabled.
 </en-US>
 <ta-IN>
-🌟 4.4.1 புதிய அம்சங்கள்
-• நிதியில் தானியங்கி SMS ஒத்திசைவு விடுபட்ட வங்கிச் செய்திகளை உடனுக்குடன் புதுப்பிக்கும்.
-• தெளிவான கடைப் பெயர்கள், தானாகக் கற்கும் வகைகள் & கூடுதல் வங்கி ஆதரவு.
+🌟 4.5.0 புதிய அம்சங்கள்
+• Telegram TinyASR உடன் விருப்ப ஆஃப்லைன் குரல் உள்ளீடு.
+• தமிழ், ஆங்கிலம், சிங்களம் உள்ளிட்ட 70+ மொழிகளில் தேவையானதை முதலில் தேர்ந்தெடுத்து பதிவிறக்கலாம்.
 
-🚀 மேம்பாடுகள் & திருத்தங்கள் (4.4.x)
-• புதிய அமைப்புகள் பக்கம், மேம்பட்ட சரிபார்ப்புப் பட்டியல் & கருவிப்பட்டி இறுதியில் AI பொத்தான்.
-• குறிப்புத் தலைப்பு மற்றும் உள்ளீட்டுப் பெட்டிகளின் எல்லைப் பிழை சரிசெய்யப்பட்டது.
+🚀 மேம்பாடுகள்
+• குறிப்புகளில் நேரடி குரல் தட்டச்சு & /voice கட்டளை.
+• நிதியில் குரல் மூலம் தொகை மற்றும் வகைகளை விரைவாக நிரப்பலாம்.
+
+🐛 திருத்தங்கள்
+• இயக்கும் வரை எந்த இடத்தையும் பயன்படுத்தாது.
 </ta-IN>

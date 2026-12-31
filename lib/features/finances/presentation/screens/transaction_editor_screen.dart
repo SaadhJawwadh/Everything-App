@@ -29,6 +29,7 @@ import 'package:note_taking_app/features/finances/providers/financial_manager_pr
 import 'package:note_taking_app/features/finances/data/models/split_bill_model.dart';
 import 'package:note_taking_app/features/finances/data/repositories/split_bill_repository.dart';
 import 'package:note_taking_app/features/finances/presentation/widgets/transaction_editor_dialogs.dart';
+import 'package:note_taking_app/features/voice/presentation/widgets/voice_expense_sheet.dart';
 import 'split_bill_editor_screen.dart';
 
 class TransactionEditorScreen extends StatefulWidget {
@@ -211,6 +212,29 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
           _selectedDate.hour,
           _selectedDate.minute,
         );
+      }
+    });
+  }
+
+  Future<void> _voiceQuickFillTransaction(String currencySymbol) async {
+    final draft = await VoiceExpenseSheet.show(
+      context,
+      currencySymbol: currencySymbol,
+    );
+    if (draft == null || !mounted) return;
+    setState(() {
+      _isExpense = draft.isExpense;
+      if (draft.hasValidAmount) {
+        _amountController.text = draft.amount!
+            .toStringAsFixed(2)
+            .replaceAll('.00', '');
+      }
+      if (draft.description.isNotEmpty) {
+        _descriptionController.text = draft.description;
+      }
+      if (draft.predictedCategory.isNotEmpty &&
+          draft.predictedCategory != TransactionCategory.other) {
+        _category = draft.predictedCategory;
       }
     });
   }
@@ -735,6 +759,13 @@ class _TransactionEditorScreenState extends State<TransactionEditorScreen> {
                 showBackButton: true,
                 onBackPressed: () => Navigator.maybePop(context),
                 actions: [
+                  if (settings.isVoiceInputActive)
+                    IconButton(
+                      key: const ValueKey('transaction_editor_voice_button'),
+                      icon: const Icon(Icons.mic_none_rounded),
+                      tooltip: 'Voice Quick-Fill',
+                      onPressed: () => _voiceQuickFillTransaction(currency),
+                    ),
                   IconButton(
                     icon: const Icon(Icons.document_scanner_outlined),
                     tooltip: 'Scan Receipt',

@@ -181,6 +181,23 @@ class SettingsSearchIndex {
       icon: Icons.archive_outlined,
       keywords: ['google keep', 'takeout', 'import notes', 'keep notes', 'migration', 'zip import', 'markdown'],
     ),
+    SettingsIndexItem(
+      id: 'offline_voice_input',
+      title: 'Offline Voice Input',
+      subtitle: 'Optional on-device dictation and voice quick-add powered by TinyASR',
+      section: 'Features',
+      icon: Icons.mic_none_rounded,
+      keywords: ['voice', 'dictation', 'speech', 'microphone', 'tinyasr', 'telegram', 'transcribe', 'offline voice'],
+      settingKey: 'voiceInputEnabled',
+    ),
+    SettingsIndexItem(
+      id: 'voice_language_packs',
+      title: 'Voice Language Packs',
+      subtitle: 'Select and download offline speech recognition languages',
+      section: 'Features',
+      icon: Icons.translate_rounded,
+      keywords: ['voice languages', 'speech packs', 'download voice', 'tamil', 'sinhala', 'english', 'tinypar', 'tinylid'],
+    ),
 
     // 3. Finances & Health
     SettingsIndexItem(

@@ -1234,4 +1234,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get autoBackupDeleteConfirm => '永久删除此加密的自动备份文件？';
+
+  @override
+  String get voiceOfflineTitle => '离线语音输入';
+
+  @override
+  String get voiceEnableToggle => '启用离线语音输入';
+
+  @override
+  String get voicePickLanguages => '第 1 步 · 选择语言';
 }
