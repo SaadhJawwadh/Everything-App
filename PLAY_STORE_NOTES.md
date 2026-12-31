@@ -1,20 +1,20 @@
 <en-US>
-🌟 What's New in 5.0.0
+🌟 What's New in 5.0.x
 • System-Wide Offline Voice Keyboard: Dictate offline in WhatsApp, Gmail, Chrome & any app.
-• Optional Floating Voice Bubble & Quick Settings Tile to dictate, copy, or save notes anywhere.
+• On-Demand Language Packs: Pick English, Tamil, Sinhala & 70+ languages with zero bloat.
 • Smart filler cleanup ("um", "uh") & clean paragraph breaks.
 
-🐛 Fixes
-• Fixed backup import & sync errors for deleted tagged notes.
-• Fixed voice keyboard newline & repeat-text bugs.
+🐛 Fixes & Lighter Permissions
+• Removed overlay & background mic bubble permissions.
+• Fixed backup sync & voice keyboard newline bugs.
 </en-US>
 <ta-IN>
-🌟 5.0.0 புதிய அம்சங்கள்
+🌟 5.0.x புதிய அம்சங்கள்
 • எந்த செயலியிலும் ஆஃப்லைனில் பேசும் குரல் விசைப்பலகை (WhatsApp, Gmail, Chrome).
-• மிதக்கும் குரல் குமிழி & விரைவு அமைப்புகள் பொத்தான் — எங்கும் பேசலாம், நகலெடுக்கலாம், குறிப்பாக சேமிக்கலாம்.
+• தேவையான மொழிகளை (தமிழ், ஆங்கிலம், சிங்களம், 70+) மட்டும் பதிவிறக்கலாம்.
 • தேவையற்ற இடைச்சொற்களை தானாக நீக்கும் வசதி.
 
 🐛 திருத்தங்கள்
-• காப்புப்பிரதி இறக்குமதி மற்றும் ஒத்திசைவு பிழை சரி செய்யப்பட்டது.
-• குரல் விசைப்பலகை புதிய வரி பிழை சரி செய்யப்பட்டது.
+• மிதக்கும் குமிழி அனுமதிகள் நீக்கப்பட்டு இலகுவானது.
+• காப்புப்பிரதி ஒத்திசைவு மற்றும் புதிய வரி பிழைகள் சரி.
 </ta-IN>

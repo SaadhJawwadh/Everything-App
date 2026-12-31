@@ -222,9 +222,6 @@ class SettingsProvider extends ChangeNotifier {
   bool _voiceFillerCleanup = true;
   bool get voiceFillerCleanup => _voiceFillerCleanup;
 
-  bool _voiceFloatingBubbleEnabled = false;
-  bool get voiceFloatingBubbleEnabled => _voiceFloatingBubbleEnabled;
-
   bool _isVoiceEngineSupported = false;
   bool get isVoiceEngineSupported => _isVoiceEngineSupported;
 
@@ -413,7 +410,6 @@ class SettingsProvider extends ChangeNotifier {
     _voiceAutoParagraph = prefs.getBool('voiceAutoParagraph') ?? true;
     _voiceAutoDetectLanguage = prefs.getBool('voiceAutoDetectLanguage') ?? true;
     _voiceFillerCleanup = prefs.getBool('voiceFillerCleanup') ?? true;
-    _voiceFloatingBubbleEnabled = prefs.getBool('voiceFloatingBubbleEnabled') ?? false;
     _useDynamicColor = prefs.getBool('useDynamicColor') ?? true;
     _oledDarkMode = prefs.getBool('oledDarkMode') ?? false;
     _dailySyncEnabled = prefs.getBool('dailySyncEnabled') ?? false;
@@ -1110,7 +1106,6 @@ class SettingsProvider extends ChangeNotifier {
         'voiceAutoParagraph': _voiceAutoParagraph,
         'voiceAutoDetectLanguage': _voiceAutoDetectLanguage,
         'voiceFillerCleanup': _voiceFillerCleanup,
-        'voiceFloatingBubbleEnabled': _voiceFloatingBubbleEnabled,
         'useDynamicColor': _useDynamicColor,
         'oledDarkMode': _oledDarkMode,
         'dailySyncEnabled': _dailySyncEnabled,
@@ -1276,10 +1271,6 @@ class SettingsProvider extends ChangeNotifier {
       if (map.containsKey('voiceFillerCleanup')) {
         final val = map['voiceFillerCleanup'];
         if (val is bool) await setVoiceFillerCleanup(val);
-      }
-      if (map.containsKey('voiceFloatingBubbleEnabled')) {
-        final val = map['voiceFloatingBubbleEnabled'];
-        if (val is bool) await setVoiceFloatingBubbleEnabled(val);
       }
       if (map.containsKey('fetchLinkPreviews')) {
         final val = map['fetchLinkPreviews'];
@@ -1537,13 +1528,6 @@ class SettingsProvider extends ChangeNotifier {
     _voiceFillerCleanup = enabled;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('voiceFillerCleanup', enabled);
-    notifyListeners();
-  }
-
-  Future<void> setVoiceFloatingBubbleEnabled(bool enabled) async {
-    _voiceFloatingBubbleEnabled = enabled;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('voiceFloatingBubbleEnabled', enabled);
     notifyListeners();
   }
 

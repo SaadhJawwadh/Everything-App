@@ -60,3 +60,7 @@ android/key.properties
 
 # Gradle Kotlin compiler cache
 /android/.kotlin/
+
+# Local demo videos and posters (excluded from Git/GitHub)
+distribution/*_demo.mp4
+distribution/*_poster.png

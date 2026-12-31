@@ -304,7 +304,7 @@ void main() {
       expect(settings.trashAutoPurgeDays, 30);
     });
 
-    testWidgets('WhatsNewSheet renders v5.0.0 cards and records version on dismiss', (tester) async {
+    testWidgets('WhatsNewSheet renders v5.0.1 cards and records version on dismiss', (tester) async {
       tester.view.physicalSize = const Size(1080, 3200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -321,7 +321,7 @@ void main() {
           value: settings,
           child: const MaterialApp(
             home: Scaffold(
-              body: WhatsNewSheet(currentVersion: '5.0.0'),
+              body: WhatsNewSheet(currentVersion: '5.0.1'),
             ),
           ),
         ),
@@ -333,9 +333,9 @@ void main() {
       expect(find.text("Improvements"), findsOneWidget);
       expect(find.text("Fixes"), findsOneWidget);
 
-      // Check marquee items for v5.0.0
+      // Check marquee items for v5.0.1
       expect(find.text("System-Wide Offline Voice Keyboard"), findsOneWidget);
-      expect(find.text("Floating Voice Bubble & Quick Tile"), findsOneWidget);
+      expect(find.text("On-Demand Offline Language Packs"), findsOneWidget);
       expect(find.text("Smart Filler Cleanup & Polish"), findsOneWidget);
       expect(find.text("Backup Import & Keyboard Fixes"), findsOneWidget);
 
@@ -346,7 +346,7 @@ void main() {
       });
       await tester.pumpAndSettle();
 
-      expect(settings.lastSeenVersion, '5.0.0');
+      expect(settings.lastSeenVersion, '5.0.1');
     });
   });
 }

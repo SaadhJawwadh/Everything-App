@@ -204,16 +204,7 @@ class SettingsSearchIndex {
       subtitle: 'Dictate offline inside WhatsApp, Gmail, Chrome, and any app',
       section: 'Features',
       icon: Icons.keyboard_voice_outlined,
-      keywords: ['voice keyboard', 'ime', 'wispr', 'whisper flow', 'other apps', 'whatsapp', 'system voice'],
-    ),
-    SettingsIndexItem(
-      id: 'floating_voice_bubble',
-      title: 'Floating Voice Bubble',
-      subtitle: 'Optional draggable offline mic bubble over other apps',
-      section: 'Features',
-      icon: Icons.bubble_chart_outlined,
-      keywords: ['floating bubble', 'overlay', 'wispr flow', 'mic bubble', 'quick tile', 'filler cleanup'],
-      settingKey: 'voiceFloatingBubbleEnabled',
+      keywords: ['voice keyboard', 'ime', 'wispr', 'whisper flow', 'other apps', 'whatsapp', 'system voice', 'filler cleanup'],
     ),
 
     // 3. Finances & Health

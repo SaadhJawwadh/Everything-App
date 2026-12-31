@@ -13,10 +13,10 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.sqrt
 
 /**
- * Shared offline TinyASR dictation controller powering both [EverythingVoiceImeService]
- * and [FloatingVoiceBubbleService]. Reuses downloaded packs from [VoiceNativeStore],
- * caches the loaded model briefly for instant repeat dictations, and automatically
- * frees model RAM after 90 seconds of inactivity.
+ * Shared offline TinyASR dictation controller powering [EverythingVoiceImeService].
+ * Reuses downloaded packs from [VoiceNativeStore], caches the loaded model briefly
+ * for instant repeat dictations, and automatically frees model RAM after 90 seconds
+ * of inactivity.
  */
 class NativeVoiceSessionController(private val appContext: Context) {
 

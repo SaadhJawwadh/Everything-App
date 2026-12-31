@@ -73,4 +73,4 @@ git push origin HEAD:main
 git push origin "$TAG"
 
 echo "DONE! GitHub Action has been triggered for $TAG."
-echo "Check progress at: https://github.com/SaadhJawwadh/Note-taking/actions"
+echo "Check progress at: https://github.com/SaadhJawwadh/Everything-App/actions"

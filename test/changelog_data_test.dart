@@ -12,7 +12,7 @@ void main() {
     expect(full.length, greaterThan(10));
     expect(full.first.version, equals(kLatestChangelog.version));
     expect(full.first.isLatest, isTrue);
-    expect(full[1].version, equals('v4.5.0'));
+    expect(full[1].version, equals('v5.0.0'));
     expect(full.last.categories, isNotEmpty);
   });
 
@@ -29,7 +29,8 @@ void main() {
 
     await tester.scrollUntilVisible(
       find.text('v3.4.0'),
-      300,
+      600,
+      maxScrolls: 100,
       scrollable: find.byType(Scrollable),
     );
     expect(find.text('v3.4.0'), findsOneWidget);

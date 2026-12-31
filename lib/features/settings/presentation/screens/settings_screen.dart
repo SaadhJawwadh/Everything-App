@@ -761,8 +761,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           await AppRouter.push(context, const ManageTagsScreen());
         } else if (item.id == 'offline_voice_input' ||
             item.id == 'voice_language_packs' ||
-            item.id == 'system_voice_keyboard' ||
-            item.id == 'floating_voice_bubble') {
+            item.id == 'system_voice_keyboard') {
           await AppRouter.push(
             context,
             VoiceSettingsScreen(highlightSettingId: item.id),

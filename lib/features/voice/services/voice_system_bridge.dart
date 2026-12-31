@@ -8,15 +8,11 @@ import '../data/voice_model_catalog.dart';
 class SystemVoiceStatus {
   final bool isImeEnabled;
   final bool isImeSelected;
-  final bool canDrawOverlays;
-  final bool isBubbleRunning;
   final bool hasMicPermission;
 
   const SystemVoiceStatus({
     this.isImeEnabled = false,
     this.isImeSelected = false,
-    this.canDrawOverlays = false,
-    this.isBubbleRunning = false,
     this.hasMicPermission = false,
   });
 
@@ -25,15 +21,13 @@ class SystemVoiceStatus {
     return SystemVoiceStatus(
       isImeEnabled: map['isImeEnabled'] == true,
       isImeSelected: map['isImeSelected'] == true,
-      canDrawOverlays: map['canDrawOverlays'] == true,
-      isBubbleRunning: map['isBubbleRunning'] == true,
       hasMicPermission: map['hasMicPermission'] == true,
     );
   }
 }
 
 /// Bridges Flutter voice preferences & installed TinyASR packs to Android's
-/// native [EverythingVoiceImeService] and [FloatingVoiceBubbleService].
+/// native [EverythingVoiceImeService].
 class VoiceSystemBridge {
   VoiceSystemBridge._();
 
@@ -78,7 +72,6 @@ class VoiceSystemBridge {
         'autoParagraph': settings.voiceAutoParagraph,
         'autoDetect': settings.voiceAutoDetectLanguage,
         'fillerCleanup': settings.voiceFillerCleanup,
-        'floatingBubbleEnabled': settings.voiceFloatingBubbleEnabled,
       });
     } on MissingPluginException {
       // Safe no-op in headless unit tests.
@@ -112,33 +105,6 @@ class VoiceSystemBridge {
     if (!_isAndroid) return false;
     try {
       return await _channel.invokeMethod<bool>('showImePicker') ?? false;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  static Future<bool> requestOverlayPermission() async {
-    if (!_isAndroid) return false;
-    try {
-      return await _channel.invokeMethod<bool>('requestOverlayPermission') ?? false;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  static Future<bool> startFloatingBubble() async {
-    if (!_isAndroid) return false;
-    try {
-      return await _channel.invokeMethod<bool>('startFloatingBubble') ?? false;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  static Future<bool> stopFloatingBubble() async {
-    if (!_isAndroid) return false;
-    try {
-      return await _channel.invokeMethod<bool>('stopFloatingBubble') ?? false;
     } catch (_) {
       return false;
     }

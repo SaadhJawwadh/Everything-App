@@ -26,7 +26,6 @@ object VoiceNativeStore {
     private const val KEY_AUTO_PARAGRAPH = "auto_paragraph"
     private const val KEY_AUTO_DETECT = "auto_detect"
     private const val KEY_FILLER_CLEANUP = "filler_cleanup"
-    private const val KEY_BUBBLE_ENABLED = "floating_bubble_enabled"
 
     const val VAD_FILE = "silero_vad.onnx"
     const val PARA_FILE = "tinypar.tpar"
@@ -67,8 +66,7 @@ object VoiceNativeStore {
         activeLanguage: String,
         autoParagraph: Boolean,
         autoDetect: Boolean,
-        fillerCleanup: Boolean,
-        floatingBubbleEnabled: Boolean
+        fillerCleanup: Boolean
     ) {
         prefs(context).edit()
             .putBoolean(KEY_ENABLED, enabled)
@@ -77,7 +75,6 @@ object VoiceNativeStore {
             .putBoolean(KEY_AUTO_PARAGRAPH, autoParagraph)
             .putBoolean(KEY_AUTO_DETECT, autoDetect)
             .putBoolean(KEY_FILLER_CLEANUP, fillerCleanup)
-            .putBoolean(KEY_BUBBLE_ENABLED, floatingBubbleEnabled)
             .apply()
     }
 
@@ -99,13 +96,6 @@ object VoiceNativeStore {
 
     fun isFillerCleanupEnabled(context: Context): Boolean =
         prefs(context).getBoolean(KEY_FILLER_CLEANUP, true)
-
-    fun isFloatingBubbleEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_BUBBLE_ENABLED, false)
-
-    fun setFloatingBubbleEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(KEY_BUBBLE_ENABLED, enabled).apply()
-    }
 
     fun getInstalledLanguages(context: Context): List<VoiceLanguageConfig> {
         val dir = getModelsDir(context)

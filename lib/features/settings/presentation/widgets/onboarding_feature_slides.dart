@@ -150,7 +150,7 @@ class OnboardingAiSlide extends StatelessWidget {
                     const SizedBox(width: AppLayout.spaceM),
                     Expanded(
                       child: Text(
-                        'Optional Offline Voice Typing (TinyASR): Choose your languages, download packs on demand, and dictate with the Everything Voice keyboard or floating mic bubble.',
+                        'Optional Offline Voice Typing (TinyASR): Choose your languages, download packs on demand, and dictate anywhere with the Everything Voice keyboard.',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -292,7 +292,7 @@ class OnboardingTipsSlide extends StatelessWidget {
             theme,
             icon: Icons.keyboard_voice_rounded,
             title: 'System-Wide Offline Voice Typing',
-            desc: 'Download only the languages you need in Settings to dictate offline inside notes, expenses, or any other app via the Everything Voice keyboard and floating mic bubble.',
+            desc: 'Download only the languages you need in Settings to dictate offline inside notes, expenses, or any other app via the Everything Voice keyboard.',
           ),
           const SizedBox(height: AppLayout.spaceM),
           buildOnboardingFeatureCard(

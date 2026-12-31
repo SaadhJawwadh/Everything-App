@@ -141,13 +141,6 @@ class MainActivity: FlutterFragmentActivity() {
             "com.saadhjawwadh.notebook.VIEW_SPLIT_BILLS" -> pendingWidgetAction = "view_split_bills"
             "com.saadhjawwadh.notebook.OPEN_FINANCE_SETTINGS" -> pendingWidgetAction = "open_finance_settings"
             "com.saadhjawwadh.notebook.OPEN_VOICE_SETTINGS" -> pendingWidgetAction = "open_voice_settings"
-            "com.saadhjawwadh.notebook.VOICE_NEW_NOTE" -> {
-                val text = intent.getStringExtra("voice_note_text")
-                if (!text.isNullOrEmpty()) {
-                    pendingSharedText = text
-                    pendingWidgetAction = "process_text"
-                }
-            }
             "com.saadhjawwadh.notebook.VIEW_TRENDS" -> pendingWidgetAction = "view_trends"
             "com.saadhjawwadh.notebook.NEW_NOTE" -> pendingWidgetAction = "new_note"
             "com.saadhjawwadh.notebook.NEW_CHECKLIST_NOTE" -> pendingWidgetAction = "new_checklist_note"

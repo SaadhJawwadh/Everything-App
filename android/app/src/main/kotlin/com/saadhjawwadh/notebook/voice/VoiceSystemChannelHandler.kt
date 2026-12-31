@@ -5,7 +5,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import androidx.core.content.ContextCompat
@@ -13,8 +12,8 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * Flutter MethodChannel handler bridging system-wide voice typing settings,
- * Android IME status/picker, and the optional floating voice bubble.
+ * Flutter MethodChannel handler bridging system-wide voice typing settings
+ * and the Android IME status/picker.
  */
 class VoiceSystemChannelHandler(private val context: Context) {
     companion object {
@@ -35,8 +34,7 @@ class VoiceSystemChannelHandler(private val context: Context) {
                             activeLanguage = call.argument<String>("activeLanguage") ?: "auto",
                             autoParagraph = call.argument<Boolean>("autoParagraph") ?: true,
                             autoDetect = call.argument<Boolean>("autoDetect") ?: true,
-                            fillerCleanup = call.argument<Boolean>("fillerCleanup") ?: true,
-                            floatingBubbleEnabled = call.argument<Boolean>("floatingBubbleEnabled") ?: false
+                            fillerCleanup = call.argument<Boolean>("fillerCleanup") ?: true
                         )
                         result.success(true)
                     }
@@ -63,28 +61,6 @@ class VoiceSystemChannelHandler(private val context: Context) {
                             result.success(false)
                         }
                     }
-                    "requestOverlayPermission" -> {
-                        try {
-                            val intent = Intent(
-                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                Uri.parse("package:${context.packageName}")
-                            ).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                            context.startActivity(intent)
-                            result.success(true)
-                        } catch (_: Exception) {
-                            result.success(false)
-                        }
-                    }
-                    "startFloatingBubble" -> {
-                        val started = FloatingVoiceBubbleService.start(context)
-                        result.success(started)
-                    }
-                    "stopFloatingBubble" -> {
-                        FloatingVoiceBubbleService.stop(context)
-                        result.success(true)
-                    }
                     else -> result.notImplemented()
                 }
             }
@@ -110,12 +86,9 @@ class VoiceSystemChannelHandler(private val context: Context) {
         val isImeSelected = defaultIme.startsWith(context.packageName)
         val hasMic = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
-        val canOverlay = Settings.canDrawOverlays(context)
         return mapOf(
             "isImeEnabled" to isImeEnabled,
             "isImeSelected" to isImeSelected,
-            "canDrawOverlays" to canOverlay,
-            "isBubbleRunning" to FloatingVoiceBubbleService.isRunning.get(),
             "hasMicPermission" to hasMic
         )
     }

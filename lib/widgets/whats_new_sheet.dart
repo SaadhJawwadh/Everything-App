@@ -45,9 +45,9 @@ class WhatsNewSheet extends StatelessWidget {
             desc: "Dictate offline in WhatsApp, Gmail, Chrome, and any other app with your downloaded languages and clean newline controls.",
           ),
           _WhatsNewItem(
-            icon: Icons.bubble_chart_rounded,
-            title: "Floating Voice Bubble & Quick Tile",
-            desc: "Dictate anywhere using an optional draggable mic bubble or Quick Settings tile—copy in one tap or save straight to a note.",
+            icon: Icons.translate_rounded,
+            title: "On-Demand Offline Language Packs",
+            desc: "Choose your languages first—English, Tamil, Sinhala, and 70+ more—and download only what you need with zero extra app bloat.",
           ),
         ],
       ),

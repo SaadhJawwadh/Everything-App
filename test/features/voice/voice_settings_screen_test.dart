@@ -86,6 +86,7 @@ void main() {
     );
     expect(find.text('Use Across Other Apps'), findsOneWidget);
     expect(find.text('Filler-Word Cleanup'), findsOneWidget);
-    expect(find.text('Floating Voice Bubble'), findsOneWidget);
+    expect(find.text('Voice Keyboard'), findsOneWidget);
+    expect(find.text('Floating Voice Bubble'), findsNothing);
   });
 }

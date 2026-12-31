@@ -2,7 +2,7 @@ package com.saadhjawwadh.notebook.voice
 
 /**
  * Lazy JNI bridge to `libtinyasr_ffi.so` for native Android consumers
- * ([EverythingVoiceImeService] and [FloatingVoiceBubbleService]).
+ * ([EverythingVoiceImeService]).
  *
  * The native library is only loaded when a user actually invokes voice dictation.
  */

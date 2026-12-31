@@ -6,9 +6,6 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
     <!-- Local Network & P2P Device Sync Permissions (LocalSend Engine) -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -273,24 +270,6 @@
             <meta-data
                 android:name="android.view.im"
                 android:resource="@xml/everything_voice_ime" />
-        </service>
-
-        <!-- Optional Wispr Flow-Style Floating Offline Voice Bubble -->
-        <service
-            android:name=".voice.FloatingVoiceBubbleService"
-            android:exported="false"
-            android:foregroundServiceType="microphone" />
-
-        <!-- Android Quick Settings Tile for Floating Offline Voice Bubble -->
-        <service
-            android:name=".voice.VoiceQuickTileService"
-            android:label="@string/voice_tile_label"
-            android:icon="@drawable/ic_voice_mic"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
         </service>
 
     </application>

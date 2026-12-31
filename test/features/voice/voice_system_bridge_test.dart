@@ -30,14 +30,10 @@ void main() {
       final status = SystemVoiceStatus.fromMap({
         'isImeEnabled': true,
         'isImeSelected': false,
-        'canDrawOverlays': true,
-        'isBubbleRunning': false,
         'hasMicPermission': true,
       });
       expect(status.isImeEnabled, isTrue);
       expect(status.isImeSelected, isFalse);
-      expect(status.canDrawOverlays, isTrue);
-      expect(status.isBubbleRunning, isFalse);
       expect(status.hasMicPermission, isTrue);
       expect(SystemVoiceStatus.fromMap(null).isImeEnabled, isFalse);
     });

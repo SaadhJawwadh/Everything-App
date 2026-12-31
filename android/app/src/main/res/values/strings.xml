@@ -85,11 +85,4 @@
     <string name="voice_ime_backspace">Backspace</string>
     <string name="voice_ime_send">Enter or send</string>
     <string name="voice_ime_password_blocked">Voice input is paused on password fields for your privacy.</string>
-    <string name="voice_bubble_label">Offline Voice</string>
-    <string name="voice_overlay_close">Close</string>
-    <string name="voice_overlay_stop">Done</string>
-    <string name="voice_overlay_copy">Copy</string>
-    <string name="voice_overlay_keyboard">Keyboard</string>
-    <string name="voice_overlay_note">Save Note</string>
-    <string name="voice_tile_label">Offline Voice</string>
 </resources>
