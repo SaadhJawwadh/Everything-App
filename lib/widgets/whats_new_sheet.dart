@@ -40,14 +40,14 @@ class WhatsNewSheet extends StatelessWidget {
         bgColor: theme.colorScheme.primaryContainer.withValues(alpha: isDark ? 0.3 : 0.4),
         items: [
           _WhatsNewItem(
-            icon: Icons.mic_rounded,
-            title: "Optional Offline Voice Input",
-            desc: "Pick your languages first (English, Tamil, Sinhala & 70+ more), preview download size, and transcribe 100% offline with Telegram TinyASR.",
+            icon: Icons.keyboard_voice_rounded,
+            title: "System-Wide Offline Voice Keyboard",
+            desc: "Dictate offline in WhatsApp, Gmail, Chrome, and any other app with your downloaded languages and clean newline controls.",
           ),
           _WhatsNewItem(
-            icon: Icons.record_voice_over_rounded,
-            title: "Live Note Dictation & Voice Quick-Add",
-            desc: "Speak straight into notes with the mic button or /voice command, and quickly fill Finance transactions by voice.",
+            icon: Icons.bubble_chart_rounded,
+            title: "Floating Voice Bubble & Quick Tile",
+            desc: "Dictate anywhere using an optional draggable mic bubble or Quick Settings tile—copy in one tap or save straight to a note.",
           ),
         ],
       ),
@@ -58,9 +58,9 @@ class WhatsNewSheet extends StatelessWidget {
         bgColor: theme.colorScheme.tertiaryContainer.withValues(alpha: isDark ? 0.3 : 0.4),
         items: [
           _WhatsNewItem(
-            icon: Icons.translate_rounded,
-            title: "Shared Packs & Smart Formatting",
-            desc: "Automatically deduplicates shared language packs, checks download integrity, and adds optional punctuation and auto language detection.",
+            icon: Icons.auto_fix_high_rounded,
+            title: "Smart Filler Cleanup & Polish",
+            desc: "Automatically removes spoken fillers like 'um' and 'uh', cleans up duplicate words, and keeps paragraph breaks intact.",
           ),
         ],
       ),
@@ -71,9 +71,9 @@ class WhatsNewSheet extends StatelessWidget {
         bgColor: theme.colorScheme.secondaryContainer.withValues(alpha: isDark ? 0.3 : 0.4),
         items: [
           _WhatsNewItem(
-            icon: Icons.shield_outlined,
-            title: "Zero Overhead When Turned Off",
-            desc: "Stays off by default with no mic prompts, no extra storage, and clean deletion anytime in Settings.",
+            icon: Icons.sync_lock_rounded,
+            title: "Backup Import & Keyboard Fixes",
+            desc: "Fixed backup import and sync database errors for deleted tagged notes, plus cleaner voice keyboard newlines and spacing.",
           ),
         ],
       ),

@@ -57,3 +57,6 @@ android/key.properties
 # Native Rust TinyASR build artifacts
 /native/tinyasr_ffi/target/
 /android/app/src/main/jniLibs/*/libtinyasr_ffi.so
+
+# Gradle Kotlin compiler cache
+/android/.kotlin/

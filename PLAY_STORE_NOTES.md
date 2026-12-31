@@ -1,24 +1,20 @@
 <en-US>
-🌟 What's New in 4.5.0
-• Optional Offline Voice Input powered by Telegram TinyASR.
-• Pick your languages first (English, Tamil, Sinhala & 70+ more), preview size, and download on demand.
-
-🚀 Improvements
-• Live Note dictation with /voice command & smart paragraph formatting.
-• Voice Quick-Add in Finances auto-fills amount, title & category.
+🌟 What's New in 5.0.0
+• System-Wide Offline Voice Keyboard: Dictate offline in WhatsApp, Gmail, Chrome & any app.
+• Optional Floating Voice Bubble & Quick Settings Tile to dictate, copy, or save notes anywhere.
+• Smart filler cleanup ("um", "uh") & clean paragraph breaks.
 
 🐛 Fixes
-• Stays off by default with zero extra storage or mic prompts until enabled.
+• Fixed backup import & sync errors for deleted tagged notes.
+• Fixed voice keyboard newline & repeat-text bugs.
 </en-US>
 <ta-IN>
-🌟 4.5.0 புதிய அம்சங்கள்
-• Telegram TinyASR உடன் விருப்ப ஆஃப்லைன் குரல் உள்ளீடு.
-• தமிழ், ஆங்கிலம், சிங்களம் உள்ளிட்ட 70+ மொழிகளில் தேவையானதை முதலில் தேர்ந்தெடுத்து பதிவிறக்கலாம்.
-
-🚀 மேம்பாடுகள்
-• குறிப்புகளில் நேரடி குரல் தட்டச்சு & /voice கட்டளை.
-• நிதியில் குரல் மூலம் தொகை மற்றும் வகைகளை விரைவாக நிரப்பலாம்.
+🌟 5.0.0 புதிய அம்சங்கள்
+• எந்த செயலியிலும் ஆஃப்லைனில் பேசும் குரல் விசைப்பலகை (WhatsApp, Gmail, Chrome).
+• மிதக்கும் குரல் குமிழி & விரைவு அமைப்புகள் பொத்தான் — எங்கும் பேசலாம், நகலெடுக்கலாம், குறிப்பாக சேமிக்கலாம்.
+• தேவையற்ற இடைச்சொற்களை தானாக நீக்கும் வசதி.
 
 🐛 திருத்தங்கள்
-• இயக்கும் வரை எந்த இடத்தையும் பயன்படுத்தாது.
+• காப்புப்பிரதி இறக்குமதி மற்றும் ஒத்திசைவு பிழை சரி செய்யப்பட்டது.
+• குரல் விசைப்பலகை புதிய வரி பிழை சரி செய்யப்பட்டது.
 </ta-IN>

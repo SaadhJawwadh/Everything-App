@@ -47,14 +47,19 @@ lib/
 │   │   │   ├── tinyasr_transcript_assembler.dart # JSON event stream assembler (commit/partial/replace/eou)
 │   │   │   ├── tinyasr_worker.dart        # Background Isolate with cached model & tinylid auto-detect replay
 │   │   │   ├── voice_audio_source.dart    # Android AudioRecord 16kHz PCM Method/EventChannel wrapper
-│   │   │   └── voice_expense_parser.dart  # Offline spoken expense/income parser
+│   │   │   ├── voice_expense_parser.dart  # Offline spoken expense/income parser
+│   │   │   ├── voice_system_bridge.dart   # MethodChannel bridge for IME status/picker & Floating Voice Bubble
+│   │   │   └── voice_transcript_polish.dart # Filler cleanup, stutter collapse & newline-preserving polish
 │   │   ├── providers/
 │   │   │   └── voice_dictation_provider.dart # Root provider for pack downloads & live dictation state
 │   │   └── presentation/
-│   │       ├── screens/voice_settings_screen.dart # Language-first opt-in picker, progress & storage manager
+│   │       ├── screens/voice_settings_screen.dart # Language-first opt-in picker, system voice setup & storage manager
 │   │       └── widgets/
 │   │           ├── voice_dictation_bar.dart       # Floating M3 Expressive live dictation bar
 │   │           └── voice_expense_sheet.dart       # Bounded Finance Voice Quick-Add sheet
+│   │   # Native Android (android/app/src/main/kotlin/.../voice/ + native/tinyasr_ffi/src/jni.rs):
+│   │   # EverythingVoiceImeService, FloatingVoiceBubbleService, VoiceQuickTileService,
+│   │   # NativeVoiceSessionController, VoiceImeHelper, VoiceNativeStore, VoiceTranscriptProcessor, TinyAsrNative
 │   ├── finances/                     # Financial Manager & Split Bills Feature Module
 │   │   ├── data/
 │   │   │   ├── models/

@@ -96,7 +96,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('v3.4.0'),
-      300,
+      600,
+      maxScrolls: 100,
       scrollable: find.byType(Scrollable),
     );
     expect(find.text('v3.4.0'), findsOneWidget);
